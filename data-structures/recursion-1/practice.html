@@ -115,6 +115,7 @@ a{color:var(--go)}
 .tab.solved{border-color:var(--base)}
 .steps{text-align:center;color:var(--muted);font-size:14px;margin:-4px 0 12px}
 .linkbtn{background:none;border:none;color:var(--muted);font:inherit;font-size:13px;cursor:pointer;text-decoration:underline;padding:0}
+.calc{color:var(--muted)}
 .task .how{color:var(--muted);font-size:14px;margin-top:4px}
 .say.go{border-color:var(--go)} .say.wrong{border-color:#ff6b8b}
 .btn.mini{padding:5px 10px;font-size:14px;border-radius:10px}
@@ -210,6 +211,7 @@ const EX = [
  { tab:"תרגיל 5", params:["n"], inputs:[[4816],[3527],[248]],
    code:[SIG(["n"]),`{`,`    ${K("if")} (n == ${N(0)})`,`        ${K("return")} ${N(0)};`,`    ${K("if")} (n % ${N(2)} == ${N(0)})`,`        ${K("return")} ${N(1)} + ${F("Mystery")}(n / ${N(10)});`,`    ${K("return")} ${F("Mystery")}(n / ${N(10)});`,`}`],
    cond:"n == 0", isBase:a=>a[0]===0, baseVal:a=>0, next:a=>[Math.floor(a[0]/10)], recLine:a=>a[0]%2===0?5:6,
+   cond2:"n % 2 == 0", isCond2:a=>a[0]%2===0, cond2Line:4,
    pend:a=>a[0]%2===0?`1 + Mystery(${Math.floor(a[0]/10)})`:`Mystery(${Math.floor(a[0]/10)})`,
    done:(a,r)=>a[0]%2===0?`1 + ${r}`:`${r}`, comb:(a,r)=>(a[0]%2===0?1:0)+r,
    choices:["מחזירה את מספר הספרות של n","מחזירה את מספר הספרות הזוגיות של n","מחזירה את מספר הספרות האי-זוגיות של n","מחזירה את סכום הספרות הזוגיות של n"], correct:1,
@@ -242,7 +244,7 @@ function buildTabs(){
 function start(){
   document.querySelectorAll(".tab").forEach(b => b.classList.toggle("on", EX[+b.dataset.i] === ex));
   const a0 = ex.inputs[inputIdx % ex.inputs.length];
-  frames = [{args:a0, cond:null, nextOk:false, ret:null}];
+  frames = [{args:a0, cond:null, cond2:null, nextOk:false, ret:null}];
   q = {kind:"cond", k:0}; fresh = null; tries = 0; firstTry = 0; total = 0; whatDone = false;
   $("code").innerHTML = ex.code.map(l=>`<span class="ln">${l}</span>`).join("");
   $("task").innerHTML = `<div class="tt">לפניכם הפעולה ${C("Mystery")}:</div>`
@@ -259,6 +261,7 @@ function hl(line, cls){ document.querySelectorAll("#code .ln").forEach((el,i)=>{
 function expected(){
   const f = frames[q.k], a = f.args;
   if (q.kind === "cond") return ex.isBase(a);
+  if (q.kind === "cond2") return ex.isCond2(a);
   if (q.kind === "next") return ex.next(a);
   if (q.kind === "base") return ex.baseVal(a);
   if (q.kind === "ret") return ex.comb(a, frames[q.k+1].ret);
@@ -266,9 +269,10 @@ function expected(){
 function hint(){
   const f = frames[q.k], a = f.args, vals = ex.params.map((p,i)=>`${p} = ${a[i]}`).join(", ");
   if (q.kind === "cond") return `הציבו ${C(vals)} בתנאי ${C(ex.cond)}: האם הוא נכון?`;
+  if (q.kind === "cond2") { hl(ex.cond2Line, "hl-go"); return `הציבו ${C(vals)} בתנאי השני ${C(ex.cond2)}: האם הוא נכון? שימו לב: % נותן את השארית.`; }
   if (q.kind === "next") { hl(ex.recLine(a), "hl-go"); return `הסתכלו בשורה המסומנת בקוד: עם איזה ערך הפעולה קוראת לעצמה? כאן ${C(vals)}. שימו לב: חלוקה של מספרים שלמים זורקת את השארית.`; }
   if (q.kind === "base") { hl(3, "hl-base"); return `במקרה הבסיס הפעולה מחזירה ערך ישר: זה ה-${C("return")} שבתוך ה-${C("if")} הראשון.`; }
-  if (q.kind === "ret") return `מהזימון הבא חזר ${C(frames[q.k+1].ret)}. הציבו אותו: ${C(ex.done(a, frames[q.k+1].ret))} = ?`;
+  if (q.kind === "ret") { hl(ex.recLine(a), "hl-back"); return `מהזימון הבא חזר ${C(frames[q.k+1].ret)}. הסתכלו בשורה המסומנת בקוד: מה הפעולה עושה עם הערך שחזר? הציבו אותו וחשבו.`; }
 }
 
 function submit(val){
@@ -288,16 +292,20 @@ function advance(val, shown){
   const f = frames[q.k], a = f.args;
   if (q.kind === "cond"){
     f.cond = val;
-    if (val){ q = {kind:"base", k:q.k}; hl(3,"hl-base"); if (!shown) say(`נכון ✓ ${C(ex.cond)} מתקיים: זה מקרה הבסיס. מה הפעולה מחזירה כאן?`, "base"); }
-    else { q = {kind:"next", k:q.k}; hl(ex.recLine(a),"hl-go"); if (!shown) say(`נכון ✓ התנאי לא מתקיים, אז הפעולה קוראת לעצמה. מה הזימון הבא?`, "go"); }
+    if (val){ q = {kind:"base", k:q.k}; hl(-1,""); if (!shown) say(`נכון ✓ ${C(ex.cond)} מתקיים: זה מקרה הבסיס. מה הפעולה מחזירה כאן?`, "base"); }
+    else if (ex.cond2){ q = {kind:"cond2", k:q.k}; hl(-1,""); if (!shown) say(`נכון ✓ התנאי הראשון לא מתקיים. ממשיכים בקוד: האם ${C(ex.cond2)} מתקיים?`, "go"); }
+    else { q = {kind:"next", k:q.k}; hl(-1,""); if (!shown) say(`נכון ✓ התנאי לא מתקיים, אז הפעולה קוראת לעצמה. מה הזימון הבא?`, "go"); }
+  } else if (q.kind === "cond2"){
+    f.cond2 = val; q = {kind:"next", k:q.k}; hl(-1,"");
+    if (!shown) say(`נכון ✓ עכשיו לפי הקוד: מה הזימון הבא?`, "go");
   } else if (q.kind === "next"){
-    f.nextOk = true; frames.push({args:val, cond:null, nextOk:false, ret:null}); fresh = {t:"go", k:frames.length-1};
-    q = {kind:"cond", k:q.k+1}; hl(2,"hl-go");
+    f.nextOk = true; frames.push({args:val, cond:null, cond2:null, nextOk:false, ret:null}); fresh = {t:"go", k:frames.length-1};
+    q = {kind:"cond", k:q.k+1}; hl(-1,"");
     if (!shown) say(`נכון ✓ נפתח מרובע חדש: ${C(call(val))}. האם ${C(ex.cond)} מתקיים?`, "go");
   } else if (q.kind === "base" || q.kind === "ret"){
     f.ret = val; f.back = true; fresh = {t:"back", k:q.k};
     if (q.k === 0){ q = {kind:"done", k:0}; finishTrace(); }
-    else { q = {kind:"ret", k:q.k-1}; hl(ex.recLine(frames[q.k].args),"hl-back");
+    else { q = {kind:"ret", k:q.k-1}; hl(-1,"");
       if (!shown) say(`נכון ✓ הערך ${C(val)} חוזר אחורה ל-${C(call(frames[q.k].args))}. מה היא מחזירה?`, "back"); }
   }
   render();
@@ -341,18 +349,21 @@ function render(){
     const cls = ask ? (q.kind === "base" || (f.cond && q.kind !== "ret") ? "isbase" : q.kind === "ret" ? "returning" : "active") : (f.ret !== null ? "finished" : "");
     let rows = ex.params.map((p,i)=>`<tr><td>${p} (פרמטר)</td><td class="go-c">${f.args[i]}</td></tr>`).join("");
     rows += `<tr><td>תנאי עצירה: ${C(ex.cond)}</td><td>${ask && q.kind === "cond" ? inputFor("cond") : f.cond === null ? "" : `<span class="${f.cond ? "yes" : "no"}">${C(f.cond ? "true" : "false")}</span>`}</td></tr>`;
-    if (f.cond === false){
-      const r = f.ret, nb = frames[k+1] ? frames[k+1].ret : null;
-      rows += `<tr><td>${f.nextOk ? "מחשב" : "הזימון הבא"}</td><td>${ask && q.kind === "next" ? inputFor("next") : r !== null || (nb !== null && nb !== undefined) ? `<span class="pending">${ex.done(f.args, nb)}</span>` : `<span class="pending">${ex.pend(f.args)}</span>`}</td></tr>`;
+    if (f.cond === false && ex.cond2){
+      rows += `<tr><td>תנאי: ${C(ex.cond2)}</td><td>${ask && q.kind === "cond2" ? inputFor("cond") : f.cond2 === null ? "" : `<span class="${f.cond2 ? "yes" : "no"}">${C(f.cond2 ? "true" : "false")}</span>`}</td></tr>`;
     }
-    if (f.cond !== null && !(ask && q.kind === "next")){
+    if (f.cond === false && (!ex.cond2 || f.cond2 !== null)){
+      const r = f.ret, nb = frames[k+1] ? frames[k+1].ret : null;
+      rows += `<tr><td>${r !== null ? "מחשב" : "הזימון הבא"}</td><td>${ask && q.kind === "next" ? inputFor("next") : r !== null ? `<span class="calc">${ex.done(f.args, nb)}</span>` : f.nextOk ? `<span class="pending">מחכה לזימון ${C(call(frames[k+1].args))}</span>` : ""}</td></tr>`;
+    }
+    if (f.cond !== null && !(ask && (q.kind === "next" || q.kind === "cond2"))){
       const askRet = ask && (q.kind === "base" || q.kind === "ret");
       rows += `<tr><td>ערך מוחזר</td><td>${askRet ? inputFor("ret") : f.ret !== null ? `<span class="ret">${f.ret}</span>` : `<span class="pending">מחכה…</span>`}</td></tr>`;
     }
     html += `<div class="frame ${cls}${ask ? " ask" : ""}"${fresh && fresh.t === "go" && fresh.k === k || (k === 0 && frames.length === 1 && !fresh) ? "" : ' style="animation:none"'}><div class="fh"><span class="fname">${call(f.args)}</span><span class="depth">זימון ${k+1}</span></div><table class="vars">${rows}</table></div>`;
   });
   st.innerHTML = html;
-  const steps = frames.length * 3; $("bar").style.width = Math.min(100, 100 * total / Math.max(steps, 1)) + "%";
+  const steps = frames.length * (ex.cond2 ? 4 : 3); $("bar").style.width = Math.min(100, 100 * total / Math.max(steps, 1)) + "%";
   st.querySelectorAll(".tfb").forEach(b => b.onclick = () => submit(b.dataset.v === "1"));
   const ins = [...st.querySelectorAll("input.num")];
   const send = () => { const v = ins.map(x => x.value.trim()); if (v.some(x => x === "" || isNaN(+x))) { say("כתבו מספר בכל תיבה.", "wrong"); return; } submit(q.kind === "next" ? v.map(Number) : Number(v[0])); };
