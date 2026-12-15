@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>רקורסיה צעד אחר צעד — מבני נתונים יא</title>
+<title>רקורסיה חלק א — שיעור · Benz Teach</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -102,6 +102,11 @@ table.vars td:last-child{border-radius:8px 0 0 8px;direction:ltr;text-align:righ
 footer{text-align:center;color:var(--muted);font-size:13px;margin-top:30px}
 
 a{color:var(--go)}
+.topnav{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:10px 16px;background:rgba(15,18,38,.88);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.topnav .brand{font-weight:800;font-size:20px;text-decoration:none;margin-left:12px;background:linear-gradient(90deg,var(--go),var(--base),var(--back));-webkit-background-clip:text;background-clip:text;color:transparent;direction:ltr}
+.topnav a.sec{color:var(--text);text-decoration:none;padding:7px 12px;border-radius:999px;border:1px solid transparent;font-weight:500}
+.topnav a.sec:hover{border-color:var(--line)} .topnav a.sec.on{background:linear-gradient(90deg,#3a3fb0,#6c3fc0)}
+@media(max-width:420px){.topnav{padding:8px 10px;gap:2px}.topnav .brand{font-size:17px;margin-left:6px}.topnav a.sec{padding:6px 8px;font-size:14px}}
 .crumbs{font-size:13px;color:var(--muted);margin-bottom:10px} .crumbs a{color:var(--muted);text-decoration:none;border-bottom:1px dotted var(--muted)}
 .task{background:#0b0e20;border-radius:12px;padding:12px 14px;margin-bottom:10px;line-height:1.65;border-right:4px solid var(--go)}
 .task .tt,.whatq .tt{font-weight:700;margin-bottom:4px}
@@ -116,23 +121,25 @@ input.num{width:64px;background:#0b0e20;border:1px solid var(--go);color:var(--t
 .callin{display:inline-flex;align-items:center;gap:2px;flex-wrap:wrap}
 td .btn.mini.ok{margin-right:6px}
 .go-c{color:var(--go)}
-.frame.ask{border-width:2px}
 .shake{animation:shake .4s}
 @keyframes shake{0%,100%{transform:none}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
 .whatq{background:#0b0e20;border-radius:12px;padding:12px 14px;margin-top:12px;border-right:4px solid var(--back)}
 .opt{display:block;width:100%;text-align:right;margin:6px 0;background:var(--bg2);border:1px solid var(--line);color:var(--text);padding:10px 12px;border-radius:10px;cursor:pointer;font:inherit}
 .opt:hover{border-color:var(--back)} .opt.right{border-color:var(--base);background:var(--base-soft)} .opt.bad{border-color:#ff6b8b;opacity:.6}
-.fb{margin-top:8px;line-height:1.6} .fb.ok{color:var(--text)} .muted{color:var(--muted);font-size:14px}
+.fb{margin-top:8px;line-height:1.6} .muted{color:var(--muted);font-size:14px}
 footer a{color:var(--muted)}
 .topics{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:24px}
-.topic{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+.topic{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;text-decoration:none;color:var(--text);display:block}
+a.topic:hover{border-color:var(--go)}
 .topic h2{margin:0 0 6px;font-size:24px} .topic p{color:var(--muted);margin:0 0 14px;line-height:1.5}
-.topic a.btn{text-decoration:none;display:inline-block;margin-left:8px}
+.topic .ico{font-size:34px} .topic a.btn{text-decoration:none;display:inline-block;margin-left:8px}
+.soon{color:var(--muted);text-align:center;margin-top:40px;font-size:18px}
 </style>
 </head>
 <body>
+<nav class="topnav"><a class="brand" href="../../">Benz Teach</a><a class="sec" href="../../android/">אנדרואיד</a><a class="sec" href="../../fundamentals/">יסודות</a><a class="sec on" href="../../data-structures/">מבני נתונים</a></nav>
 <header>
-  <div class="crumbs"><a href="../">מבני נתונים — מדעי המחשב</a> › רקורסיה א › הסבר</div>
+  <div class="crumbs"><a href="../../">Benz Teach</a> › <a href="../">מבני נתונים</a> › <a href="./">רקורסיה חלק א</a> › שיעור</div>
   <h1><span>רקורסיה</span> — צעד אחר צעד</h1>
   <div class="sub">פעולה שקוראת לעצמה · מבני נתונים, יא · מדעי המחשב</div>
 </header>
@@ -172,7 +179,7 @@ footer a{color:var(--muted)}
     </div>
   </section>
   <div style="text-align:center;margin-top:22px"><a class="btn main" href="practice.html" style="text-decoration:none;display:inline-block;padding:14px 26px;font-size:18px">לתרגול ◀</a></div>
-  <footer>ממחיש את טבלת המעקב: כל מרובע הוא זימון אחד של הפעולה, עם המשתנים שלו. · <a href="../">לכל הנושאים</a></footer>
+  <footer>ממחיש את טבלת המעקב: כל מרובע הוא זימון אחד של הפעולה, עם המשתנים שלו. · <a href="../">מבני נתונים</a></footer>
 </main>
 
 <script>
