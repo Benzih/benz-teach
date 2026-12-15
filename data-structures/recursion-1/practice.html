@@ -170,6 +170,7 @@ pre.cfill select{background:#0b0e20;border:1px solid var(--go);color:var(--text)
 .topnav .acct{margin-inline-start:auto;display:flex;gap:8px;align-items:center;font-size:13px}
 .acctbtn{background:#0b0e20;border:1px solid var(--go);color:var(--text);border-radius:8px;padding:5px 10px;font:inherit;cursor:pointer}
 .acctname{opacity:.85}
+.accterr{color:#ff9a9a;font-size:12px;max-width:260px}
 </style>
 </head>
 <body>
@@ -441,6 +442,12 @@ async function push() {
   try { await setDoc(doc(db, "progress", user.uid), { keys: s, updated: serverTimestamp(), name: user.displayName || "" });
         pushed = j; } catch (e) { console.warn("benzteach sync", e); }
 }
+function showErr() {   // never a silent click: say what to do
+  if (!box || box.querySelector(".accterr")) return;
+  const m = document.createElement("span"); m.className = "accterr";
+  m.textContent = "ההתחברות לא נפתחה. נסו לפתוח את הדף בכרום או בספארי (לא מתוך טלגרם או וואטסאפ).";
+  box.append(m);
+}
 function draw() {
   if (!box) return;
   box.textContent = "";
@@ -458,7 +465,10 @@ function draw() {
     b.title = "כדי שההתקדמות תישמר ותוכלו להמשיך מכל מחשב";
     b.onclick = async () => { const p = new GoogleAuthProvider(); p.setCustomParameters({ prompt: "select_account" });
       try { await signInWithPopup(auth, p); }
-      catch (e) { if (String(e && e.code).includes("popup-blocked")) signInWithRedirect(auth, p); else console.warn(e); } };
+      catch (e) { const c = String(e && e.code);
+        if (c.includes("popup-blocked")) return signInWithRedirect(auth, p);
+        if (c.includes("popup-closed") || c.includes("cancelled-popup")) return;
+        console.warn(e); showErr(); } };
     box.append(b);
   }
 }

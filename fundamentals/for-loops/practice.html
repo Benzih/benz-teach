@@ -170,6 +170,7 @@ pre.cfill select{background:#0b0e20;border:1px solid var(--go);color:var(--text)
 .topnav .acct{margin-inline-start:auto;display:flex;gap:8px;align-items:center;font-size:13px}
 .acctbtn{background:#0b0e20;border:1px solid var(--go);color:var(--text);border-radius:8px;padding:5px 10px;font:inherit;cursor:pointer}
 .acctname{opacity:.85}
+.accterr{color:#ff9a9a;font-size:12px;max-width:260px}
 </style>
 </head>
 <body>
@@ -298,7 +299,7 @@ function buildTabs(){
     html += `<button class="tab${s ? " solved" : ""}${k === cur ? " on" : ""}" data-k="${k}"${u ? "" : " disabled"}>${x.e.tab}${s ? " ✓" : u ? "" : " 🔒"}</button>`;
   });
   $("tabs").innerHTML = html;
-  $("tabs").querySelectorAll(".tab").forEach(b => b.onclick = () => { const k = +b.dataset.k; if (unlocked(k)) open(k); });
+  $("tabs").querySelectorAll(".tab").forEach(b => b.onclick = () => { const k = +b.dataset.k; if (unlocked(k)) openEx(k); });
   const done = ALL.filter(x => solved.has(id(x))).length;
   $("steps").innerHTML = `התקדמות: ${done} מתוך ${ALL.length}` + (done === ALL.length ? " 🏆 כל הכבוד, סיימתם הכל!" : "");
   renderFinish(done === ALL.length);
@@ -348,10 +349,10 @@ function markSolved(){
   $("after").insertAdjacentHTML("beforeend", nxt >= 0
     ? `<button class="btn main" id="nextEx" style="margin-top:10px">${wasNew ? "נפתח! " : ""}ל${ALL[nxt].e.tab} ◀</button>`
     : `<div style="margin-top:8px">🏆 סיימתם את כל התרגול!</div>`);
-  const nb = $("nextEx"); if (nb) nb.onclick = () => { open(nxt); window.scrollTo({top:0, behavior:"smooth"}); };
+  const nb = $("nextEx"); if (nb) nb.onclick = () => { openEx(nxt); window.scrollTo({top:0, behavior:"smooth"}); };
 }
 function showCode(lines){ $("code").innerHTML = lines.map(l => `<span class="ln">${hlJava(l)}</span>`).join(""); }
-function open(k){
+function openEx(k){
   cur = k; buildTabs(); $("after").innerHTML = ""; say("", "");
   const x = ALL[k];
   if (x.part === "A") openA(x.e); else if (x.part === "B") openB(x.e); else openC();
@@ -544,8 +545,8 @@ function runC(){
   if (ways.length < 4) say(`נכון ✓ דרך ${"אבגד"[ways.length-1]} עובדת. עכשיו דרך ${"אבגד"[ways.length]}: שנו את הצעד או את התנאי.`, "go");
 }
 
-$("resetAll").onclick = () => { solved = new Set(); save(); ways = []; saveWays(); open(0); };
-open((() => { for (let k = 0; k < ALL.length; k++) if (unlocked(k) && !solved.has(id(ALL[k]))) return k; return 0; })());
+$("resetAll").onclick = () => { solved = new Set(); save(); ways = []; saveWays(); openEx(0); };
+openEx((() => { for (let k = 0; k < ALL.length; k++) if (unlocked(k) && !solved.has(id(ALL[k]))) return k; return 0; })());
 </script>
 <script type="module">
 // Benz Teach account: Google sign-in + progress sync. Every page's progress lives in localStorage under
@@ -579,6 +580,12 @@ async function push() {
   try { await setDoc(doc(db, "progress", user.uid), { keys: s, updated: serverTimestamp(), name: user.displayName || "" });
         pushed = j; } catch (e) { console.warn("benzteach sync", e); }
 }
+function showErr() {   // never a silent click: say what to do
+  if (!box || box.querySelector(".accterr")) return;
+  const m = document.createElement("span"); m.className = "accterr";
+  m.textContent = "ההתחברות לא נפתחה. נסו לפתוח את הדף בכרום או בספארי (לא מתוך טלגרם או וואטסאפ).";
+  box.append(m);
+}
 function draw() {
   if (!box) return;
   box.textContent = "";
@@ -596,7 +603,10 @@ function draw() {
     b.title = "כדי שההתקדמות תישמר ותוכלו להמשיך מכל מחשב";
     b.onclick = async () => { const p = new GoogleAuthProvider(); p.setCustomParameters({ prompt: "select_account" });
       try { await signInWithPopup(auth, p); }
-      catch (e) { if (String(e && e.code).includes("popup-blocked")) signInWithRedirect(auth, p); else console.warn(e); } };
+      catch (e) { const c = String(e && e.code);
+        if (c.includes("popup-blocked")) return signInWithRedirect(auth, p);
+        if (c.includes("popup-closed") || c.includes("cancelled-popup")) return;
+        console.warn(e); showErr(); } };
     box.append(b);
   }
 }
