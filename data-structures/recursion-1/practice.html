@@ -111,6 +111,7 @@ a{color:var(--go)}
 .task{background:#0b0e20;border-radius:12px;padding:12px 14px;margin-bottom:10px;line-height:1.65;border-right:4px solid var(--go)}
 .task .tt,.whatq .tt{font-weight:700;margin-bottom:4px}
 .task b{color:var(--go)}
+.task .how{color:var(--muted);font-size:14px;margin-top:4px}
 .say.go{border-color:var(--go)} .say.wrong{border-color:#ff6b8b}
 .btn.mini{padding:5px 10px;font-size:14px;border-radius:10px}
 .btn.ok{background:var(--base);color:#06281d;border:none;font-weight:700}
@@ -225,7 +226,8 @@ function start(){
   q = {kind:"cond", k:0}; fresh = null; tries = 0; firstTry = 0; total = 0; whatDone = false;
   $("code").innerHTML = ex.code.map(l=>`<span class="ln">${l}</span>`).join("");
   $("task").innerHTML = `<div class="tt">לפניכם הפעולה ${C("Mystery")}:</div>`
-    + `<div><b>א.</b> עקבו אחר זימון הפעולה ${C(call(a0))} ורשמו את הערך שיוחזר. בכל מרובע קבעו אם תנאי העצירה מתקיים (${C("true")} / ${C("false")}), מה הזימון הבא, ומה הערך המוחזר.</div>`
+    + `<div><b>א.</b> עקבו אחר זימון הפעולה ${C(call(a0))} ורשמו את הערך שיוחזר.</div>`
+    + `<div class="how">איך? בכל מרובע עונים על שאלה אחת בכל פעם: האם תנאי העצירה מתקיים, מה הזימון הבא, ומה הערך שהפעולה מחזירה.</div>`
     + `<div><b>ב.</b> מה מבצעת הפעולה ${C("Mystery")}?</div>`;
   $("whatq").innerHTML = ""; $("answer").innerHTML = "";
   say(`מתחילים: ${C(call(a0))}. האם תנאי העצירה ${C(ex.cond)} מתקיים?`, "");
@@ -244,7 +246,7 @@ function expected(){
 function hint(){
   const f = frames[q.k], a = f.args, vals = ex.params.map((p,i)=>`${p} = ${a[i]}`).join(", ");
   if (q.kind === "cond") return `הציבו ${C(vals)} בתנאי ${C(ex.cond)}: האם הוא נכון?`;
-  if (q.kind === "next") { hl(ex.recLine(a), "hl-go"); return `הסתכלו בשורה המסומנת בקוד: עם איזה ערך הפעולה קוראת לעצמה? (כאן ${C(vals)}, וחלוקה של ${C("int")} חותכת את השארית.)`; }
+  if (q.kind === "next") { hl(ex.recLine(a), "hl-go"); return `הסתכלו בשורה המסומנת בקוד: עם איזה ערך הפעולה קוראת לעצמה? כאן ${C(vals)}. שימו לב: חלוקה של מספרים שלמים זורקת את השארית.`; }
   if (q.kind === "base") { hl(3, "hl-base"); return `במקרה הבסיס הפעולה מחזירה ערך ישר: זה ה-${C("return")} שבתוך ה-${C("if")} הראשון.`; }
   if (q.kind === "ret") return `מהזימון הבא חזר ${C(frames[q.k+1].ret)}. הציבו אותו: ${C(ex.done(a, frames[q.k+1].ret))} = ?`;
 }
@@ -258,7 +260,7 @@ function submit(val){
     const msg = `✗ לא בדיוק. ${hint()}` + (tries >= 2 ? ` <button class="btn mini showbtn">הצג תשובה</button>` : "");
     say(msg, "wrong");
     if (el){ let d = el.querySelector(".ffb"); if (!d){ d = document.createElement("div"); d.className = "ffb"; el.appendChild(d); } d.innerHTML = msg;
-      d.scrollIntoView({behavior:"smooth", block:"nearest"}); }
+      d.scrollIntoView({behavior:"smooth", block:"center"}); }
     document.querySelectorAll(".showbtn").forEach(sb => sb.onclick = () => { total++; tries = 0; const e = expected(); say(`התשובה: ${C(Array.isArray(e) ? call(e) : e)}. ממשיכים.`, "base"); advance(e, true); });
   }
 }
