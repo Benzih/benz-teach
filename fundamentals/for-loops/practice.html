@@ -161,6 +161,10 @@ table.trace .bsel{width:100%;max-width:70px;padding:3px 0;font-size:12px}
 .way{margin:4px 0;color:var(--base);font-size:14px;overflow-wrap:anywhere} .way .ltr{display:inline-block;max-width:100%;white-space:normal;overflow-wrap:anywhere;font-family:"JetBrains Mono",monospace;font-size:13px}
 pre.cfill{white-space:pre-wrap;overflow-wrap:anywhere;line-height:2.1;font-size:14px;text-align:left;direction:ltr;background:#0b0e20;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;font-family:"JetBrains Mono",monospace;color:var(--text);max-width:100%;box-sizing:border-box}
 pre.cfill input.num{width:46px}
+.finish{background:#12301f;border:1px solid #2f7a4d;border-radius:14px;padding:12px 14px;margin:0 0 14px;text-align:center;line-height:1.8}
+.finish .outin{display:block;margin:8px auto;width:100%;max-width:260px;box-sizing:border-box}
+.fcode{font-family:"JetBrains Mono",monospace;font-size:28px;letter-spacing:3px;font-weight:700;margin:6px 0;color:#7ff0a8;user-select:all}
+.fnote{color:var(--muted);font-size:14px}
 input.cond{width:min(60vw,190px);background:#0b0e20;border:1px solid var(--go);color:var(--text);border-radius:8px;padding:4px 6px;font-family:"JetBrains Mono",monospace;font-size:14px;direction:ltr}
 pre.cfill select{background:#0b0e20;border:1px solid var(--go);color:var(--text);border-radius:6px;font:inherit}
 </style>
@@ -175,6 +179,7 @@ pre.cfill select{background:#0b0e20;border:1px solid var(--go);color:var(--text)
 <main>
   <nav class="tabs" id="tabs"></nav>
   <div class="steps" id="steps"></div>
+  <div id="finish"></div>
   <div class="panel fpanel">
     <div class="task" id="task"></div>
     <div class="code" id="code"></div>
@@ -291,6 +296,46 @@ function buildTabs(){
   $("tabs").querySelectorAll(".tab").forEach(b => b.onclick = () => { const k = +b.dataset.k; if (unlocked(k)) open(k); });
   const done = ALL.filter(x => solved.has(id(x))).length;
   $("steps").innerHTML = `התקדמות: ${done} מתוך ${ALL.length}` + (done === ALL.length ? " 🏆 כל הכבוד, סיימתם הכל!" : "");
+  renderFinish(done === ALL.length);
+}
+// Completion code (Benzi 15.12: only a student who FINISHED can hand it in on Classroom).
+// Computed from the normalized full name (word order ignored); the teacher checks it with for1_code.py,
+// which must compute the identical value (test_for_code.py proves the two agree).
+const FKEY = "benzteach-for1-finish";
+const CODE_ALPHA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+function normName(n){
+  return (n || "").normalize("NFC").replace(/[^\p{L}\p{N} ]/gu, " ").toLowerCase()
+    .split(/\s+/).filter(Boolean).sort().join(" ");
+}
+function finishCode(name){
+  const s = normName(name) + "|for-loops-1|benz-teach";
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+  let out = "";
+  for (let i = 0; i < 6; i++){ out += CODE_ALPHA[h & 31]; h = h >>> 5; }
+  return out.slice(0, 3) + "-" + out.slice(3);
+}
+function renderFinish(all){
+  const box = $("finish");
+  if (!all){ box.innerHTML = ""; return; }
+  let saved = null; try { saved = JSON.parse(localStorage.getItem(FKEY) || "null"); } catch (e) {}
+  if (saved && saved.name){
+    box.innerHTML = `<div class="finish"><div>🏆 סיימתם את כל התרגול. קוד הסיום של <b>${esc(saved.name)}</b>:</div>
+      <div class="fcode" dir="ltr" id="fCode">${finishCode(saved.name)}</div>
+      <div class="fnote">הגישו במטלה בקלאסרום את <b>השם המלא</b> ואת <b>הקוד</b>, בדיוק כמו שהם כאן.</div>
+      <button class="linkbtn" id="fChange">זה לא השם שלי</button></div>`;
+    $("fChange").onclick = () => { try { localStorage.removeItem(FKEY); } catch (e) {} renderFinish(true); };
+    return;
+  }
+  box.innerHTML = `<div class="finish"><div>🏆 סיימתם את כל התרגול! כתבו את השם המלא שלכם (כמו בקלאסרום) כדי לקבל קוד סיום:</div>
+    <input class="outin" id="fName" placeholder="שם פרטי ושם משפחה" autocomplete="name">
+    <button class="btn main" id="fGo">קבלת קוד סיום</button><div class="fnote" id="fMsg"></div></div>`;
+  $("fGo").onclick = () => {
+    const n = $("fName").value.trim().replace(/\s+/g, " ");
+    if (normName(n).split(" ").length < 2){ $("fMsg").textContent = "כתבו שם פרטי ושם משפחה."; return; }
+    try { localStorage.setItem(FKEY, JSON.stringify({name: n})); } catch (e) {}
+    renderFinish(true);
+  };
 }
 function markSolved(){
   const x = ALL[cur], wasNew = !solved.has(id(x)); solved.add(id(x)); save(); buildTabs();
