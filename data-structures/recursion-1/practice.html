@@ -111,6 +111,10 @@ a{color:var(--go)}
 .task{background:#0b0e20;border-radius:12px;padding:12px 14px;margin-bottom:10px;line-height:1.65;border-right:4px solid var(--go)}
 .task .tt,.whatq .tt{font-weight:700;margin-bottom:4px}
 .task b{color:var(--go)}
+.tab:disabled{opacity:.45;cursor:not-allowed}
+.tab.solved{border-color:var(--base)}
+.steps{text-align:center;color:var(--muted);font-size:14px;margin:-4px 0 12px}
+.linkbtn{background:none;border:none;color:var(--muted);font:inherit;font-size:13px;cursor:pointer;text-decoration:underline;padding:0}
 .task .how{color:var(--muted);font-size:14px;margin-top:4px}
 .say.go{border-color:var(--go)} .say.wrong{border-color:#ff6b8b}
 .btn.mini{padding:5px 10px;font-size:14px;border-radius:10px}
@@ -147,6 +151,7 @@ a.topic:hover{border-color:var(--go)}
 </header>
 <main>
   <nav class="tabs" id="tabs"></nav>
+  <div class="steps" id="steps"></div>
   <section class="stage">
     <div class="panel">
       <div class="task" id="task"></div>
@@ -169,7 +174,7 @@ a.topic:hover{border-color:var(--go)}
       <div class="stack" id="stack"></div>
     </div>
   </section>
-  <footer><a href="./">← חזרה לשיעור</a> · <a href="../">מבני נתונים</a></footer>
+  <footer><button class="linkbtn" id="resetAll">איפוס ההתקדמות</button> · <a href="./">← חזרה לשיעור</a> · <a href="../">מבני נתונים</a></footer>
 </main>
 
 <script>
@@ -215,9 +220,24 @@ let ex, inputIdx = 0, frames, q, tries, firstTry, total, whatDone, fresh = null;
 const $ = id => document.getElementById(id);
 const call = a => `Mystery(${a.join(", ")})`;
 
+const KEY = "benzteach-recursion1-solved";
+let solved = new Set();
+try { solved = new Set(JSON.parse(localStorage.getItem(KEY) || "[]")); } catch (e) {}
+function saveSolved(){ try { localStorage.setItem(KEY, JSON.stringify([...solved])); } catch (e) {} }
+const unlocked = i => i === 0 || solved.has(i - 1) || solved.has(i);
+const firstOpen = () => { for (let i = 0; i < EX.length; i++) if (!solved.has(i)) return i; return EX.length - 1; };
 function buildTabs(){
-  $("tabs").innerHTML = EX.map((e,i)=>`<button class="tab" data-i="${i}">${e.tab}</button>`).join("");
-  $("tabs").querySelectorAll(".tab").forEach(b => b.onclick = () => { ex = EX[+b.dataset.i]; inputIdx = 0; start(); });
+  $("tabs").innerHTML = EX.map((e,i)=>{
+    const st = solved.has(i) ? " ✓" : unlocked(i) ? "" : " 🔒";
+    return `<button class="tab${solved.has(i) ? " solved" : ""}" data-i="${i}"${unlocked(i) ? "" : " disabled"}>${e.tab}${st}</button>`;
+  }).join("");
+  $("tabs").querySelectorAll(".tab").forEach(b => b.onclick = () => {
+    const i = +b.dataset.i;
+    if (!unlocked(i)) { say(`${EX[i].tab} ייפתח אחרי שתפתרו את ${EX[i-1].tab}.`, "wrong"); return; }
+    ex = EX[i]; inputIdx = 0; start();
+  });
+  const done = solved.size;
+  $("steps").innerHTML = `התקדמות: ${done} מתוך ${EX.length} תרגילים` + (done === EX.length ? " 🏆 כל הכבוד, סיימתם את כל התרגול!" : "");
 }
 function start(){
   document.querySelectorAll(".tab").forEach(b => b.classList.toggle("on", EX[+b.dataset.i] === ex));
@@ -292,7 +312,10 @@ function finishTrace(){
     if (whatDone) return;
     const i = +b.dataset.i;
     if (i === ex.correct){ whatDone = true; b.classList.add("right");
-      $("whatfb").innerHTML = `<div class="fb ok">✓ נכון!<br><b>טענת כניסה:</b> ${ex.pre}<br><b>טענת יציאה:</b> ${ex.post}<br><span class="muted">נסו גם «קלט אחר» כדי לראות שזה נכון לכל קלט.</span></div>`; }
+      const idx = EX.indexOf(ex), wasNew = !solved.has(idx); solved.add(idx); saveSolved(); buildTabs();
+      const nxt = idx + 1 < EX.length ? `<button class="btn main" id="nextEx" style="margin-top:10px">${wasNew ? "נפתח! " : ""}ל${EX[idx+1].tab} ◀</button>` : `<div style="margin-top:8px">🏆 סיימתם את כל התרגילים!</div>`;
+      $("whatfb").innerHTML = `<div class="fb ok">✓ נכון!<br><b>טענת כניסה:</b> ${ex.pre}<br><b>טענת יציאה:</b> ${ex.post}<br><span class="muted">נסו גם «קלט אחר» כדי לראות שזה נכון לכל קלט.</span></div>` + nxt;
+      const nb = $("nextEx"); if (nb) nb.onclick = () => { ex = EX[idx+1]; inputIdx = 0; start(); window.scrollTo({top:0, behavior:"smooth"}); }; }
     else { b.classList.add("bad"); b.disabled = true;
       $("whatfb").innerHTML = `<div class="fb">לא. השוו בין הקלט ${C(call(frames[0].args))} לבין התוצאה ${C(frames[0].ret)}, ונסו שוב. «קלט אחר» עוזר לראות את הקשר.</div>`; }
   });
@@ -343,7 +366,8 @@ function render(){
 
 $("other").onclick = () => { inputIdx++; start(); };
 $("reset").onclick = () => start();
-buildTabs(); ex = EX[0]; start();
+$("resetAll").onclick = () => { if (!solved.size) return; solved = new Set(); saveSolved(); buildTabs(); ex = EX[0]; inputIdx = 0; start(); };
+buildTabs(); ex = EX[firstOpen()]; start();
 </script>
 </body>
 </html>
