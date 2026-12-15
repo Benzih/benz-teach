@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>תרגול רקורסיה — Mystery · מבני נתונים</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0f1226; --bg2:#171b38; --card:#1f2448; --line:#2e3566; --text:#eef0ff; --muted:#a5abd6;
+  --go:#3fa9ff; --go-soft:rgba(63,169,255,.16);
+  --back:#ff9f1c; --back-soft:rgba(255,159,28,.16);
+  --base:#2ee6a6; --base-soft:rgba(46,230,166,.15);
+  --wait:#c084fc;
+}
+*{box-sizing:border-box}
+.ltr{unicode-bidi:isolate;direction:ltr;white-space:nowrap;font-family:'JetBrains Mono',monospace}
+.code,.fname,.chip,.ltr,table.vars td{font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}
+body{margin:0;font-family:Rubik,system-ui,sans-serif;background:radial-gradient(1200px 600px at 80% -10%,#2a2f6b 0%,transparent 60%),var(--bg);color:var(--text);min-height:100vh}
+header{padding:28px 20px 10px;text-align:center}
+h1{margin:0;font-size:clamp(26px,4vw,42px);font-weight:800;letter-spacing:.5px}
+h1 span{background:linear-gradient(90deg,var(--go),var(--base),var(--back));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--muted);margin-top:6px;font-size:16px}
+main{max-width:1100px;margin:0 auto;padding:10px 16px 60px}
+.intro{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin:18px 0 24px}
+.rule{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;position:relative;overflow:hidden}
+.rule b{display:block;font-size:18px;margin-bottom:6px}
+.rule .n{position:absolute;left:14px;top:10px;font-size:40px;font-weight:800;opacity:.12}
+.rule:nth-child(1) b{color:var(--base)} .rule:nth-child(2) b{color:var(--go)} .rule:nth-child(3) b{color:var(--back)}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:14px}
+.tab{background:var(--bg2);border:1px solid var(--line);color:var(--text);padding:10px 16px;border-radius:999px;cursor:pointer;font:inherit;font-weight:500;transition:.2s}
+.tab:hover{border-color:var(--go)}
+.tab.on{background:linear-gradient(90deg,#3a3fb0,#6c3fc0);border-color:transparent}
+.stage{display:grid;grid-template-columns:440px 1fr;gap:18px}
+@media(max-width:960px){.stage{grid-template-columns:1fr}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.code{direction:ltr;text-align:left;font-family:"JetBrains Mono",monospace;font-size:13px;line-height:1.7;background:#0b0e20;border-radius:12px;padding:12px 14px;white-space:pre;overflow:auto}
+.code .ln{display:block;padding:0 6px;border-radius:6px;transition:background .3s}
+.code .ln.hl-go{background:var(--go-soft);box-shadow:inset 3px 0 0 var(--go)}
+.code .ln.hl-base{background:var(--base-soft);box-shadow:inset 3px 0 0 var(--base)}
+.code .ln.hl-back{background:var(--back-soft);box-shadow:inset 3px 0 0 var(--back)}
+.what{background:#0b0e20;border-radius:12px;padding:12px 14px;margin-bottom:10px;line-height:1.6;border-right:4px solid var(--base)}
+.what .wt{font-weight:700;color:var(--base);margin-bottom:4px}
+.what .io{font-size:14px;color:var(--muted)} .what .io b{color:var(--text)}
+.code.main{margin-top:8px;font-size:13px;opacity:.9}
+@media(max-width:420px){.code{font-size:12px}}
+@media(max-width:960px){.code{white-space:pre-wrap;overflow-wrap:anywhere}.code .ln{display:block;padding-left:4ch;text-indent:-4ch}}
+.kw{color:#c792ea}.ty{color:#82aaff}.nu{color:#f78c6c}.fn{color:#ffcb6b}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 6px}
+.ctrl label{color:var(--muted);font-size:14px}
+.ctrl input{width:64px;background:#0b0e20;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:8px;font:inherit;text-align:center}
+.btn{background:var(--bg2);border:1px solid var(--line);color:var(--text);padding:9px 14px;border-radius:12px;cursor:pointer;font:inherit;font-weight:500;transition:.15s}
+.btn:hover{transform:translateY(-1px);border-color:var(--go)}
+.btn.main{background:linear-gradient(90deg,var(--go),#6c7bff);border:none;color:#06102a;font-weight:700}
+.btn:disabled{opacity:.4;cursor:default;transform:none}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--muted);margin-top:10px}
+.legend i{display:inline-block;width:26px;height:4px;border-radius:3px;vertical-align:middle;margin-left:6px}
+.say{min-height:56px;background:#0b0e20;border-radius:12px;padding:12px 14px;font-size:17px;line-height:1.5;margin-top:12px;border-right:4px solid var(--go);transition:border-color .3s}
+.say.base{border-color:var(--base)} .say.back{border-color:var(--back)} .say.done{border-color:#fff}
+.hint{color:var(--muted);font-size:13px;margin-top:8px}
+kbd{background:#0b0e20;border:1px solid var(--line);border-bottom-width:3px;border-radius:6px;padding:1px 7px;font-family:inherit;font-size:13px}
+.stack{display:flex;flex-direction:column;align-items:center;min-height:300px;padding:6px 0 45vh;cursor:pointer}
+.frame{width:min(520px,100%);background:linear-gradient(180deg,#252b58,#1d2249);border:2px solid var(--line);border-radius:16px;padding:12px 14px;position:relative;animation:pop .45s cubic-bezier(.2,1.4,.4,1) both;transition:border-color .3s,box-shadow .3s,opacity .3s}
+.frame.active{border-color:var(--go);box-shadow:0 0 0 4px var(--go-soft),0 10px 30px rgba(0,0,0,.35)}
+.frame.isbase{border-color:var(--base);box-shadow:0 0 0 4px var(--base-soft),0 10px 30px rgba(0,0,0,.35)}
+.frame.returning{border-color:var(--back);box-shadow:0 0 0 4px var(--back-soft),0 10px 30px rgba(0,0,0,.35)}
+.frame.finished{opacity:.55}
+@keyframes pop{from{opacity:0;transform:translateY(-18px) scale(.92)}to{opacity:1;transform:none}}
+.fh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.fname{direction:ltr;font-family:"JetBrains Mono",monospace;font-weight:700;font-size:18px;color:var(--fn,#ffcb6b)}
+.depth{font-size:12px;color:var(--muted);background:#0b0e20;border-radius:999px;padding:3px 10px}
+table.vars{width:100%;border-collapse:separate;border-spacing:0 4px;font-size:15px}
+table.vars td{padding:6px 10px;background:rgba(11,14,32,.6)}
+table.vars td:first-child{border-radius:0 8px 8px 0;color:var(--muted);width:42%}
+table.vars td:last-child{border-radius:8px 0 0 8px;direction:ltr;text-align:right;font-family:"JetBrains Mono",monospace;font-weight:700}
+.yes{color:var(--base)} .no{color:#ff6b8b}
+.pending{color:var(--wait)}
+.ret{color:var(--back)}
+.flash{animation:flash .8s ease}
+@keyframes flash{0%{background:rgba(255,159,28,.55)}100%{background:rgba(11,14,32,.6)}}
+.link{width:min(520px,100%);height:64px;display:flex;direction:ltr;justify-content:space-between;align-items:stretch;padding:0 6%}
+.side{display:flex;align-items:center;gap:10px}
+.stage>*{min-width:0}
+.arrow{position:relative;width:3px;border-radius:3px;margin:6px 0;align-self:stretch}
+.arrow.go{background:var(--go);transform-origin:top;animation:grow .4s ease both}
+.arrow.back{background:var(--back);transform-origin:bottom;animation:grow .5s ease both}
+@keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.arrow.go::after,.arrow.back::after{content:"";position:absolute;left:50%;transform:translateX(-50%);border:8px solid transparent}
+.arrow.go::after{bottom:-10px;border-top:11px solid var(--go)}
+.arrow.back::after{top:-10px;border-bottom:11px solid var(--back)}
+.chip{direction:ltr;font-family:"JetBrains Mono",monospace;font-weight:700;font-size:14px;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.chip.go{background:var(--go-soft);color:var(--go);border:1px solid var(--go)}
+.chip.back{background:var(--back-soft);color:var(--back);border:1px solid var(--back);animation:fly .6s cubic-bezier(.2,1.3,.4,1) both}
+@keyframes fly{from{opacity:0;transform:translateY(40%) scale(.6)}to{opacity:1;transform:none}}
+@media(max-width:420px){.chip{font-size:12px;padding:3px 7px}.link{padding:0 2%}}
+@media(max-width:360px){.chip{font-size:11px;padding:2px 6px}.link{padding:0}.side{gap:6px}}
+.answer{margin:4px 0 14px;font-size:22px;font-weight:800;text-align:center;animation:pop .5s both}
+.answer b{color:var(--back);direction:ltr;display:inline-block}
+.progress{height:6px;background:#0b0e20;border-radius:6px;overflow:hidden;margin-top:10px}
+.progress div{height:100%;background:linear-gradient(90deg,var(--go),var(--base),var(--back));transition:width .3s}
+footer{text-align:center;color:var(--muted);font-size:13px;margin-top:30px}
+
+a{color:var(--go)}
+.crumbs{font-size:13px;color:var(--muted);margin-bottom:10px} .crumbs a{color:var(--muted);text-decoration:none;border-bottom:1px dotted var(--muted)}
+.task{background:#0b0e20;border-radius:12px;padding:12px 14px;margin-bottom:10px;line-height:1.65;border-right:4px solid var(--go)}
+.task .tt,.whatq .tt{font-weight:700;margin-bottom:4px}
+.task b{color:var(--go)}
+.say.go{border-color:var(--go)} .say.wrong{border-color:#ff6b8b}
+.btn.mini{padding:5px 10px;font-size:14px;border-radius:10px}
+.btn.ok{background:var(--base);color:#06281d;border:none;font-weight:700}
+.tf{display:inline-flex;gap:6px}
+.tfb{padding:4px 10px;font-size:14px}
+.tfb:hover{border-color:var(--base)}
+input.num{width:64px;background:#0b0e20;border:1px solid var(--go);color:var(--text);border-radius:8px;padding:5px 6px;font:inherit;font-family:"JetBrains Mono",monospace;text-align:center;direction:ltr}
+.callin{display:inline-flex;align-items:center;gap:2px;flex-wrap:wrap}
+td .btn.mini.ok{margin-right:6px}
+.go-c{color:var(--go)}
+.frame.ask{border-width:2px}
+.shake{animation:shake .4s}
+@keyframes shake{0%,100%{transform:none}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+.whatq{background:#0b0e20;border-radius:12px;padding:12px 14px;margin-top:12px;border-right:4px solid var(--back)}
+.opt{display:block;width:100%;text-align:right;margin:6px 0;background:var(--bg2);border:1px solid var(--line);color:var(--text);padding:10px 12px;border-radius:10px;cursor:pointer;font:inherit}
+.opt:hover{border-color:var(--back)} .opt.right{border-color:var(--base);background:var(--base-soft)} .opt.bad{border-color:#ff6b8b;opacity:.6}
+.fb{margin-top:8px;line-height:1.6} .fb.ok{color:var(--text)} .muted{color:var(--muted);font-size:14px}
+footer a{color:var(--muted)}
+.topics{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:24px}
+.topic{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+.topic h2{margin:0 0 6px;font-size:24px} .topic p{color:var(--muted);margin:0 0 14px;line-height:1.5}
+.topic a.btn{text-decoration:none;display:inline-block;margin-left:8px}
+</style>
+</head>
+<body>
+<header>
+  <div class="crumbs"><a href="../">מבני נתונים — מדעי המחשב</a> › <a href="./">רקורסיה א</a> › תרגול</div>
+  <h1><span>תרגול</span> — מה עושה Mystery?</h1>
+  <div class="sub">עקבו אחר הזימונים כמו שלמדנו: מרובע לכל זימון, עם הפרמטר, תנאי העצירה והערך המוחזר</div>
+</header>
+<main>
+  <nav class="tabs" id="tabs"></nav>
+  <section class="stage">
+    <div class="panel">
+      <div class="task" id="task"></div>
+      <div class="code" id="code"></div>
+      <div class="ctrl">
+        <button class="btn" id="other">🎲 קלט אחר</button>
+        <button class="btn" id="reset">↺ מההתחלה</button>
+      </div>
+      <div class="progress"><div id="bar"></div></div>
+      <div class="say" id="say"></div>
+      <div id="whatq"></div>
+      <div class="legend">
+        <span><i style="background:var(--go)"></i>ערך שהולך קדימה (פרמטר)</span>
+        <span><i style="background:var(--back)"></i>ערך שחוזר אחורה (return)</span>
+        <span><i style="background:var(--base)"></i>מקרה הבסיס</span>
+      </div>
+    </div>
+    <div class="panel">
+      <div id="answer"></div>
+      <div class="stack" id="stack"></div>
+    </div>
+  </section>
+  <footer><a href="./">← חזרה להסבר</a> · <a href="../">לכל הנושאים</a></footer>
+</main>
+
+<script>
+const K = s => `<span class="kw">${s}</span>`, T = s => `<span class="ty">${s}</span>`, N = s => `<span class="nu">${s}</span>`, F = s => `<span class="fn">${s}</span>`;
+const C = s => `<span class="ltr" dir="ltr">${s}&lrm;</span>&lrm;`;
+const SIG = p => `${K("public static")} ${T("int")} ${F("Mystery")}(${p.map(x => T("int") + " " + x).join(", ")})`;
+
+const EX = [
+ { tab:"תרגיל 1", params:["n"], inputs:[[4],[3],[5]],
+   code:[SIG(["n"]),`{`,`    ${K("if")} (n == ${N(0)})`,`        ${K("return")} ${N(0)};`,`    ${K("return")} ${N(2)} + ${F("Mystery")}(n - ${N(1)});`,`}`],
+   cond:"n == 0", isBase:a=>a[0]===0, baseVal:a=>0, next:a=>[a[0]-1], recLine:a=>4,
+   pend:a=>`2 + Mystery(${a[0]-1})`, done:(a,r)=>`2 + ${r}`, comb:(a,r)=>2+r,
+   choices:["מחזירה n + 2","מחזירה 2 · n","מחזירה 2 בחזקת n","מחזירה את סכום המספרים מ-1 עד n"], correct:1,
+   pre:"n מספר שלם אי-שלילי", post:"הפעולה מחזירה את 2 · n (כל זימון מוסיף 2, ויש n זימונים עד הבסיס)" },
+ { tab:"תרגיל 2", params:["a","b"], inputs:[[3,4],[5,3],[7,2]],
+   code:[SIG(["a","b"]),`{`,`    ${K("if")} (b == ${N(0)})`,`        ${K("return")} ${N(0)};`,`    ${K("return")} a + ${F("Mystery")}(a, b - ${N(1)});`,`}`],
+   cond:"b == 0", isBase:a=>a[1]===0, baseVal:a=>0, next:a=>[a[0],a[1]-1], recLine:a=>4,
+   pend:a=>`${a[0]} + Mystery(${a[0]}, ${a[1]-1})`, done:(a,r)=>`${a[0]} + ${r}`, comb:(a,r)=>a[0]+r,
+   choices:["מחזירה a + b","מחזירה a בחזקת b","מחזירה a · b","מחזירה b · b"], correct:2,
+   pre:"a מספר שלם, b מספר שלם אי-שלילי", post:"הפעולה מחזירה את המכפלה a · b (מחברת את a לעצמו b פעמים)" },
+ { tab:"תרגיל 3", params:["n"], inputs:[[3],[4],[5]],
+   code:[SIG(["n"]),`{`,`    ${K("if")} (n == ${N(0)})`,`        ${K("return")} ${N(1)};`,`    ${K("return")} ${N(2)} * ${F("Mystery")}(n - ${N(1)});`,`}`],
+   cond:"n == 0", isBase:a=>a[0]===0, baseVal:a=>1, next:a=>[a[0]-1], recLine:a=>4,
+   pend:a=>`2 * Mystery(${a[0]-1})`, done:(a,r)=>`2 * ${r}`, comb:(a,r)=>2*r,
+   choices:["מחזירה 2 בחזקת n","מחזירה 2 · n","מחזירה n בריבוע","מחזירה n עצרת"], correct:0,
+   pre:"n מספר שלם אי-שלילי", post:"הפעולה מחזירה את 2 בחזקת n (כופלת ב-2, n פעמים)" },
+ { tab:"תרגיל 4", params:["n"], inputs:[[4825],[731],[96]],
+   code:[SIG(["n"]),`{`,`    ${K("if")} (n < ${N(10)})`,`        ${K("return")} n;`,`    ${K("return")} ${F("Mystery")}(n / ${N(10)});`,`}`],
+   cond:"n < 10", isBase:a=>a[0]<10, baseVal:a=>a[0], next:a=>[Math.floor(a[0]/10)], recLine:a=>4,
+   pend:a=>`Mystery(${Math.floor(a[0]/10)})`, done:(a,r)=>`${r}`, comb:(a,r)=>r,
+   choices:["מחזירה את ספרת האחדות של n","מחזירה את מספר הספרות של n","מחזירה את סכום הספרות של n","מחזירה את הספרה השמאלית ביותר של n"], correct:3,
+   pre:"n מספר שלם אי-שלילי", post:"הפעולה מחזירה את הספרה השמאלית ביותר של n (מורידה ספרה מימין עד שנשארת ספרה אחת)" },
+ { tab:"תרגיל 5", params:["n"], inputs:[[4816],[3527],[248]],
+   code:[SIG(["n"]),`{`,`    ${K("if")} (n == ${N(0)})`,`        ${K("return")} ${N(0)};`,`    ${K("if")} (n % ${N(2)} == ${N(0)})`,`        ${K("return")} ${N(1)} + ${F("Mystery")}(n / ${N(10)});`,`    ${K("return")} ${F("Mystery")}(n / ${N(10)});`,`}`],
+   cond:"n == 0", isBase:a=>a[0]===0, baseVal:a=>0, next:a=>[Math.floor(a[0]/10)], recLine:a=>a[0]%2===0?5:6,
+   pend:a=>a[0]%2===0?`1 + Mystery(${Math.floor(a[0]/10)})`:`Mystery(${Math.floor(a[0]/10)})`,
+   done:(a,r)=>a[0]%2===0?`1 + ${r}`:`${r}`, comb:(a,r)=>(a[0]%2===0?1:0)+r,
+   choices:["מחזירה את מספר הספרות של n","מחזירה את מספר הספרות הזוגיות של n","מחזירה את מספר הספרות האי-זוגיות של n","מחזירה את סכום הספרות הזוגיות של n"], correct:1,
+   pre:"n מספר שלם חיובי", post:"הפעולה מחזירה את מספר הספרות הזוגיות של n (n % 2 בודק את ספרת האחדות, ו-n / 10 מוריד אותה)" },
+];
+
+let ex, inputIdx = 0, frames, q, tries, firstTry, total, whatDone, fresh = null;
+const $ = id => document.getElementById(id);
+const call = a => `Mystery(${a.join(", ")})`;
+
+function buildTabs(){
+  $("tabs").innerHTML = EX.map((e,i)=>`<button class="tab" data-i="${i}">${e.tab}</button>`).join("");
+  $("tabs").querySelectorAll(".tab").forEach(b => b.onclick = () => { ex = EX[+b.dataset.i]; inputIdx = 0; start(); });
+}
+function start(){
+  document.querySelectorAll(".tab").forEach(b => b.classList.toggle("on", EX[+b.dataset.i] === ex));
+  const a0 = ex.inputs[inputIdx % ex.inputs.length];
+  frames = [{args:a0, cond:null, nextOk:false, ret:null}];
+  q = {kind:"cond", k:0}; fresh = null; tries = 0; firstTry = 0; total = 0; whatDone = false;
+  $("code").innerHTML = ex.code.map(l=>`<span class="ln">${l}</span>`).join("");
+  $("task").innerHTML = `<div class="tt">לפניכם הפעולה ${C("Mystery")}:</div>`
+    + `<div><b>א.</b> עקבו אחר זימון הפעולה ${C(call(a0))} ורשמו את הערך שיוחזר. בכל מרובע קבעו אם תנאי העצירה מתקיים (${C("true")} / ${C("false")}), מה הזימון הבא, ומה הערך המוחזר.</div>`
+    + `<div><b>ב.</b> מה מבצעת הפעולה ${C("Mystery")}?</div>`;
+  $("whatq").innerHTML = ""; $("answer").innerHTML = "";
+  say(`מתחילים: ${C(call(a0))}. האם תנאי העצירה ${C(ex.cond)} מתקיים?`, "");
+  render();
+}
+function say(html, cls){ const s = $("say"); s.className = "say " + (cls||""); s.innerHTML = html; }
+function hl(line, cls){ document.querySelectorAll("#code .ln").forEach((el,i)=>{ el.className = "ln" + (i===line ? " " + cls : ""); }); }
+
+function expected(){
+  const f = frames[q.k], a = f.args;
+  if (q.kind === "cond") return ex.isBase(a);
+  if (q.kind === "next") return ex.next(a);
+  if (q.kind === "base") return ex.baseVal(a);
+  if (q.kind === "ret") return ex.comb(a, frames[q.k+1].ret);
+}
+function hint(){
+  const f = frames[q.k], a = f.args, vals = ex.params.map((p,i)=>`${p} = ${a[i]}`).join(", ");
+  if (q.kind === "cond") return `הציבו ${C(vals)} בתנאי ${C(ex.cond)}: האם הוא נכון?`;
+  if (q.kind === "next") { hl(ex.recLine(a), "hl-go"); return `הסתכלו בשורה המסומנת בקוד: עם איזה ערך הפעולה קוראת לעצמה? (כאן ${C(vals)}, וחלוקה של ${C("int")} חותכת את השארית.)`; }
+  if (q.kind === "base") { hl(3, "hl-base"); return `במקרה הבסיס הפעולה מחזירה ערך ישר: זה ה-${C("return")} שבתוך ה-${C("if")} הראשון.`; }
+  if (q.kind === "ret") return `מהזימון הבא חזר ${C(frames[q.k+1].ret)}. הציבו אותו: ${C(ex.done(a, frames[q.k+1].ret))} = ?`;
+}
+
+function submit(val){
+  const exp = expected(), ok = Array.isArray(exp) ? exp.every((v,i)=>v===val[i]) : exp === val;
+  if (ok){ if (tries === 0) firstTry++; total++; tries = 0; advance(val); }
+  else {
+    tries++;
+    const el = document.querySelector(".frame.ask"); if (el){ el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake"); }
+    say(`לא בדיוק. ${hint()}` + (tries >= 2 ? ` <button class="btn mini" id="show">הצג תשובה</button>` : ""), "wrong");
+    const sb = $("show"); if (sb) sb.onclick = () => { total++; tries = 0; const e = expected(); say(`התשובה: ${C(Array.isArray(e) ? call(e) : e)}. ממשיכים.`, "base"); advance(e, true); };
+  }
+}
+function advance(val, shown){
+  const f = frames[q.k], a = f.args;
+  if (q.kind === "cond"){
+    f.cond = val;
+    if (val){ q = {kind:"base", k:q.k}; hl(3,"hl-base"); if (!shown) say(`נכון ✓ ${C(ex.cond)} מתקיים: זה מקרה הבסיס. מה הפעולה מחזירה כאן?`, "base"); }
+    else { q = {kind:"next", k:q.k}; hl(ex.recLine(a),"hl-go"); if (!shown) say(`נכון ✓ התנאי לא מתקיים, אז הפעולה קוראת לעצמה. מה הזימון הבא?`, "go"); }
+  } else if (q.kind === "next"){
+    f.nextOk = true; frames.push({args:val, cond:null, nextOk:false, ret:null}); fresh = {t:"go", k:frames.length-1};
+    q = {kind:"cond", k:q.k+1}; hl(2,"hl-go");
+    if (!shown) say(`נכון ✓ נפתח מרובע חדש: ${C(call(val))}. האם ${C(ex.cond)} מתקיים?`, "go");
+  } else if (q.kind === "base" || q.kind === "ret"){
+    f.ret = val; f.back = true; fresh = {t:"back", k:q.k};
+    if (q.k === 0){ q = {kind:"done", k:0}; finishTrace(); }
+    else { q = {kind:"ret", k:q.k-1}; hl(ex.recLine(frames[q.k].args),"hl-back");
+      if (!shown) say(`נכון ✓ הערך ${C(val)} חוזר אחורה ל-${C(call(frames[q.k].args))}. מה היא מחזירה?`, "back"); }
+  }
+  render();
+}
+function finishTrace(){
+  hl(-1,"");
+  $("answer").innerHTML = `<div class="answer">${C(call(frames[0].args) + " = ")}<b>${frames[0].ret}</b></div>`;
+  say(`סיימתם את המעקב! נכון בניסיון ראשון: <b>${firstTry}</b> מתוך <b>${total}</b> שלבים. עכשיו סעיף ב'.`, "done");
+  $("whatq").innerHTML = `<div class="whatq"><div class="tt">ב. מה מבצעת הפעולה ${C("Mystery")}?</div>`
+    + ex.choices.map((c,i)=>`<button class="opt" data-i="${i}">${c.replace(/(\bn\b|\ba\b|\bb\b)/g, m => C(m))}</button>`).join("") + `<div id="whatfb"></div></div>`;
+  $("whatq").querySelectorAll(".opt").forEach(b => b.onclick = () => {
+    if (whatDone) return;
+    const i = +b.dataset.i;
+    if (i === ex.correct){ whatDone = true; b.classList.add("right");
+      $("whatfb").innerHTML = `<div class="fb ok">✓ נכון!<br><b>טענת כניסה:</b> ${ex.pre}<br><b>טענת יציאה:</b> ${ex.post}<br><span class="muted">נסו גם «קלט אחר» כדי לראות שזה נכון לכל קלט.</span></div>`; }
+    else { b.classList.add("bad"); b.disabled = true;
+      $("whatfb").innerHTML = `<div class="fb">לא. השוו בין הקלט ${C(call(frames[0].args))} לבין התוצאה ${C(frames[0].ret)}, ונסו שוב. «קלט אחר» עוזר לראות את הקשר.</div>`; }
+  });
+  $("whatq").scrollIntoView({behavior:"smooth", block:"center"});
+}
+
+function inputFor(kind, f){
+  if (kind === "cond") return `<span class="tf"><button class="btn tfb" data-v="1">${C("true")}</button><button class="btn tfb" data-v="0">${C("false")}</button></span>`;
+  if (kind === "next") return `<span class="ltr callin">Mystery(${ex.params.map((p,i)=>`<input class="num" inputmode="numeric" data-i="${i}" aria-label="${p}">`).join(", ")})</span>`;
+  return `<input class="num" inputmode="numeric" data-i="0" aria-label="return"> <button class="btn mini ok" id="go">בדיקה</button>`;
+}
+const NA = (t,k) => fresh && fresh.t === t && fresh.k === k ? "" : ' style="animation:none"';
+function render(){
+  const st = $("stack");
+  let html = "";
+  frames.forEach((f,k)=>{
+    if (k > 0){
+      const back = frames[k].ret !== null && frames[k].back;
+      html += `<div class="link"><div class="side">${back ? `<span class="chip back"${NA("back",k)}>return ${frames[k].ret}</span><span class="arrow back"${NA("back",k)}></span>` : ""}</div>`
+            + `<div class="side"><span class="arrow go"${NA("go",k)}></span><span class="chip go">${ex.params.map((p,i)=>`${p}=${f.args[i]}`).join(", ")}</span></div></div>`;
+    }
+    const ask = q.k === k && q.kind !== "done";
+    const cls = ask ? (q.kind === "base" || (f.cond && q.kind !== "ret") ? "isbase" : q.kind === "ret" ? "returning" : "active") : (f.ret !== null ? "finished" : "");
+    let rows = ex.params.map((p,i)=>`<tr><td>${p} (פרמטר)</td><td class="go-c">${f.args[i]}</td></tr>`).join("");
+    rows += `<tr><td>תנאי עצירה: ${C(ex.cond)}</td><td>${ask && q.kind === "cond" ? inputFor("cond") : f.cond === null ? "" : `<span class="${f.cond ? "yes" : "no"}">${C(f.cond ? "true" : "false")}</span>`}</td></tr>`;
+    if (f.cond === false){
+      const r = f.ret, nb = frames[k+1] ? frames[k+1].ret : null;
+      rows += `<tr><td>${f.nextOk ? "מחשב" : "הזימון הבא"}</td><td>${ask && q.kind === "next" ? inputFor("next") : r !== null || (nb !== null && nb !== undefined) ? `<span class="pending">${ex.done(f.args, nb)}</span>` : `<span class="pending">${ex.pend(f.args)}</span>`}</td></tr>`;
+    }
+    if (f.cond !== null && !(ask && q.kind === "next")){
+      const askRet = ask && (q.kind === "base" || q.kind === "ret");
+      rows += `<tr><td>ערך מוחזר</td><td>${askRet ? inputFor("ret") : f.ret !== null ? `<span class="ret">${f.ret}</span>` : `<span class="pending">מחכה…</span>`}</td></tr>`;
+    }
+    html += `<div class="frame ${cls}${ask ? " ask" : ""}"${fresh && fresh.t === "go" && fresh.k === k || (k === 0 && frames.length === 1 && !fresh) ? "" : ' style="animation:none"'}><div class="fh"><span class="fname">${call(f.args)}</span><span class="depth">זימון ${k+1}</span></div><table class="vars">${rows}</table></div>`;
+  });
+  st.innerHTML = html;
+  const steps = frames.length * 3; $("bar").style.width = Math.min(100, 100 * total / Math.max(steps, 1)) + "%";
+  st.querySelectorAll(".tfb").forEach(b => b.onclick = () => submit(b.dataset.v === "1"));
+  const ins = [...st.querySelectorAll("input.num")];
+  const send = () => { const v = ins.map(x => x.value.trim()); if (v.some(x => x === "" || isNaN(+x))) { say("כתבו מספר בכל תיבה.", "wrong"); return; } submit(q.kind === "next" ? v.map(Number) : Number(v[0])); };
+  ins.forEach((x,i) => x.onkeydown = e => { if (e.key === "Enter"){ if (i < ins.length - 1) ins[i+1].focus(); else send(); } });
+  if (q.kind === "next" && ins.length){ const g = document.createElement("button"); g.className = "btn mini ok"; g.id = "go"; g.textContent = "בדיקה"; ins[ins.length-1].parentElement.after(g); }
+  const go = $("go"); if (go) go.onclick = send;
+  const cur = st.querySelector(".frame.ask") || st.querySelector(".frame:last-child");
+  if (ins[0]) ins[0].focus({preventScroll:true});
+  if (cur && q.kind !== "done" && fresh !== null || cur && q.kind !== "done" && total > 0) cur.scrollIntoView({behavior:"smooth", block:"center"});
+}
+
+$("other").onclick = () => { inputIdx++; start(); };
+$("reset").onclick = () => start();
+buildTabs(); ex = EX[0]; start();
+</script>
+</body>
+</html>
