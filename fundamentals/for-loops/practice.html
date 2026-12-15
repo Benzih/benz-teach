@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>לולאות for — תרגול · Benz Teach</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0f1226; --bg2:#171b38; --card:#1f2448; --line:#2e3566; --text:#eef0ff; --muted:#a5abd6;
+  --go:#3fa9ff; --go-soft:rgba(63,169,255,.16);
+  --back:#ff9f1c; --back-soft:rgba(255,159,28,.16);
+  --base:#2ee6a6; --base-soft:rgba(46,230,166,.15);
+  --wait:#c084fc;
+}
+*{box-sizing:border-box}
+.ltr{unicode-bidi:isolate;direction:ltr;white-space:nowrap;font-family:'JetBrains Mono',monospace}
+.code,.fname,.chip,.ltr,table.vars td{font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}
+body{margin:0;font-family:Rubik,system-ui,sans-serif;background:radial-gradient(1200px 600px at 80% -10%,#2a2f6b 0%,transparent 60%),var(--bg);color:var(--text);min-height:100vh}
+header{padding:28px 20px 10px;text-align:center}
+h1{margin:0;font-size:clamp(26px,4vw,42px);font-weight:800;letter-spacing:.5px}
+h1 span{background:linear-gradient(90deg,var(--go),var(--base),var(--back));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--muted);margin-top:6px;font-size:16px}
+main{max-width:1100px;margin:0 auto;padding:10px 16px 60px}
+.intro{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin:18px 0 24px}
+.rule{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;position:relative;overflow:hidden}
+.rule b{display:block;font-size:18px;margin-bottom:6px}
+.rule .n{position:absolute;left:14px;top:10px;font-size:40px;font-weight:800;opacity:.12}
+.rule:nth-child(1) b{color:var(--base)} .rule:nth-child(2) b{color:var(--go)} .rule:nth-child(3) b{color:var(--back)}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:14px}
+.tab{background:var(--bg2);border:1px solid var(--line);color:var(--text);padding:10px 16px;border-radius:999px;cursor:pointer;font:inherit;font-weight:500;transition:.2s}
+.tab:hover{border-color:var(--go)}
+.tab.on{background:linear-gradient(90deg,#3a3fb0,#6c3fc0);border-color:transparent}
+.stage{display:grid;grid-template-columns:440px 1fr;gap:18px}
+@media(max-width:960px){.stage{grid-template-columns:1fr}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.code{direction:ltr;text-align:left;font-family:"JetBrains Mono",monospace;font-size:13px;line-height:1.7;background:#0b0e20;border-radius:12px;padding:12px 14px;white-space:pre;overflow:auto}
+.code .ln{display:block;padding:0 6px;border-radius:6px;transition:background .3s}
+.code .ln.hl-go{background:var(--go-soft);box-shadow:inset 3px 0 0 var(--go)}
+.code .ln.hl-base{background:var(--base-soft);box-shadow:inset 3px 0 0 var(--base)}
+.code .ln.hl-back{background:var(--back-soft);box-shadow:inset 3px 0 0 var(--back)}
+.what{background:#0b0e20;border-radius:12px;padding:12px 14px;margin-bottom:10px;line-height:1.6;border-right:4px solid var(--base)}
+.what .wt{font-weight:700;color:var(--base);margin-bottom:4px}
+.what .io{font-size:14px;color:var(--muted)} .what .io b{color:var(--text)}
+.code.main{margin-top:8px;font-size:13px;opacity:.9}
+@media(max-width:420px){.code{font-size:12px}}
+@media(max-width:960px){.code{white-space:pre-wrap;overflow-wrap:anywhere}.code .ln{display:block;padding-left:4ch;text-indent:-4ch}}
+.kw{color:#c792ea}.ty{color:#82aaff}.nu{color:#f78c6c}.fn{color:#ffcb6b}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 6px}
+.ctrl label{color:var(--muted);font-size:14px}
+.ctrl input{width:64px;background:#0b0e20;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:8px;font:inherit;text-align:center}
+.btn{background:var(--bg2);border:1px solid var(--line);color:var(--text);padding:9px 14px;border-radius:12px;cursor:pointer;font:inherit;font-weight:500;transition:.15s}
+.btn:hover{transform:translateY(-1px);border-color:var(--go)}
+.btn.main{background:linear-gradient(90deg,var(--go),#6c7bff);border:none;color:#06102a;font-weight:700}
+.btn:disabled{opacity:.4;cursor:default;transform:none}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--muted);margin-top:10px}
+.legend i{display:inline-block;width:26px;height:4px;border-radius:3px;vertical-align:middle;margin-left:6px}
+.say{min-height:56px;background:#0b0e20;border-radius:12px;padding:12px 14px;font-size:17px;line-height:1.5;margin-top:12px;border-right:4px solid var(--go);transition:border-color .3s}
+.say.base{border-color:var(--base)} .say.back{border-color:var(--back)} .say.done{border-color:#fff}
+.hint{color:var(--muted);font-size:13px;margin-top:8px}
+kbd{background:#0b0e20;border:1px solid var(--line);border-bottom-width:3px;border-radius:6px;padding:1px 7px;font-family:inherit;font-size:13px}
+.stack{display:flex;flex-direction:column;align-items:center;min-height:300px;padding:6px 0 45vh;cursor:pointer}
+.frame{width:min(520px,100%);background:linear-gradient(180deg,#252b58,#1d2249);border:2px solid var(--line);border-radius:16px;padding:12px 14px;position:relative;animation:pop .45s cubic-bezier(.2,1.4,.4,1) both;transition:border-color .3s,box-shadow .3s,opacity .3s}
+.frame.active{border-color:var(--go);box-shadow:0 0 0 4px var(--go-soft),0 10px 30px rgba(0,0,0,.35)}
+.frame.isbase{border-color:var(--base);box-shadow:0 0 0 4px var(--base-soft),0 10px 30px rgba(0,0,0,.35)}
+.frame.returning{border-color:var(--back);box-shadow:0 0 0 4px var(--back-soft),0 10px 30px rgba(0,0,0,.35)}
+.frame.finished{opacity:.55}
+@keyframes pop{from{opacity:0;transform:translateY(-18px) scale(.92)}to{opacity:1;transform:none}}
+.fh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.fname{direction:ltr;font-family:"JetBrains Mono",monospace;font-weight:700;font-size:18px;color:var(--fn,#ffcb6b)}
+.depth{font-size:12px;color:var(--muted);background:#0b0e20;border-radius:999px;padding:3px 10px}
+table.vars{width:100%;border-collapse:separate;border-spacing:0 4px;font-size:15px}
+table.vars td{padding:6px 10px;background:rgba(11,14,32,.6)}
+table.vars td:first-child{border-radius:0 8px 8px 0;color:var(--muted);width:42%}
+table.vars td:last-child{border-radius:8px 0 0 8px;direction:ltr;text-align:right;font-family:"JetBrains Mono",monospace;font-weight:700}
+.yes{color:var(--base)} .no{color:#ff6b8b}
+.pending{color:var(--wait)}
+.ret{color:var(--back)}
+.flash{animation:flash .8s ease}
+@keyframes flash{0%{background:rgba(255,159,28,.55)}100%{background:rgba(11,14,32,.6)}}
+.link{width:min(520px,100%);height:64px;display:flex;direction:ltr;justify-content:space-between;align-items:stretch;padding:0 6%}
+.side{display:flex;align-items:center;gap:10px}
+.stage>*{min-width:0}
+.arrow{position:relative;width:3px;border-radius:3px;margin:6px 0;align-self:stretch}
+.arrow.go{background:var(--go);transform-origin:top;animation:grow .4s ease both}
+.arrow.back{background:var(--back);transform-origin:bottom;animation:grow .5s ease both}
+@keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.arrow.go::after,.arrow.back::after{content:"";position:absolute;left:50%;transform:translateX(-50%);border:8px solid transparent}
+.arrow.go::after{bottom:-10px;border-top:11px solid var(--go)}
+.arrow.back::after{top:-10px;border-bottom:11px solid var(--back)}
+.chip{direction:ltr;font-family:"JetBrains Mono",monospace;font-weight:700;font-size:14px;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.chip.go{background:var(--go-soft);color:var(--go);border:1px solid var(--go)}
+.chip.back{background:var(--back-soft);color:var(--back);border:1px solid var(--back);animation:fly .6s cubic-bezier(.2,1.3,.4,1) both}
+@keyframes fly{from{opacity:0;transform:translateY(40%) scale(.6)}to{opacity:1;transform:none}}
+@media(max-width:420px){.chip{font-size:12px;padding:3px 7px}.link{padding:0 2%}}
+@media(max-width:360px){.chip{font-size:11px;padding:2px 6px}.link{padding:0}.side{gap:6px}}
+.answer{margin:4px 0 14px;font-size:22px;font-weight:800;text-align:center;animation:pop .5s both}
+.answer b{color:var(--back);direction:ltr;display:inline-block}
+.progress{height:6px;background:#0b0e20;border-radius:6px;overflow:hidden;margin-top:10px}
+.progress div{height:100%;background:linear-gradient(90deg,var(--go),var(--base),var(--back));transition:width .3s}
+footer{text-align:center;color:var(--muted);font-size:13px;margin-top:30px}
+
+a{color:var(--go)}
+.topnav{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:10px 16px;background:rgba(15,18,38,.88);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.topnav .brand{font-weight:800;font-size:20px;text-decoration:none;margin-left:12px;background:linear-gradient(90deg,var(--go),var(--base),var(--back));-webkit-background-clip:text;background-clip:text;color:transparent;direction:ltr}
+.topnav a.sec{color:var(--text);text-decoration:none;padding:7px 12px;border-radius:999px;border:1px solid transparent;font-weight:500}
+.topnav a.sec:hover{border-color:var(--line)} .topnav a.sec.on{background:linear-gradient(90deg,#3a3fb0,#6c3fc0)}
+@media(max-width:420px){.topnav{padding:8px 10px;gap:2px}.topnav .brand{font-size:17px;margin-left:6px}.topnav a.sec{padding:6px 8px;font-size:14px}}
+.crumbs{font-size:13px;color:var(--muted);margin-bottom:10px} .crumbs a{color:var(--muted);text-decoration:none;border-bottom:1px dotted var(--muted)}
+.task{background:#0b0e20;border-radius:12px;padding:12px 14px;margin-bottom:10px;line-height:1.65;border-right:4px solid var(--go)}
+.task .tt,.whatq .tt{font-weight:700;margin-bottom:4px}
+.task b{color:var(--go)}
+.tab:disabled{opacity:.45;cursor:not-allowed}
+.tab.solved{border-color:var(--base)}
+.steps{text-align:center;color:var(--muted);font-size:14px;margin:-4px 0 12px}
+.linkbtn{background:none;border:none;color:var(--muted);font:inherit;font-size:13px;cursor:pointer;text-decoration:underline;padding:0}
+.calc{color:var(--muted)}
+.task .how{color:var(--muted);font-size:14px;margin-top:4px}
+.say.go{border-color:var(--go)} .say.wrong{border-color:#ff6b8b}
+.btn.mini{padding:5px 10px;font-size:14px;border-radius:10px}
+.btn.ok{background:var(--base);color:#06281d;border:none;font-weight:700}
+.tf{display:inline-flex;gap:6px}
+.tfb{padding:4px 10px;font-size:14px}
+.tfb:hover{border-color:var(--base)}
+input.num{width:64px;background:#0b0e20;border:1px solid var(--go);color:var(--text);border-radius:8px;padding:5px 6px;font:inherit;font-family:"JetBrains Mono",monospace;text-align:center;direction:ltr}
+.callin{display:inline-flex;align-items:center;gap:2px;flex-wrap:wrap}
+td .btn.mini.ok{margin-right:6px}
+.go-c{color:var(--go)}
+.ffb{margin-top:8px;background:rgba(255,107,139,.12);border:1px solid #ff6b8b;border-radius:10px;padding:8px 10px;line-height:1.55;font-size:15px}
+.shake{animation:shake .4s}
+@keyframes shake{0%,100%{transform:none}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+.whatq{background:#0b0e20;border-radius:12px;padding:12px 14px;margin-top:12px;border-right:4px solid var(--back)}
+.opt{display:block;width:100%;text-align:right;margin:6px 0;background:var(--bg2);border:1px solid var(--line);color:var(--text);padding:10px 12px;border-radius:10px;cursor:pointer;font:inherit}
+.opt:hover{border-color:var(--back)} .opt.right{border-color:var(--base);background:var(--base-soft)} .opt.bad{border-color:#ff6b8b;opacity:.6}
+.fb{margin-top:8px;line-height:1.6} .muted{color:var(--muted);font-size:14px}
+footer a{color:var(--muted)}
+.topics{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:24px}
+.topic{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;text-decoration:none;color:var(--text);display:block}
+a.topic:hover{border-color:var(--go)}
+.topic h2{margin:0 0 6px;font-size:24px} .topic p{color:var(--muted);margin:0 0 14px;line-height:1.5}
+.topic .ico{font-size:34px} .topic a.btn{text-decoration:none;display:inline-block;margin-left:8px}
+.soon{color:var(--muted);text-align:center;margin-top:40px;font-size:18px}
+.fpanel{max-width:900px;margin:0 auto}
+.tgroup{width:100%;text-align:center;color:var(--muted);font-size:13px;margin:6px 0 2px}
+.st{color:#9be7a0}
+.tscroll{overflow-x:auto;margin:10px 0}
+table.trace{border-collapse:collapse;width:100%;table-layout:fixed;font-family:"JetBrains Mono",monospace;font-size:13px;font-variant-ligatures:none}
+.code,pre.cfill,.outin,input.cond{font-variant-ligatures:none}
+table.trace th,table.trace td{border:1px solid var(--line);padding:5px 2px;text-align:center;overflow-wrap:anywhere}
+table.trace th{color:var(--muted);font-weight:600;font-size:11px;line-height:1.3}
+table.trace tr.init td{color:var(--muted)} table.trace tr.ok td{background:rgba(52,211,153,.06)}
+table.trace td.yes{color:var(--base)} table.trace td.no{color:#ff6b8b}
+table.trace input.num{width:100%;max-width:56px;box-sizing:border-box;padding:4px 2px}
+table.trace .bsel{width:100%;max-width:70px;padding:3px 0;font-size:12px}
+.bsel{background:#0b0e20;border:1px solid var(--go);color:var(--text);border-radius:8px;padding:4px;font:inherit;font-size:13px;direction:ltr}
+.badc{border-color:#ff6b8b!important;box-shadow:0 0 0 2px rgba(255,107,139,.35)}
+.outq{margin:10px 0}
+.outin{width:min(100%,320px);background:#0b0e20;border:1px solid var(--go);color:var(--text);border-radius:8px;padding:7px 9px;font-family:"JetBrains Mono",monospace;font-size:15px}
+.alts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.way{margin:4px 0;color:var(--base);font-size:14px;overflow-wrap:anywhere} .way .ltr{display:inline-block;max-width:100%;white-space:normal;overflow-wrap:anywhere;font-family:"JetBrains Mono",monospace;font-size:13px}
+pre.cfill{white-space:pre-wrap;overflow-wrap:anywhere;line-height:2.1;font-size:14px;text-align:left;direction:ltr;background:#0b0e20;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;font-family:"JetBrains Mono",monospace;color:var(--text);max-width:100%;box-sizing:border-box}
+pre.cfill input.num{width:46px}
+input.cond{width:min(60vw,190px);background:#0b0e20;border:1px solid var(--go);color:var(--text);border-radius:8px;padding:4px 6px;font-family:"JetBrains Mono",monospace;font-size:14px;direction:ltr}
+pre.cfill select{background:#0b0e20;border:1px solid var(--go);color:var(--text);border-radius:6px;font:inherit}
+</style>
+</head>
+<body>
+<nav class="topnav"><a class="brand" href="../../">Benz Teach</a><a class="sec" href="../../android/">אנדרואיד</a><a class="sec on" href="../../fundamentals/">יסודות</a><a class="sec" href="../../data-structures/">מבני נתונים</a></nav>
+<header>
+  <div class="crumbs"><a href="../../">Benz Teach</a> › <a href="../">יסודות</a> › לולאות for › תרגול</div>
+  <h1><span>תרגול</span> — לולאות for</h1>
+  <div class="sub">שלושה חלקים כמו במבחן: טבלת מעקב · מה הפלט · ארבע דרכים לפתור. אתם עונים, והדף נותן רק רמזים.</div>
+</header>
+<main>
+  <nav class="tabs" id="tabs"></nav>
+  <div class="steps" id="steps"></div>
+  <div class="panel fpanel">
+    <div class="task" id="task"></div>
+    <div class="code" id="code"></div>
+    <div id="work"></div>
+    <div class="say" id="say"></div>
+    <div id="after"></div>
+  </div>
+  <footer><button class="linkbtn" id="resetAll">איפוס ההתקדמות</button> · <a href="../">יסודות</a></footer>
+</main>
+
+<script>
+const C = s => `<span class="ltr" dir="ltr">${s}&lrm;</span>&lrm;`;
+const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+const JK = ["for","int","if","else","String"];
+function hlJava(line){
+  let s = esc(line);
+  s = s.replace(/("[^"]*")/g, m => `\u0001${m}\u0002`);
+  const parts = s.split(/(\u0001[^\u0002]*\u0002)/);
+  return parts.map(p => p.startsWith("\u0001") ? `<span class="st">${p.slice(1,-1)}</span>`
+    : p.replace(/\b(for|int|if|else)\b/g, '<span class="kw">$1</span>')
+       .replace(/\b(System\.out\.println|System\.out\.print)\b/g, '<span class="fn">$1</span>')
+       .replace(/\b(\d+)\b/g, '<span class="nu">$1</span>')).join("");
+}
+const $ = id => document.getElementById(id);
+function say(html, cls){ const s = $("say"); s.className = "say " + (cls||""); s.innerHTML = html; }
+
+/* ---------- part A: trace tables ---------- */
+// sim() returns rows: {v:{col:value,...}, cond:bool}; the last row is the one where the loop condition is false.
+const A = [
+ { tab:"א1", title:"טבלת מעקב — לולאה פשוטה",
+   code:["int sum = 0;","for (int i = 1; i <= 5; i += 2) {","    sum += i;","}","System.out.println(\"sum=\" + sum);"],
+   loopVar:"i", cond:"i <= 5", tests:[], vars:["sum"], init:{sum:0},
+   sim(){ const r=[]; let sum=0; for(let i=1;;i+=2){ const c=i<=5; if(!c){r.push({v:{i},cond:false});break;} sum+=i; r.push({v:{i,sum},cond:true}); } return {rows:r,out:"sum="+sum}; },
+   hints:{ i:"בשורה הראשונה: הערך ההתחלתי כתוב בחלק הראשון של ה-for. בשורות הבאות: בסוף כל סיבוב מתבצע i += 2, אז קחו את i מהשורה הקודמת.",
+           sum:"sum += i מוסיף ל-sum את הערך של i בשורה הזו. קחו את sum מהשורה הקודמת והוסיפו." },
+   choose:null },
+ { tab:"א2", title:"טבלת מעקב — לולאה יורדת עם if",
+   code:["int count = 0;","int total = 0;","for (int k = 12; k > 0; k -= 2) {","    if (k % 3 == 0) {","        count++;","    } else {","        total += k;","    }","}","System.out.println(count + \" \" + total);"],
+   loopVar:"k", cond:"k > 0", tests:["k % 3 == 0"], vars:["count","total"], init:{count:0,total:0},
+   sim(){ const r=[]; let count=0,total=0; for(let k=12;;k-=2){ if(!(k>0)){r.push({v:{k},cond:false});break;} const t=k%3===0; if(t)count++; else total+=k; r.push({v:{k,"k % 3 == 0":t,count,total},cond:true}); } return {rows:r,out:count+" "+total}; },
+   hints:{ k:"הערך ההתחלתי כתוב בחלק הראשון של ה-for, ובסוף כל סיבוב מתבצע k -= 2.",
+           "k % 3 == 0":"k % 3 היא השארית בחלוקה ב-3. התנאי נכון רק כשהשארית 0.",
+           count:"count++ קורה רק כשהתנאי של ה-if נכון. אחרת count נשאר כמו בשורה הקודמת.",
+           total:"total += k קורה רק בענף ה-else, כלומר כשהתנאי של ה-if לא נכון." },
+   choose:null },
+ { tab:"א3", title:"טבלת מעקב — צעד שמשתנה (כמו במבחן)",
+   code:["int score = 0;","int step = 2;","for (int n = 20; n >= 5; n -= step) {","    if (n % 5 == 0) {","        score += n / 5;","        step++;","    } else if (n % 2 == 0) {","        score -= 1;","    } else {","        score += n % 3;","    }","}","System.out.println(\"score=\" + score + \", step=\" + step);"],
+   loopVar:"n", cond:"n >= 5", tests:["n % 5 == 0"], vars:["score","step"], init:{score:0,step:2},
+   sim(){ const r=[]; let score=0,step=2; for(let n=20;;n-=step){ if(!(n>=5)){r.push({v:{n},cond:false});break;} const t=n%5===0; if(t){score+=Math.trunc(n/5);step++;} else if(n%2===0) score-=1; else score+=n%3; r.push({v:{n,"n % 5 == 0":t,score,step},cond:true}); } return {rows:r,out:"score="+score+", step="+step}; },
+   hints:{ n:"בסוף כל סיבוב מתבצע n -= step. שימו לב: step יכול להשתנות בתוך הסיבוב, וההחסרה משתמשת בערך שלו בסוף הסיבוב.",
+           "n % 5 == 0":"n % 5 היא השארית בחלוקה ב-5. התנאי נכון רק כשהשארית 0.",
+           score:"בדקו איזה ענף רץ: if (מתחלק ב-5), else if (זוגי) או else. רק ענף אחד רץ בכל סיבוב. n / 5 בין שלמים זורק את השארית.",
+           step:"step++ נמצא רק בתוך ענף ה-if הראשון. בשאר הסיבובים step לא משתנה." },
+   choose:{ q:"מה תפקידו של המשתנה step, ואיך הוא משפיע על קצב הלולאה?",
+     opts:["הוא קובע בכמה n יורד בכל סיבוב. בכל פעם ש-n מתחלק ב-5 הוא גדל באחד, ולכן הלולאה מתקדמת מהר יותר ויש פחות סיבובים.",
+           "הוא סופר כמה סיבובים הלולאה ביצעה.",
+           "הוא קובע מאיזה מספר n מתחיל.",
+           "הוא לא משפיע על הלולאה, רק על ההדפסה."], correct:0 } },
+];
+
+/* ---------- part B: what is printed ---------- */
+// out: the exact output, or "ERR" (does not compile) or "INF" (infinite loop). traps: [regex on the answer, hint].
+const B = [
+ { tab:"ב1", code:["for (int i = 2; i <= 8; i += 2) {","    System.out.print(i + \" \");","}"], out:"2 4 6 8",
+   traps:[[/^2 4 6$/, "בדקו את הסיבוב האחרון: האם התנאי i <= 8 מתקיים כש-i שווה 8?"]],
+   why:["i מתחיל ב-2, גדל ב-2 בכל סיבוב, והלולאה רצה כל עוד i <= 8, כולל 8.","i גדל ב-1 בכל סיבוב.","הלולאה עוצרת לפני 8 כי התנאי קטן ממש."], w:0 },
+ { tab:"ב2", code:["for (int i = 15; i > 3; i -= 4) {","    System.out.print(i + \",\");","}"], out:"15,11,7,",
+   traps:[[/^15,11,7$/, "אחרי כל מספר מודפס גם הפסיק, גם אחרי האחרון."],[/^15,11,7,3,?$/, "בדקו: האם 3 > 3 נכון?"]],
+   why:["i יורד ב-4: 15, 11, 7. כש-i הופך ל-3 התנאי i > 3 כבר לא נכון. אחרי כל מספר מודפס פסיק.","i יורד ב-3 בכל סיבוב.","3 מודפס כי התנאי כולל אותו."], w:0 },
+ { tab:"ב3", code:["for (int i = 1; i <= 3; i++) {","    System.out.print(i * 2 + 1 + \" \");","}"], out:"3 5 7",
+   traps:[[/^21 41 61$|^2 1/, "כאן אין מחרוזת לפני המספרים: i * 2 + 1 מחושב כחשבון רגיל, ורק אז מודבק הרווח."],[/^4 6 8$/, "סדר פעולות: קודם כפל ואחר כך חיבור."]],
+   why:["החישוב i * 2 + 1 נעשה קודם כמספר (כפל לפני חיבור), ורק אז מודבק אליו הרווח.","המספרים מודבקים זה לזה כמחרוזת.","הלולאה מדפיסה את i בלבד."], w:0 },
+ { tab:"ב4", code:["for (int i = 1; i <= 3; i++) {","    System.out.print(\"X\" + i + 1 + \" \");","}"], out:"X11 X21 X31",
+   traps:[[/^X2 X3 X4$/, "החישוב נעשה משמאל לימין. \"X\" + i כבר מחרוזת, ולכן + 1 מדביק את הספרה 1 ולא מחבר אותה."]],
+   why:["החיבור נעשה משמאל לימין: \"X\" + i הוא מחרוזת, ולכן + 1 מדביק את התו 1 במקום לחבר.","i + 1 מחושב קודם כי זה חשבון.","ההדפסה מדלגת על 1."], w:0 },
+ { tab:"ב5", code:["int sum = 0;","for (int i = 1; i <= 3; i++); {","    sum += i;","}","System.out.println(sum);"], out:"ERR",
+   traps:[[/^6$/, "הסתכלו טוב על סוף שורת ה-for. מה בדיוק שייך ללולאה?"],[/^4$/, "הסתכלו טוב על סוף שורת ה-for. איפה מוגדר i, ואיפה משתמשים בו?"]],
+   why:["הנקודה-פסיק אחרי ה-for סוגרת לולאה ריקה. הבלוק שאחריה כבר לא בתוך הלולאה, ושם i לא מוגדר, ולכן זו שגיאת קומפילציה.","הלולאה רצה 3 פעמים ו-sum מגיע ל-6.","הלולאה לא נגמרת אף פעם."], w:0 },
+ { tab:"ב6", code:["for (int i = 1; i <= 7; i++) {","    System.out.print(i + \" \");","    i++;","}"], out:"1 3 5 7",
+   traps:[[/^1 2 3 4 5 6 7$/, "שימו לב לשורה i++ שבתוך הלולאה. כמה פעמים i גדל בכל סיבוב?"],[/^1 3 5$/, "בדקו את הסיבוב שבו i שווה 7: האם 7 <= 7?"]],
+   why:["i גדל פעמיים בכל סיבוב: פעם בתוך הגוף ופעם בעדכון של ה-for. לכן מודפסים רק המספרים 1, 3, 5, 7.","i גדל פעם אחת בכל סיבוב.","השורה i++ שבתוך הלולאה לא מבוצעת."], w:0 },
+ { tab:"ב7", code:["for (int i = 3; i < 3; i++) {","    System.out.print(i);","}","System.out.println(\"End\");"], out:"End",
+   traps:[[/^3\s*End$|^3End$/, "בדקו את התנאי כבר בהתחלה: האם 3 < 3 נכון?"]],
+   why:["התנאי 3 < 3 לא נכון כבר בהתחלה, לכן גוף הלולאה לא רץ אף פעם, ורק End מודפס.","הלולאה רצה פעם אחת ומדפיסה 3.","זו לולאה אינסופית."], w:0 },
+ { tab:"ב8", code:["for (int i = 1; i <= 6; i++) {","    if (i % 2 == 0)","        System.out.print(i / 2 + \" \");","}"], out:"1 2 3",
+   traps:[[/^2 4 6$/, "לא מדפיסים את i, מדפיסים את i / 2."],[/^0 1 2$|^0\.5/, "התנאי i % 2 == 0 בוחר רק את המספרים הזוגיים."]],
+   why:["רק עבור i זוגי (2, 4, 6) מודפס i / 2, כלומר 1, 2, 3.","מודפסים כל המספרים מ-1 עד 6.","i / 2 נותן חצאים כמו 0.5."], w:0 },
+ { tab:"ב9", code:["for (int i = 1; i != 8; i += 2) {","    System.out.print(i + \" \");","}"], out:"INF",
+   traps:[[/^1 3 5 7$/, "מה קורה אחרי 7? האם i יהיה שווה 8 אי-פעם?"]],
+   why:["i תמיד אי-זוגי (1, 3, 5, 7, 9...) ולכן אף פעם לא שווה 8. התנאי i != 8 נשאר נכון לנצח: לולאה אינסופית.","הלולאה עוצרת אחרי 7.","זו שגיאת קומפילציה."], w:0 },
+];
+
+/* ---------- part C: four different ways ---------- */
+const CTASK = { lo:10, hi:60, want:[10,20,30,40,50,60] };
+
+const ALL = [...A.map((e,i)=>({part:"A",i,e})), ...B.map((e,i)=>({part:"B",i,e})), {part:"C",i:0,e:{tab:"ג"}}];
+const KEY = "benzteach-for1-solved";
+let solved = new Set();
+try { solved = new Set(JSON.parse(localStorage.getItem(KEY) || "[]")); } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify([...solved])); } catch (e) {} };
+const id = x => x.e.tab;
+// locked in order inside each part; the first of each part is always open
+const unlocked = k => { const x = ALL[k], prev = ALL[k-1]; return !prev || prev.part !== x.part || solved.has(id(prev)) || solved.has(id(x)); };
+let cur = 0;
+function buildTabs(){
+  let html = "", last = "";
+  const names = {A:"חלק א — טבלת מעקב", B:"חלק ב — מה הפלט?", C:"חלק ג — ארבע דרכים"};
+  ALL.forEach((x,k)=>{
+    if (x.part !== last){ html += `<div class="tgroup">${names[x.part]}</div>`; last = x.part; }
+    const s = solved.has(id(x)), u = unlocked(k);
+    html += `<button class="tab${s ? " solved" : ""}${k === cur ? " on" : ""}" data-k="${k}"${u ? "" : " disabled"}>${x.e.tab}${s ? " ✓" : u ? "" : " 🔒"}</button>`;
+  });
+  $("tabs").innerHTML = html;
+  $("tabs").querySelectorAll(".tab").forEach(b => b.onclick = () => { const k = +b.dataset.k; if (unlocked(k)) open(k); });
+  const done = ALL.filter(x => solved.has(id(x))).length;
+  $("steps").innerHTML = `התקדמות: ${done} מתוך ${ALL.length}` + (done === ALL.length ? " 🏆 כל הכבוד, סיימתם הכל!" : "");
+}
+function markSolved(){
+  const x = ALL[cur], wasNew = !solved.has(id(x)); solved.add(id(x)); save(); buildTabs();
+  const nxt = cur + 1 < ALL.length ? cur + 1 : -1;
+  $("after").insertAdjacentHTML("beforeend", nxt >= 0
+    ? `<button class="btn main" id="nextEx" style="margin-top:10px">${wasNew ? "נפתח! " : ""}ל${ALL[nxt].e.tab} ◀</button>`
+    : `<div style="margin-top:8px">🏆 סיימתם את כל התרגול!</div>`);
+  const nb = $("nextEx"); if (nb) nb.onclick = () => { open(nxt); window.scrollTo({top:0, behavior:"smooth"}); };
+}
+function showCode(lines){ $("code").innerHTML = lines.map(l => `<span class="ln">${hlJava(l)}</span>`).join(""); }
+function open(k){
+  cur = k; buildTabs(); $("after").innerHTML = ""; say("", "");
+  const x = ALL[k];
+  if (x.part === "A") openA(x.e); else if (x.part === "B") openB(x.e); else openC();
+}
+
+/* ----- A ----- */
+let aRows, aDone, aEx, aTries;
+const boolSel = name => `<select class="bsel" data-c="${esc(name)}"><option value="">?</option><option value="true">true</option><option value="false">false</option></select>`;
+const numIn = name => `<input class="num" inputmode="numeric" data-c="${esc(name)}" aria-label="${esc(name)}">`;
+function openA(e){
+  aEx = e; aRows = e.sim(); aDone = 0; aTries = 0;
+  showCode(e.code);
+  $("task").innerHTML = `<div class="tt">${e.tab}. ${e.title}</div><div>עקבו אחר ביצוע הקוד, השלימו את טבלת המעקב שורה אחרי שורה, ורשמו מה יודפס.</div>`
+    + `<div class="how">בכל שורה: ערך ${C(e.loopVar)} בתחילת הסיבוב, האם התנאי ${C(e.cond)} נכון, ואם כן — הערכים בסוף הסיבוב. כשהתנאי כבר לא נכון, בחרו false: זו השורה האחרונה.</div>`;
+  renderA();
+  say(`מתחילים: מה הערך של ${C(e.loopVar)} בסיבוב הראשון, והאם התנאי ${C(e.cond)} נכון?`, "go");
+}
+function colsA(){ return [aEx.loopVar, aEx.cond, ...aEx.tests, ...aEx.vars]; }
+function renderA(){
+  const cols = colsA();
+  let h = `<div class="tscroll"><table class="trace"><tr><th>סיבוב</th>${cols.map(c=>`<th dir="ltr">${esc(c)}</th>`).join("")}</tr>`;
+  h += `<tr class="init"><td>אתחול</td>${cols.map(c => `<td>${c in aEx.init ? aEx.init[c] : "—"}</td>`).join("")}</tr>`;
+  for (let r = 0; r < aDone; r++){
+    const row = aRows.rows[r];
+    h += `<tr class="ok"><td>${r+1}</td>${cols.map(c => {
+      if (c === aEx.cond) return `<td class="${row.cond ? "yes" : "no"}">${row.cond}</td>`;
+      if (!row.cond && c !== aEx.loopVar) return `<td>—</td>`;
+      return `<td>${row.v[c]}</td>`; }).join("")}</tr>`;
+  }
+  const finished = aDone > 0 && !aRows.rows[aDone-1].cond;
+  if (!finished){
+    h += `<tr class="cur"><td>${aDone+1}</td>${cols.map(c => {
+      if (c === aEx.cond || aEx.tests.includes(c)) return `<td>${boolSel(c)}</td>`;
+      return `<td>${numIn(c)}</td>`; }).join("")}</tr>`;
+  }
+  h += `</table></div>`;
+  if (!finished) h += `<button class="btn mini ok" id="checkRow">בדיקת השורה</button>`;
+  else h += outBox();
+  $("work").innerHTML = h;
+  if (!finished){
+    const condSel = $("work").querySelector(`select[data-c="${CSS.escape(aEx.cond)}"]`);
+    const lock = () => { const f = condSel.value === "false";
+      $("work").querySelectorAll("tr.cur [data-c]").forEach(el => { if (el !== condSel && el.dataset.c !== aEx.loopVar){ el.disabled = f; if (f) el.value = ""; } }); };
+    condSel.onchange = lock;
+    $("checkRow").onclick = checkRow;
+    $("work").querySelectorAll("tr.cur input").forEach(x => x.onkeydown = ev => { if (ev.key === "Enter") checkRow(); });
+    const f = $("work").querySelector("tr.cur input"); if (f) f.focus({preventScroll:true});
+  } else wireOut();
+}
+function checkRow(){
+  const want = aRows.rows[aDone], cells = [...$("work").querySelectorAll("tr.cur [data-c]")];
+  const got = {}; let empty = false;
+  cells.forEach(el => { if (el.disabled) return; const v = el.value.trim(); if (v === "") empty = true; got[el.dataset.c] = v; });
+  if (empty){ say("מלאו את כל התאים בשורה (או בחרו false בתנאי, אם הלולאה נגמרת).", "wrong"); return; }
+  const bad = [];
+  cells.forEach(el => {
+    if (el.disabled) return; const c = el.dataset.c; let ok;
+    if (c === aEx.cond) ok = (got[c] === "true") === want.cond;
+    else if (aEx.tests.includes(c)) ok = want.cond && (got[c] === "true") === want.v[c];
+    else ok = want.v[c] !== undefined && Number(got[c]) === want.v[c] && /^-?\d+$/.test(got[c]);
+    el.classList.toggle("badc", !ok); if (!ok) bad.push(c);
+  });
+  if (bad.length){
+    aTries++;
+    const c = bad[0];
+    let hint;
+    if (c === aEx.cond) hint = `הציבו את הערך של ${C(aEx.loopVar)} מהשורה הזו בתנאי ${C(aEx.cond)}. האם הוא נכון?`;
+    else hint = aEx.hints[c] || "בדקו שוב לפי הקוד.";
+    say(`✗ יש טעות ב-${C(esc(c))}${bad.length > 1 ? " (ועוד " + (bad.length-1) + ")" : ""}. רמז: ${hint}`, "wrong");
+    const t = $("work").querySelector("table"); t.classList.remove("shake"); void t.offsetWidth; t.classList.add("shake");
+    return;
+  }
+  aDone++; aTries = 0;
+  if (!want.cond) say(`נכון ✓ התנאי כבר לא נכון, הלולאה נגמרה. עכשיו: מה יודפס בשורת ההדפסה?`, "go");
+  else say(`נכון ✓ ממשיכים לסיבוב הבא.`, "go");
+  renderA();
+}
+function outBox(){ return `<div class="outq"><div class="tt">מה יודפס?</div><input class="outin" dir="ltr" id="outIn" autocomplete="off" spellcheck="false"> <button class="btn mini ok" id="outGo">בדיקה</button></div>`; }
+function wireOut(){
+  const go = () => {
+    const v = $("outIn").value.replace(/\s+$/,"");
+    if (!v){ say("כתבו את מה שיודפס, בדיוק כמו שיופיע על המסך.", "wrong"); return; }
+    if (v === aRows.out){ say(`נכון ✓ זה בדיוק הפלט.`, "done"); $("outIn").disabled = true; $("outGo").disabled = true; afterA(); }
+    else say(`✗ לא בדיוק. רמז: שורת ההדפסה מדביקה טקסט קבוע (מה שבין המירכאות, כולל רווחים ופסיקים) לערכים הסופיים של המשתנים. קחו את הערכים מהשורה האחרונה שבה התנאי היה נכון.`, "wrong");
+  };
+  $("outGo").onclick = go; $("outIn").onkeydown = ev => { if (ev.key === "Enter") go(); };
+  $("outIn").focus({preventScroll:true});
+}
+function afterA(){
+  if (!aEx.choose){ markSolved(); return; }
+  chooser(aEx.choose.q, aEx.choose.opts, aEx.choose.correct, "לא בדיוק. חזרו לטבלה: מתי step השתנה, ומה זה עשה לצעד של n?", markSolved);
+}
+function chooser(q, opts, correct, wrongMsg, onRight){
+  $("after").innerHTML = `<div class="whatq"><div class="tt">${q}</div>` + opts.map((o,i)=>`<button class="opt" data-i="${i}">${esc(o)}</button>`).join("") + `<div id="cfb"></div></div>`;
+  let done = false;
+  $("after").querySelectorAll(".opt").forEach(b => b.onclick = () => {
+    if (done) return;
+    if (+b.dataset.i === correct){ done = true; b.classList.add("right"); $("cfb").innerHTML = `<div class="fb ok">✓ נכון!</div>`; onRight(); }
+    else { b.classList.add("bad"); b.disabled = true; $("cfb").innerHTML = `<div class="fb">${wrongMsg}</div>`; }
+  });
+}
+
+/* ----- B ----- */
+let bEx;
+function openB(e){
+  bEx = e; showCode(e.code);
+  $("task").innerHTML = `<div class="tt">${e.tab}. מה יודפס?</div><div>כתבו את הפלט המדויק, כולל רווחים ופסיקים. אם הקוד לא מתקמפל או שהלולאה לא נגמרת, בחרו בכפתור המתאים.</div>`;
+  $("work").innerHTML = `<div class="outq"><input class="outin" dir="ltr" id="bIn" autocomplete="off" spellcheck="false" placeholder="הפלט"> <button class="btn mini ok" id="bGo">בדיקה</button>`
+    + `<div class="alts"><button class="btn mini" id="bErr">שגיאת קומפילציה</button><button class="btn mini" id="bInf">לולאה אינסופית</button></div></div>`;
+  const check = v => {
+    if (v === "") { say("כתבו את הפלט, או בחרו באחד הכפתורים.", "wrong"); return; }
+    if (v === e.out){
+      say(`נכון ✓ עכשיו ההסבר: למה זה הפלט?`, "go");
+      ["bIn","bGo","bErr","bInf"].forEach(x => $(x).disabled = true);
+      chooser("איזה הסבר נכון?", e.why, e.w, "לא. עקבו שוב אחרי הקוד וחשבו למה יוצא בדיוק הפלט הזה.", markSolved);
+      return;
+    }
+    let hint = null;
+    if (v !== "ERR" && v !== "INF") for (const [re, h] of e.traps) if (re.test(v)) { hint = h; break; }
+    if (!hint){
+      if (v === "ERR") hint = "הקוד הזה מתקמפל. עקבו אחרי הסיבובים.";
+      else if (v === "INF") hint = "הלולאה הזו כן נגמרת. מתי התנאי הופך ל-false?";
+      else if (e.out === "ERR" || e.out === "INF") hint = "קראו כל תו בקוד, גם בסוף השורות. האם הקוד בכלל רץ כמו שנראה, והאם הלולאה נגמרת?";
+      else hint = "עקבו: מה הערך ההתחלתי, מתי התנאי נכשל, ומה בדיוק מודפס בכל סיבוב (כולל רווחים ופסיקים).";
+    }
+    say(`✗ לא בדיוק. רמז: ${hint}`, "wrong");
+  };
+  $("bGo").onclick = () => check($("bIn").value.replace(/\s+$/,""));
+  $("bIn").onkeydown = ev => { if (ev.key === "Enter") $("bGo").click(); };
+  $("bErr").onclick = () => check("ERR"); $("bInf").onclick = () => check("INF");
+  say("כתבו מה יודפס.", "");
+  $("bIn").focus({preventScroll:true});
+}
+
+/* ----- C ----- */
+const CKEY = "benzteach-for1-c-ways";
+let ways = [];
+try { ways = JSON.parse(localStorage.getItem(CKEY) || "[]"); } catch (e) {}
+const saveWays = () => { try { localStorage.setItem(CKEY, JSON.stringify(ways)); } catch (e) {} };
+function openC(){
+  $("code").innerHTML = "";
+  $("task").innerHTML = `<div class="tt">ג. פתרון בעיה בארבע דרכים שונות</div>`
+    + `<div>כתבו קטע קוד שמחשב ומדפיס את <b>סכום כל המספרים הזוגיים שמתחלקים ב-5 בלי שארית, בתחום שבין 10 ל-60 (כולל)</b>.</div>`
+    + `<div class="how">השלימו את החלקים החסרים בלולאה ולחצו «הרץ». הדף מריץ את הקוד שלכם ומראה מה נכנס לסכום. צריך ארבע דרכים ששונות זו מזו בצעד או בתנאי.</div>`;
+  renderC();
+}
+function renderC(){
+  const n = ways.length;
+  let h = `<div class="ways">` + ways.map((w,i)=>`<div class="way ok">דרך ${"אבגד"[i]} ✓ <span dir="ltr" class="ltr">${esc(w.text)}</span></div>`).join("") + `</div>`;
+  if (n < 4){
+    h += `<div class="tt" style="margin-top:8px">דרך ${"אבגד"[n]}:</div><pre class="cfill" dir="ltr">int sum = 0;
+for (int i = <input class="num" id="cS" inputmode="numeric">; i <select id="cOp"><option>&lt;=</option><option>&lt;</option></select> <input class="num" id="cE" inputmode="numeric">; i += <input class="num" id="cP" inputmode="numeric">) {
+    if (<input class="cond" id="cC" placeholder="תנאי, או ריק בלי if" spellcheck="false">)
+        sum += i;
+}
+System.out.println(sum);</pre><button class="btn mini ok" id="cRun">הרץ ובדוק</button><div id="cOut"></div>`;
+  }
+  $("work").innerHTML = h;
+  if (n < 4) $("cRun").onclick = runC;
+  else if (!solved.has("ג")) markSolved();
+  say(n < 4 ? `השלימו את דרך ${"אבגד"[n]}.` : "סיימתם ארבע דרכים שונות! 🏆", n < 4 ? "" : "done");
+}
+function runC(){
+  const s = $("cS").value.trim(), e = $("cE").value.trim(), p = $("cP").value.trim(), op = $("cOp").value;
+  let cond = $("cC").value.trim();
+  if (![s,e,p].every(v => /^-?\d+$/.test(v))){ say("✗ בהתחלה, בגבול ובצעד צריך לכתוב מספרים שלמים.", "wrong"); return; }
+  if (+p <= 0){ say("✗ הצעד צריך להיות מספר חיובי, אחרת הלולאה לא תתקדם לכיוון הגבול.", "wrong"); return; }
+  if (cond && !/^[\si\d%=!<>&|()]+$/.test(cond)){ say("✗ בתנאי אפשר להשתמש רק ב-i, במספרים ובסימנים % == != < > <= >= && || ( ).", "wrong"); return; }
+  if (cond && cond.replace(/[=!<>]=|&&|\|\|/g,"").includes("=")){ say("✗ בתנאי משווים עם == (שני סימני שוויון), לא עם =.", "wrong"); return; }
+  let f = () => true;
+  if (cond){ try { f = new Function("i", `return (${cond});`); f(1); } catch (er){ say("✗ התנאי לא כתוב נכון. דוגמה לתנאי: i % 2 == 0", "wrong"); return; } }
+  const added = []; let sum = 0, guard = 0;
+  for (let i = +s; op === "<=" ? i <= +e : i < +e; i += +p){ if (++guard > 10000) break; let t; try { t = f(i); } catch (er){ t = false; } if (t === true){ added.push(i); sum += i; } else if (t !== false){ say("✗ התנאי צריך להחזיר true או false.", "wrong"); return; } }
+  const text = `for (int i = ${s}; i ${op} ${e}; i += ${p})` + (cond ? ` if (${cond})` : "");
+  const shown = added.length > 14 ? added.slice(0,14).join(", ") + ", ..." : added.join(", ");
+  $("cOut").innerHTML = `<div class="fb muted">הקוד שלכם הוסיף לסכום: <span dir="ltr" class="ltr">${shown || "שום מספר"}</span><br>הפלט: <span dir="ltr" class="ltr">${sum}</span></div>`;
+  const want = CTASK.want, ok = added.length === want.length && added.every((v,i) => v === want[i]);
+  if (!ok){
+    const extra = added.filter(v => !want.includes(v)), miss = want.filter(v => !added.includes(v));
+    let hint = extra.length ? `נכנס לסכום ${extra[0]}, והוא לא מתאים לתנאי של השאלה. מה בתנאי או בצעד צריך לסנן אותו?`
+             : miss.length ? `חסר בסכום ${miss[0]}. בדקו את ההתחלה, את הגבול (האם הוא כולל את 60?) ואת הצעד.`
+             : "בדקו שוב את החלקים.";
+    say(`✗ עדיין לא. ${hint}`, "wrong"); return;
+  }
+  const sig = `${p}|${cond.replace(/\s+/g,"")}`;
+  const same = ways.findIndex(w => w.sig === sig);
+  if (same >= 0){ say(`✗ הקוד נכון, אבל זו בעצם דרך ${"אבגד"[same]} שוב. נסו צעד אחר או תנאי אחר.`, "wrong"); return; }
+  ways.push({sig, text}); saveWays();
+  renderC();
+  if (ways.length < 4) say(`נכון ✓ דרך ${"אבגד"[ways.length-1]} עובדת. עכשיו דרך ${"אבגד"[ways.length]}: שנו את הצעד או את התנאי.`, "go");
+}
+
+$("resetAll").onclick = () => { solved = new Set(); save(); ways = []; saveWays(); open(0); };
+open((() => { for (let k = 0; k < ALL.length; k++) if (unlocked(k) && !solved.has(id(ALL[k]))) return k; return 0; })());
+</script>
+</body>
+</html>
