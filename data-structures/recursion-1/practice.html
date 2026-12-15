@@ -121,6 +121,7 @@ input.num{width:64px;background:#0b0e20;border:1px solid var(--go);color:var(--t
 .callin{display:inline-flex;align-items:center;gap:2px;flex-wrap:wrap}
 td .btn.mini.ok{margin-right:6px}
 .go-c{color:var(--go)}
+.ffb{margin-top:8px;background:rgba(255,107,139,.12);border:1px solid #ff6b8b;border-radius:10px;padding:8px 10px;line-height:1.55;font-size:15px}
 .shake{animation:shake .4s}
 @keyframes shake{0%,100%{transform:none}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
 .whatq{background:#0b0e20;border-radius:12px;padding:12px 14px;margin-top:12px;border-right:4px solid var(--back)}
@@ -254,8 +255,11 @@ function submit(val){
   else {
     tries++;
     const el = document.querySelector(".frame.ask"); if (el){ el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake"); }
-    say(`לא בדיוק. ${hint()}` + (tries >= 2 ? ` <button class="btn mini" id="show">הצג תשובה</button>` : ""), "wrong");
-    const sb = $("show"); if (sb) sb.onclick = () => { total++; tries = 0; const e = expected(); say(`התשובה: ${C(Array.isArray(e) ? call(e) : e)}. ממשיכים.`, "base"); advance(e, true); };
+    const msg = `✗ לא בדיוק. ${hint()}` + (tries >= 2 ? ` <button class="btn mini showbtn">הצג תשובה</button>` : "");
+    say(msg, "wrong");
+    if (el){ let d = el.querySelector(".ffb"); if (!d){ d = document.createElement("div"); d.className = "ffb"; el.appendChild(d); } d.innerHTML = msg;
+      d.scrollIntoView({behavior:"smooth", block:"nearest"}); }
+    document.querySelectorAll(".showbtn").forEach(sb => sb.onclick = () => { total++; tries = 0; const e = expected(); say(`התשובה: ${C(Array.isArray(e) ? call(e) : e)}. ממשיכים.`, "base"); advance(e, true); });
   }
 }
 function advance(val, shown){
