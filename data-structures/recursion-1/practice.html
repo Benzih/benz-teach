@@ -167,10 +167,13 @@ pre.cfill input.num{width:46px}
 .fnote{color:var(--muted);font-size:14px}
 input.cond{width:min(60vw,190px);background:#0b0e20;border:1px solid var(--go);color:var(--text);border-radius:8px;padding:4px 6px;font-family:"JetBrains Mono",monospace;font-size:14px;direction:ltr}
 pre.cfill select{background:#0b0e20;border:1px solid var(--go);color:var(--text);border-radius:6px;font:inherit}
+.topnav .acct{margin-inline-start:auto;display:flex;gap:8px;align-items:center;font-size:13px}
+.acctbtn{background:#0b0e20;border:1px solid var(--go);color:var(--text);border-radius:8px;padding:5px 10px;font:inherit;cursor:pointer}
+.acctname{opacity:.85}
 </style>
 </head>
 <body>
-<nav class="topnav"><a class="brand" href="../../">Benz Teach</a><a class="sec" href="../../android/">אנדרואיד</a><a class="sec" href="../../fundamentals/">יסודות</a><a class="sec on" href="../../data-structures/">מבני נתונים</a></nav>
+<nav class="topnav"><a class="brand" href="../../">Benz Teach</a><a class="sec" href="../../android/">אנדרואיד</a><a class="sec" href="../../fundamentals/">יסודות</a><a class="sec on" href="../../data-structures/">מבני נתונים</a><span class="acct" id="btAcct"></span></nav>
 <header>
   <div class="crumbs"><a href="../../">Benz Teach</a> › <a href="../">מבני נתונים</a> › <a href="./">רקורסיה חלק א</a> › תרגול</div>
   <h1><span>תרגול</span> — מה עושה Mystery?</h1>
@@ -405,6 +408,76 @@ $("other").onclick = () => { inputIdx++; start(); };
 $("reset").onclick = () => start();
 $("resetAll").onclick = () => { if (!solved.size) return; solved = new Set(); saveSolved(); buildTabs(); ex = EX[0]; inputIdx = 0; start(); };
 buildTabs(); ex = EX[firstOpen()]; start();
+</script>
+<script type="module">
+// Benz Teach account: Google sign-in + progress sync. Every page's progress lives in localStorage under
+// keys that start with "benzteach-"; this mirrors those keys into Firestore progress/{uid}, so a student who
+// signs in on another computer continues where they stopped. Pages themselves are untouched.
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInWithPopup, signInWithRedirect, signOut, GoogleAuthProvider }
+  from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, serverTimestamp }
+  from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+const app = initializeApp({ apiKey: "AIzaSyAhlN_gxG5UiALcEYsE35eAC-FMO8VEKK0", authDomain: "benz-teach.firebaseapp.com",
+  projectId: "benz-teach", appId: "1:930459546902:web:3efdc3deb25698ca1d8c37" });
+const auth = getAuth(app), db = getFirestore(app);
+const PRE = "benzteach-";
+const box = document.getElementById("btAcct");
+const snap = () => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i);
+  if (k && k.startsWith(PRE)) o[k] = localStorage.getItem(k); } return o; };
+const parse = s => { try { return JSON.parse(s); } catch (e) { return undefined; } };
+// Two copies of one key: lists are joined (a solved exercise stays solved), anything else keeps this computer's.
+function mergeVal(local, cloud) {
+  if (local == null) return cloud; if (cloud == null) return local;
+  const a = parse(local), b = parse(cloud);
+  if (Array.isArray(a) && Array.isArray(b)) { const seen = new Set(), out = [];
+    for (const x of [...a, ...b]) { const s = JSON.stringify(x); if (!seen.has(s)) { seen.add(s); out.push(x); } }
+    return JSON.stringify(out); }
+  return local;
+}
+let user = null, pushed = "";
+async function push() {
+  if (!user) return; const s = snap(), j = JSON.stringify(s); if (j === pushed) return;
+  try { await setDoc(doc(db, "progress", user.uid), { keys: s, updated: serverTimestamp(), name: user.displayName || "" });
+        pushed = j; } catch (e) { console.warn("benzteach sync", e); }
+}
+function draw() {
+  if (!box) return;
+  box.textContent = "";
+  const b = document.createElement("button"); b.className = "acctbtn";
+  if (user) {
+    const n = document.createElement("span"); n.className = "acctname";
+    n.textContent = "👤 " + ((user.displayName || user.email || "").split(" ")[0]) + " · ההתקדמות נשמרת";
+    b.textContent = "התנתקות";
+    b.onclick = async () => { await push(); await signOut(auth);
+      Object.keys(snap()).forEach(k => localStorage.removeItem(k));   // shared computer: the next student starts clean
+      location.reload(); };
+    box.append(n, b);
+  } else {
+    b.textContent = "התחברות עם Google";
+    b.title = "כדי שההתקדמות תישמר ותוכלו להמשיך מכל מחשב";
+    b.onclick = async () => { const p = new GoogleAuthProvider(); p.setCustomParameters({ prompt: "select_account" });
+      try { await signInWithPopup(auth, p); }
+      catch (e) { if (String(e && e.code).includes("popup-blocked")) signInWithRedirect(auth, p); else console.warn(e); } };
+    box.append(b);
+  }
+}
+onAuthStateChanged(auth, async u => {
+  user = u; draw(); if (!u) return;
+  try {
+    const d = await getDoc(doc(db, "progress", u.uid));
+    const cloud = (d.exists() && d.data().keys) || {}, local = snap(); let changed = false;
+    for (const k of new Set([...Object.keys(local), ...Object.keys(cloud)])) {
+      const v = mergeVal(local[k], cloud[k]);
+      if (v != null && v !== local[k]) { localStorage.setItem(k, v); changed = true; }
+    }
+    await push();
+    if (changed && !sessionStorage.getItem("bt-merged")) { sessionStorage.setItem("bt-merged", "1"); location.reload(); return; }
+    sessionStorage.removeItem("bt-merged");
+  } catch (e) { console.warn("benzteach sync", e); }
+});
+setInterval(push, 5000);
+addEventListener("pagehide", push);
 </script>
 </body>
 </html>
