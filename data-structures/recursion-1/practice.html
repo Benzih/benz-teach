@@ -313,7 +313,7 @@ function finishTrace(){
     const i = +b.dataset.i;
     if (i === ex.correct){ whatDone = true; b.classList.add("right");
       const idx = EX.indexOf(ex), wasNew = !solved.has(idx); solved.add(idx); saveSolved(); buildTabs();
-      const nxt = idx + 1 < EX.length ? `<button class="btn main" id="nextEx" style="margin-top:10px">${wasNew ? "נפתח! " : ""}ל${EX[idx+1].tab} ◀</button>` : `<div style="margin-top:8px">🏆 סיימתם את כל התרגילים!</div>`;
+      const nxt = idx + 1 < EX.length ? `<button class="btn main" id="nextEx" style="margin-top:10px">${wasNew ? "נפתח! " : ""}ל${EX[idx+1].tab} ◀</button>` : `<div style="margin-top:8px">🏆 סיימתם את כל התרגילים! <a class="btn main" href="practice2.html" style="text-decoration:none;display:inline-block;margin-top:8px">לתרגול 2 — רמה בינונית ◀</a></div>`;
       $("whatfb").innerHTML = `<div class="fb ok">✓ נכון!<br><b>טענת כניסה:</b> ${ex.pre}<br><b>טענת יציאה:</b> ${ex.post}<br><span class="muted">נסו גם «קלט אחר» כדי לראות שזה נכון לכל קלט.</span></div>` + nxt;
       const nb = $("nextEx"); if (nb) nb.onclick = () => { ex = EX[idx+1]; inputIdx = 0; start(); window.scrollTo({top:0, behavior:"smooth"}); }; }
     else { b.classList.add("bad"); b.disabled = true;
