@@ -190,6 +190,7 @@ pre.cfill select{background:#0b0e20;border:1px solid var(--go);color:var(--text)
 .pcard h2{margin:0 0 4px;font-size:22px}
 .stg{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:#0b0e20;margin:6px 0;border-right:4px solid var(--line)}
 .stg.done{border-right-color:var(--base)} .dlink{display:inline-block;margin:8px 0 2px;color:#7fd1ff}
+.notice{background:rgba(255,196,0,.14);border:2px solid #ffc400;color:#ffe9a6;font-size:1.15em;font-weight:700;text-align:center}
 .psec{margin-top:14px;padding-top:6px;border-top:1px dashed #3a4256}
 .stg.ready{border-right-color:#ffd166;background:rgba(255,209,102,.08)} .stg.in_progress{border-right-color:var(--go)}
 .stg .txt{flex:1;line-height:1.5}
@@ -341,7 +342,7 @@ async function student(u) {
   if (!st.length && !cleanL(data.learn).length) {
     // Benzi TG 16.12 09:02Z: show the student that the tasks are being loaded from their Drive project. The link is made
     // on our side within ~2 minutes of signing in; poll quietly and redraw the moment it lands (never while they type).
-    const note = el("div", "pcard muted", "⏳ טוענים את המסכים מהפרויקט שלך בדרייב… זה לוקח עד 2 דקות, והדף יתעדכן לבד.");
+    const note = el("div", "pcard notice", "⏳ טוענים את המסכים מהפרויקט שלך בדרייב… זה לוקח עד 2 דקות, והדף יתעדכן לבד.");
     root.append(note);
     let tries = 0;
     const poll = setInterval(async () => {
@@ -357,7 +358,7 @@ async function student(u) {
         note.textContent = "לא מצאנו עדיין פרויקט בדרייב על השם שלך. בדוק שהעלית את הקוד לתיקייה שלך, או פנה למורה. אפשר כבר להוסיף שלבים בעצמך."; }
     }, 20000);
   } else if (st.some(x => x.t.startsWith("מסך: ")))
-    root.append(el("div", "pcard muted", "📂 המסכים נטענו אוטומטית מהפרויקט שלך בדרייב. עדכן לכל אחד את המצב שלו."));
+    root.append(el("div", "pcard notice", "📂 המסכים נטענו אוטומטית מהפרויקט שלך בדרייב. עדכן לכל אחד את המצב שלו."));
   editor(root, u.uid, data, true, () => student(u));
 }
 
