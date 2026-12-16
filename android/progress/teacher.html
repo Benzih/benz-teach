@@ -244,7 +244,8 @@ const LS = [["todo", "עוד לא"], ["learning", "לומד"], ["ready", "מוכ
 const LMAX = 60;
 const cleanL = l => (Array.isArray(l) ? l : []).slice(0, LMAX).map(x => ({ t: String((x && x.t) || "").slice(0, 120), s: LS.some(a => a[0] === (x && x.s)) ? x.s : "todo" }));
 const ready = l => l.filter(x => x.s === "ready").length;
-const normName = s => str(s, 80).replace(/\s+/g, " ").trim();
+// word order does not matter: a Drive folder is «surname first», a Google name is «first last» (Gili's class, 16.12)
+const normName = s => str(s, 80).replace(/\s+/g, " ").trim().split(" ").filter(Boolean).sort().join(" ");
 
 // one list block (stages or learned), shared by both columns
 function listBlock(col, items, states, doneKey, cls, onChange, placeholder, max, maxLen, saved, keyPrefix) {
