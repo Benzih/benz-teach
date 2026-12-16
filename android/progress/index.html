@@ -250,10 +250,10 @@ const RUBRIC = [
   ["s6", "סעיף 6 · לפחות שני נושאים", [
     ["WorkManager / Job Scheduler", /Work ?Manager|Job ?Scheduler/i],
     ["RecyclerView", /Recycler/i],
-    ["הורדת נתונים מהאינטרנט (API של אתר) ושימוש בהם", /הורדת נתונים|Retrofit|Volley|OkHttp|REST|API של/i],
+    ["הורדת נתונים מהאינטרנט (API של אתר) ושימוש בהם", /הורדת נתונים|[Rr]etrofit|[Vv]olley|[Oo]k[Hh]ttp|\bREST\b|API של/],
     ["מחלקת Service משמעותית", /\bService\b|שירות רקע/i],
-    ["מסד נתונים עם יחסים (Room: Relation, DAO, JOIN)", /\bRoom\b|\bDAO\b|@?Relation|JOIN|GROUP BY/i],
-    ["ContentProvider שמספק מידע לאפליקציות אחרות", /Content ?Provider/i],
+    ["מסד נתונים עם יחסים (Room: Relation, DAO, JOIN)", /\bDAO\b|@?Relation|JOIN|GROUP BY|יחסים/i],
+    ["ContentProvider שמספק מידע לאפליקציות אחרות", /Content ?Provider(?! \(שימוש\))/i],
     ["ViewPager עם Fragments", /View ?Pager/i],
     ["Thread / Handler", /\bThread|\bHandler\b|Executor/i],
     ["MVVM (או MVC) בכל הפרויקט", /MVVM|\bMVC\b|ViewModel/i]]],
@@ -278,7 +278,7 @@ const RUBRIC = [
     ["AsyncTask", /AsyncTask/i], ["מיקרופון", /Microphone|מיקרופון/i], ["GPS", /\bGPS\b/i],
     ["ActivityResultContract", /ActivityResult/i], ["CountDownTimer", /CountDown|טיימר/i], ["TextToSpeech", /TextToSpeech|\bTTS\b|הקראה/i],
     ["SpeechToText", /SpeechToText|Speech ?Recogni|זיהוי דיבור/i], ["חיישנים", /Sensor|חיישן|חיישנ/i],
-    ["לוח שנה עם סינון", /Calendar|לוח שנה/i], ["ContentProvider (שימוש)", /Content ?Provider/i]]],
+    ["לוח שנה עם סינון", /Calendar|לוח שנה/i], ["ContentProvider (שימוש)", /Content ?Provider(?! שמספק)/i]]],
   ["book", "תיק הפרויקט · בלי אלה הפרויקט לא מתקבל", [
     ["ספר הפרויקט: ארכיטקטורה ותרשים מחלקות", /ארכיטקטורה|תרשים מחלקות/],
     ["ספר הפרויקט: מימוש — תיאור כל מחלקה ופעולותיה", /מימוש/],
