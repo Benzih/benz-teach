@@ -313,6 +313,10 @@ function rubricBox(card, st, onAdd) {
   b.onclick = () => { if (!sel.value) return; const i = sel.value.indexOf("|"); onAdd(sel.value.slice(i + 1), sel.value.slice(0, i) === "book" ? "book" : ""); };
   add.append(sel, b); box.append(add); card.append(box);
 }
+// Benzi TG 16.12 11:03Z: the lecture sign-up sheet of HIS class (יב אורט), shown in the presentation section to his
+// students only. A row is his class when its admin-set Drive folder is one of his class's folders (no new field).
+const LECTURES_URL = "https://docs.google.com/spreadsheets/d/1X9a8rK357hVNEBDIuXqbh_ZH5aysQCh_5q4MzYqe8KQ/edit";
+const BENZI_CLASS = new Set(["1UBoS7ITyVrqu93DPknNSE4MrVHBUfOL8", "1-XKAceHnXZEkhyeArIRn0AjglJps87-W", "1OVztC3XNRrH8uFlsFmKZ93Vwb38A5WZL", "1LhQ5ZaDdf-mjqLFJO_3yXQXSiTdGZFiM", "1ZUfRncX1StYn9EHHme8rKN9y1zlYRql9", "11-Ey1-RpZcQIOBplozoYmXVdLkVezvrN", "1-21Q7hxpAu6oT4KAZrLPpRD2KzmLspQX", "1ZZh-oiS_t6LZcDbQfLn-PjfLn7WHTYhG", "10tIU7tNZwa5LOub-5mYnm3qEpl8t5bvi", "1O0swGcqNHNcDOVqLD4p8BT9ohldUG8Lc", "1iL_i_8QXR3vxww76Wr4-oCksiFLzorCb", "1QhMSAY6bZKAre4z3FT1A4GHGl3nJJKTb", "1z0t1cx5yN59yvnUOk-CK8SURk8CCMBSH"]);
 const DRIVE_RE = /^https:\/\/drive\.google\.com\/drive\/folders\/[A-Za-z0-9_-]+$/;
 const BOOK_RE = /^(ספר פרויקט|ספר הפרויקט|השלמת ספר)/, PRES_RE = /^(הצגת הפרויקט|הצגת פרויקט|הרצאה)/;
 const grp = (t, g) => (g === "book" || g === "present") ? g : BOOK_RE.test(t) ? "book" : PRES_RE.test(t) ? "present" : "";
@@ -402,6 +406,9 @@ function editor(box, uid, data, isOwner, reload) {
     SECS.forEach(([g, head, ph]) => {
       const col = g ? el("div", "psec") : c1;
       if (head) col.append(el("h3", null, head));
+      if (g === "present" && BENZI_CLASS.has(String(data.drive || "").split("/").pop())) {
+        const lk = el("a", "dlink", "📅 טבלת ההרשמה להרצאות (מתי אני מציג)"); lk.href = LECTURES_URL; lk.target = "_blank"; lk.rel = "noopener"; col.append(lk);
+      }
       listBlock(col, parts[g], ST, "done", "", regroup, ph, MAX - (st.length - parts[g].length), 200, saved, "stage:" + uid + ":" + g + ":");
       if (g) c1.append(col);
     });
