@@ -189,7 +189,7 @@ pre.cfill select{background:#0b0e20;border:1px solid var(--go);color:var(--text)
 .pcard{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px;margin:14px 0}
 .pcard h2{margin:0 0 4px;font-size:22px}
 .stg{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:#0b0e20;margin:6px 0;border-right:4px solid var(--line)}
-.stg.done{border-right-color:var(--base)} .stg.in_progress{border-right-color:var(--go)}
+.stg.done{border-right-color:var(--base)} .stg.ready{border-right-color:#ffd166;background:rgba(255,209,102,.08)} .stg.in_progress{border-right-color:var(--go)}
 .stg .txt{flex:1;line-height:1.5}
 .stg.done .txt{opacity:.75}
 .stg select,.padd input,.padd select,.ptitle{background:var(--bg2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:6px 8px;font:inherit}
@@ -224,10 +224,11 @@ const app = getApps().length ? getApp() : initializeApp({ apiKey: "AIzaSyAhlN_gx
   authDomain: "benz-teach.firebaseapp.com", projectId: "benz-teach", appId: "1:930459546902:web:3efdc3deb25698ca1d8c37" });
 const auth = getAuth(app), db = getFirestore(app);
 const root = document.getElementById("pApp");
-const ST = [["todo", "לא התחיל"], ["in_progress", "בעבודה"], ["done", "הושלם"]];
+const ST = [["todo", "בתכנון"], ["in_progress", "התחיל לעבוד"], ["done", "הסתיים"], ["ready", "מוכן לבחינה ✓"]];   // Benzi TG 16.12 08:19Z
 const MAX = 40;
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-const pct = st => st && st.length ? Math.round(100 * st.filter(x => x.s === "done").length / st.length) : 0;
+const fin = x => x.s === "done" || x.s === "ready";
+const pct = st => st && st.length ? Math.round(100 * st.filter(fin).length / st.length) : 0;
 const clean = st => (Array.isArray(st) ? st : []).slice(0, MAX).map(x => ({ t: String((x && x.t) || "").slice(0, 200), s: ST.some(a => a[0] === (x && x.s)) ? x.s : "todo" }));
 function msg(text, cls) { root.textContent = ""; root.append(el("div", cls || "soon", text)); }
 
@@ -248,7 +249,7 @@ const normName = s => str(s, 80).replace(/\s+/g, " ").trim();
 // one list block (stages or learned), shared by both columns
 function listBlock(col, items, states, doneKey, cls, onChange, placeholder, max, maxLen, saved, keyPrefix) {
   items.forEach((x, i) => {
-    const row = el("div", "stg " + (x.s === doneKey ? "done" : x.s === "todo" ? "" : "in_progress")), txt = el("div", "txt" + (cls ? " " + cls : ""), x.t), sel = el("select");
+    const row = el("div", "stg " + (x.s === doneKey || x.s === "ready" ? "done" + (x.s === "ready" ? " ready" : "") : x.s === "todo" ? "" : "in_progress")), txt = el("div", "txt" + (cls ? " " + cls : ""), x.t), sel = el("select");
     states.forEach(([v, n]) => { const o = el("option", null, n); o.value = v; if (v === x.s) o.selected = true; sel.append(o); });
     sel.onchange = () => { items[i].s = sel.value; onChange(); };
     const del = el("button", "xbtn", "✕"); del.title = "מחיקה";
@@ -292,19 +293,12 @@ function editor(box, uid, data, isOwner, reload) {
     if (!isOwner && data.email) card.append(el("div", "muted", str(data.email, 200)));
     const ti = el("input", "ptitle"); ti.value = title; ti.placeholder = "שם הפרויקט"; ti.maxLength = 120; ti.style.width = "100%";
     ti.onchange = () => { title = ti.value; save(); }; card.append(ti);
-    const cols = el("div", "pcols"), c1 = el("div", "pcol"), c2 = el("div", "pcol");
-    // column 1: what I need to do
-    const p = pct(st), bar = el("div", "pbar"), fill = el("i"); fill.style.width = p + "%"; bar.append(fill);
-    c1.append(el("h3", null, "📋 מה אני צריך לעשות"), bar,
-              el("div", "muted", st.length ? `${p}% · ${st.filter(x => x.s === "done").length} מתוך ${st.length} שלבים הושלמו` : "עוד אין שלבים."));
+    const c1 = el("div", "pcol");
+    const p = pct(st), r = st.filter(x => x.s === "ready").length, bar = el("div", "pbar"), fill = el("i"); fill.style.width = p + "%"; bar.append(fill);
+    c1.append(el("h3", null, "📋 שלבי הפרויקט"), bar,
+              el("div", "muted", st.length ? `${p}% · הסתיימו ${st.filter(fin).length} מתוך ${st.length} · מוכן לבחינה על ${r}` : "עוד אין שלבים."));
     listBlock(c1, st, ST, "done", "", changed, "שלב חדש — למשל «מסך הגדרות»", MAX, 200, saved, "stage:" + uid + ":");
-    // column 2: what I have learned - per Activity, ready to be examined or not yet
-    const r = ready(ln), q = ln.length ? Math.round(100 * r / ln.length) : 0, bar2 = el("div", "pbar"), fill2 = el("i");
-    fill2.style.width = q + "%"; bar2.append(fill2);
-    c2.append(el("h3", null, "🎓 מה למדתי — מוכן להיבחן?"), bar2,
-              el("div", "muted", ln.length ? `מוכן להיבחן על ${r} מתוך ${ln.length} מסכים` : "עוד אין מסכים ברשימה."));
-    listBlock(c2, ln, LS, "ready", "code", changed, "Activity / Fragment — למשל SettingsActivity", LMAX, 120, saved, "learn:" + uid + ":");
-    cols.append(c1, c2); card.append(cols, saved);
+    card.append(c1, saved);
   }
   draw();
 }
@@ -321,7 +315,7 @@ async function student(u) {
   }
   const data = d.data(); root.textContent = "";
   if (!clean(data.stages).length && !cleanL(data.learn).length)
-    root.append(el("div", "pcard muted", "המורה עוד לא צירף לך את הרשימות. אפשר כבר להוסיף בעצמך, והמורה יראה אותן."));
+    root.append(el("div", "pcard muted", "המורה עוד לא צירף לך רשימת שלבים. אפשר כבר להוסיף שלבים בעצמך, והמורה יראה אותם."));
   editor(root, u.uid, data, true, () => student(u));
 }
 
@@ -352,7 +346,7 @@ async function teacher(u, note0) {
   // automatic link (Benzi TG 16.12 07:58Z): a student whose Google name is exactly ONE free draft's name, and no other
   // student carries that name, is linked without a click. The row shows their e-mail; a wrong link is deleted with 🗑.
   const linked = new Set(drafts.map(x => x.assigned_uid).filter(Boolean));
-  const free = () => drafts.filter(x => !x.assigned_uid);
+  const free = () => drafts.filter(x => !x.assigned_uid && (!x.teacher || x.teacher === u.uid));
   const auto = [];
   for (const p of projects) {
     if (linked.has(p.id)) continue;
@@ -363,13 +357,16 @@ async function teacher(u, note0) {
     }
   }
   if (auto.length) [projects, drafts] = await load();
+  const mineD = x => !x.teacher || x.teacher === u.uid;
   const linkedNow = new Set(drafts.map(x => x.assigned_uid).filter(Boolean));
-  const freeNow = drafts.filter(x => !x.assigned_uid);
+  const othersRow = new Set(drafts.filter(x => x.assigned_uid && !mineD(x)).map(x => x.assigned_uid));
+  projects = projects.filter(p => !othersRow.has(p.id));
+  const freeNow = drafts.filter(x => !x.assigned_uid && mineD(x));
   // anything a student wrote is untrusted here: each field is checked before use, and one bad row cannot take the table down
   root.textContent = "";
   const tc = el("div", "pcard"); tc.append(el("h2", null, "הכיתה"));
   const tab = el("table", "ptab"), hr = el("tr");
-  ["תלמיד", "פרויקט", "שלבים", "מוכן להיבחן", "עודכן", ""].forEach(h => hr.append(el("th", null, h))); tab.append(hr);
+  ["תלמיד", "פרויקט", "הסתיימו", "מוכן לבחינה", "עודכן", ""].forEach(h => hr.append(el("th", null, h))); tab.append(hr);
   const open = el("div"), note = el("div", "saved");
   if (note0) note.textContent = note0;
   if (auto.length) { note.className = "saved"; note.textContent = "שויכו אוטומטית לפי השם בגוגל: " + auto.join(" · "); }
@@ -379,8 +376,8 @@ async function teacher(u, note0) {
       const tr = el("tr"), st = clean(p.stages), v = pct(st), ln = cleanL(p.learn);
       const who = el("td"); who.append(el("div", null, str(p.name, 80) || "(בלי שם)"), el("div", "muted", str(p.email, 200) || "(בלי מייל)"));
       const prog = el("td"), mb = el("span", "mini-bar"), mf = el("i"); mf.style.width = v + "%"; mb.append(mf);
-      prog.append(mb, document.createTextNode(st.length ? `${v}% (${st.filter(x => x.s === "done").length}/${st.length})` : "אין שלבים"));
-      const lrn = el("td", null, ln.length ? `${ready(ln)}/${ln.length}` : "—");
+      prog.append(mb, document.createTextNode(st.length ? `${v}% (${st.filter(fin).length}/${st.length})` : "אין שלבים"));
+      const lrn = el("td", null, st.length ? `${st.filter(x => x.s === "ready").length}/${st.length}` : "—");
       const act = el("td"), ob = el("button", "btn mini", "פתיחה");
       ob.onclick = async () => {   // always the fresh doc, never the copy from when the table loaded
         const f = await getDoc(doc(db, "projects", p.id)); open.textContent = "";
