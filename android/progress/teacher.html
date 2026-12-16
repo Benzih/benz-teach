@@ -277,7 +277,7 @@ const RUBRIC = [
     ["BroadcastReceiver", /Broadcast/i], ["SharedPreferences", /SharedPref/i], ["מצלמה וגלריה", /Camera|מצלמה|Gallery|גלריה/i],
     ["AsyncTask", /AsyncTask/i], ["מיקרופון", /Microphone|מיקרופון/i], ["GPS", /\bGPS\b/i],
     ["ActivityResultContract", /ActivityResult/i], ["CountDownTimer", /CountDown|טיימר/i], ["TextToSpeech", /TextToSpeech|\bTTS\b|הקראה/i],
-    ["SpeechToText", /SpeechToText|Speech ?Recogni|זיהוי דיבור/i], ["חיישנים", /Sensor|חיישן/i],
+    ["SpeechToText", /SpeechToText|Speech ?Recogni|זיהוי דיבור/i], ["חיישנים", /Sensor|חיישן|חיישנ/i],
     ["לוח שנה עם סינון", /Calendar|לוח שנה/i], ["ContentProvider (שימוש)", /Content ?Provider/i]]],
   ["book", "תיק הפרויקט · בלי אלה הפרויקט לא מתקבל", [
     ["ספר הפרויקט: ארכיטקטורה ותרשים מחלקות", /ארכיטקטורה|תרשים מחלקות/],
@@ -363,6 +363,32 @@ function editor(box, uid, data, isOwner, reload) {
   let st = clean(data.stages), ln = cleanL(data.learn), title = str(data.title, 120), seen = data.updated || null;
   const card = el("div", "pcard"); box.append(card);
   const saved = el("div", "saved");
+  // «🔄 עדכון מהדרייב» (Benzi TG 16.12 11:06Z + 11:10Z): the click only stamps refresh/{uid}.at; my PC (every 2 min,
+  // school hours) re-reads the newest code in the student's Drive folder and rebuilds the screens and «בקוד: …» lines,
+  // keeping every stage the student wrote and every status. Built once per editor; draw() re-appends the same node.
+  const rbox = el("div", "refr"), rbtn = el("button", "btn mini", "🔄 עדכון מהדרייב"), rmsg = el("span", "muted");
+  rbox.append(rbtn, rmsg);
+  const tms = v => v && v.toMillis ? v.toMillis() : 0;
+  const hhmm = v => new Date(tms(v)).toLocaleString("he-IL", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" });
+  let rpoll = 0;
+  async function rstate(clicked) {
+    let r = null; try { const s = await getDoc(doc(db, "refresh", uid)); r = s.exists() ? s.data() : null; } catch (e) { return; }
+    const pending = r && tms(r.at) > tms(r.done);
+    rbtn.disabled = !!pending;
+    if (pending) {
+      rmsg.textContent = " ⏳ הבקשה התקבלה — הקוד מהדרייב ייקרא תוך כמה דקות (בימים א׳–ו׳, 07:00–18:00)";
+      if (rpoll++ < 40) setTimeout(() => rstate(), 30000);
+    } else if (r && r.done) {
+      rmsg.textContent = " ✓ עודכן מהדרייב " + hhmm(r.done) + (r.result ? " — " + String(r.result).slice(0, 160) : "");
+      if (rpoll > 0) { rpoll = 0; reload(); }
+    }
+  }
+  rbtn.onclick = async () => {
+    rbtn.disabled = true; rmsg.textContent = " שולחת…";
+    try { await setDoc(doc(db, "refresh", uid), { at: serverTimestamp() }, { merge: true }); rpoll = 0; await rstate(true); rpoll = 1; }
+    catch (e) { rbtn.disabled = false; rmsg.textContent = " לא הצלחתי לשלוח את הבקשה — נסו שוב"; }
+  };
+  rstate();
   async function save() {
     const ref = doc(db, "projects", uid);
     try {
@@ -390,6 +416,7 @@ function editor(box, uid, data, isOwner, reload) {
     if (DRIVE_RE.test(String(data.drive || ""))) {   // Benzi 16.12 09:23Z: a link to the student's own Drive folder
       const a = el("a", "dlink", isOwner ? "📂 התיקייה שלי בדרייב" : "📂 התיקייה של התלמיד בדרייב");
       a.href = data.drive; a.target = "_blank"; a.rel = "noopener"; card.append(a);
+      card.append(rbox);
     }
     rubricBox(card, st, (t, g) => {
       if (st.some(x => x.t === t)) { saved.className = "saved warn"; saved.textContent = "השלב הזה כבר ברשימה"; return; }
