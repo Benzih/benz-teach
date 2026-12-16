@@ -189,7 +189,8 @@ pre.cfill select{background:#0b0e20;border:1px solid var(--go);color:var(--text)
 .pcard{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px;margin:14px 0}
 .pcard h2{margin:0 0 4px;font-size:22px}
 .stg{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:#0b0e20;margin:6px 0;border-right:4px solid var(--line)}
-.stg.done{border-right-color:var(--base)} .stg.ready{border-right-color:#ffd166;background:rgba(255,209,102,.08)} .stg.in_progress{border-right-color:var(--go)}
+.stg.done{border-right-color:var(--base)} .psec{margin-top:14px;padding-top:6px;border-top:1px dashed #3a4256}
+.stg.ready{border-right-color:#ffd166;background:rgba(255,209,102,.08)} .stg.in_progress{border-right-color:var(--go)}
 .stg .txt{flex:1;line-height:1.5}
 .stg.done .txt{opacity:.75}
 .stg select,.padd input,.padd select,.ptitle{background:var(--bg2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:6px 8px;font:inherit}
@@ -229,7 +230,12 @@ const MAX = 40;
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const fin = x => x.s === "done" || x.s === "ready";
 const pct = st => st && st.length ? Math.round(100 * st.filter(fin).length / st.length) : 0;
-const clean = st => (Array.isArray(st) ? st : []).slice(0, MAX).map(x => ({ t: String((x && x.t) || "").slice(0, 200), s: ST.some(a => a[0] === (x && x.s)) ? x.s : "todo" }));
+// Benzi TG 16.12 09:22Z «תשאירי ספר פרויקט בסקשין אחר … גם הצגת פרויקט בסקשין אחר»: a stage carries its section g
+// ("" = the project, "book", "present"); an old stage without one is placed by its title.
+const BOOK_RE = /^(ספר פרויקט|ספר הפרויקט|השלמת ספר)/, PRES_RE = /^(הצגת הפרויקט|הצגת פרויקט|הרצאה)/;
+const grp = (t, g) => (g === "book" || g === "present") ? g : BOOK_RE.test(t) ? "book" : PRES_RE.test(t) ? "present" : "";
+const clean = st => (Array.isArray(st) ? st : []).slice(0, MAX).map(x => { const t = String((x && x.t) || "").slice(0, 200);
+  return { t, s: ST.some(a => a[0] === (x && x.s)) ? x.s : "todo", g: grp(t, x && x.g) }; });
 function msg(text, cls) { root.textContent = ""; root.append(el("div", cls || "soon", text)); }
 
 // Every write is a transaction that first re-reads the doc and refuses if `updated` moved since this page loaded it:
@@ -298,7 +304,16 @@ function editor(box, uid, data, isOwner, reload) {
     const p = pct(st), r = st.filter(x => x.s === "ready").length, bar = el("div", "pbar"), fill = el("i"); fill.style.width = p + "%"; bar.append(fill);
     c1.append(el("h3", null, "📋 שלבי הפרויקט"), bar,
               el("div", "muted", st.length ? `${p}% · הסתיימו ${st.filter(fin).length} מתוך ${st.length} · מוכן לבחינה על ${r}` : "עוד אין שלבים."));
-    listBlock(c1, st, ST, "done", "", changed, "שלב חדש — למשל «מסך הגדרות»", MAX, 200, saved, "stage:" + uid + ":");
+    const SECS = [["", null, "שלב חדש — למשל «מסך הגדרות»"], ["book", "📘 ספר הפרויקט", "פרק חדש בספר — למשל «מדריך למשתמש»"],
+                  ["present", "🎤 הצגת הפרויקט", "למשל «הכנת מצגת»"]];
+    const parts = {}; SECS.forEach(([g]) => parts[g] = st.filter(x => x.g === g));
+    const regroup = () => { SECS.forEach(([g]) => parts[g].forEach(x => x.g = g)); st = SECS.flatMap(([g]) => parts[g]); changed(); };
+    SECS.forEach(([g, head, ph]) => {
+      const col = g ? el("div", "psec") : c1;
+      if (head) col.append(el("h3", null, head));
+      listBlock(col, parts[g], ST, "done", "", regroup, ph, MAX - (st.length - parts[g].length), 200, saved, "stage:" + uid + ":" + g + ":");
+      if (g) c1.append(col);
+    });
     card.append(c1, saved);
   }
   draw();
