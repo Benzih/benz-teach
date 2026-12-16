@@ -76,7 +76,7 @@
     const isTypeTok = (tk) => tk && (tk.k === "kw" && (tk.v in TYPES || tk.v === "var"));
 
     // ---- pass 1: method signatures ----
-    const methods = {};
+    const methods = Object.create(null);
     function parseType() {
       const tk = T[p];
       if (!isTypeTok(tk)) throw new CsError(`ציפיתי לטיפוס (כמו int) ונמצא '${tk.v}'`, tk.line);
@@ -123,6 +123,7 @@
 
     // ---- pass 2: bodies ----
     let scopes, cur;
+    const scope = () => Object.create(null);
     const lookup = (name) => { for (let i = scopes.length - 1; i >= 0; i--) if (name in scopes[i]) return scopes[i][name]; return null; };
     const declare = (name, ty, line) => {
       if (lookup(name)) throw new CsError(`המשתנה ${name} כבר הוגדר`, line);
@@ -143,7 +144,7 @@
     }
 
     function block() {
-      expect("{"); scopes.push({}); const out = []; let t = false;
+      expect("{"); scopes.push(scope()); const out = []; let t = false;
       while (!at("}")) { if (T[p].k === "eof") throw new CsError("חסר '}' לסגירת בלוק", T[p].line); out.push(stmt()); if (term) t = true; }
       p++; scopes.pop(); term = t; return "{" + out.join("\n") + "}";
     }
@@ -199,7 +200,7 @@
         term = false; return "do { __tick(); " + b + " } while (" + c + ");";
       }
       if (at("for")) {
-        p++; expect("(", "אחרי for"); scopes.push({}); cur.hasLoop = true;
+        p++; expect("(", "אחרי for"); scopes.push(scope()); cur.hasLoop = true;
         let init = "";
         if (!at(";")) { init = looksLikeDecl() ? declStmt(false).slice(0, -1) : exprList(); }
         expect(";", "אחרי האתחול של for");
@@ -215,7 +216,7 @@
       if (looksLikeDecl()) return declStmt(true);
       const e = exprStmt(); expect(";", "בסוף הפקודה"); return e + ";";
     }
-    function stmtScoped() { scopes.push({}); const s = stmt(); scopes.pop(); return "{" + s + "}"; }
+    function stmtScoped() { scopes.push(scope()); const s = stmt(); scopes.pop(); return "{" + s + "}"; }
     function exprList() { const a = [exprStmt()]; while (eat(",")) a.push(exprStmt()); return a.join(", "); }
     function exprStmt() {
       const line = T[p].line; const e = expr();
@@ -352,7 +353,7 @@
       }
     }
     const MATH = {
-      Abs: (a) => ({ c: "Math.abs(" + a[0].c + ")" + (a[0].type === "int" ? " | 0" : ""), type: a[0].type === "char" ? "int" : a[0].type }),
+      Abs: (a) => ({ c: a[0].type === "int" ? "(Math.abs(" + a[0].c + ") | 0)" : "Math.abs(" + a[0].c + ")", type: a[0].type === "char" ? "int" : a[0].type }),
       Max: (a) => ({ c: "Math.max(" + a[0].c + ", " + a[1].c + ")", type: a[0].type === "double" || a[1].type === "double" ? "double" : "int" }),
       Min: (a) => ({ c: "Math.min(" + a[0].c + ", " + a[1].c + ")", type: a[0].type === "double" || a[1].type === "double" ? "double" : "int" }),
       Pow: (a) => ({ c: "Math.pow(" + a[0].c + ", " + a[1].c + ")", type: "double" }),
@@ -413,7 +414,7 @@
     const out = [];
     for (const m of decls) {
       cur = m; m.selfCall = false; m.hasLoop = false; m.hasReturn = false; m.calls = new Set();
-      scopes = [{}]; m.params.forEach((q) => declare(q.name, q.type, m.line));
+      scopes = [scope()]; m.params.forEach((q) => declare(q.name, q.type, m.line));
       p = m.bodyStart; const body = block();
       if (m.rt !== "void" && !term) throw new CsError(`לא בכל המסלולים בפעולה ${m.name} יש return (בשפת C#: «not all code paths return a value»). מה הפעולה מחזירה אם אף if לא מתקיים?`, T[p - 1].line);
       out.push("function m_" + m.name + "(" + m.params.map((q) => J(q.name)).join(", ") + ") { __enter(); try " + body +
@@ -431,12 +432,12 @@
     return { js: out.join("\n"), methods: info };
   }
 
-  const RUNTIME = `
+  const RUNTIME = `"use strict";
     const __undef = undefined;
     let __depth = 0, __ticks = 0, __out = "";
     const __MAXDEPTH = 9000, __MAXTICKS = 3000000;
     class __RtErr extends Error { constructor(kind, msg) { super(msg); this.kind = kind; } }
-    function __enter() { if (++__depth > __MAXDEPTH) { throw new __RtErr("stack", "StackOverflow"); } }
+    function __enter() { __tick(); if (++__depth > __MAXDEPTH) { throw new __RtErr("stack", "StackOverflow"); } }
     function __tick() { if (++__ticks > __MAXTICKS) throw new __RtErr("loop", "loop"); }
     function __idiv(a, b) { if (b === 0) throw new __RtErr("div0", "DivideByZeroException"); return (a / b) | 0; }
     function __imod(a, b) { if (b === 0) throw new __RtErr("div0", "DivideByZeroException"); return (a % b) | 0; }
@@ -447,7 +448,7 @@
     function __nn(a) { if (a === null || a === undefined) throw new __RtErr("null", "NullReferenceException"); return a; }
     function __ix(a, i) { __nn(a); if (i < 0 || i >= a.length) throw new __RtErr("index", "IndexOutOfRangeException"); return i; }
     function __chr(s, i) { __ix(s, i); return s.charCodeAt(i); }
-    function __newArr(n, f) { if (n < 0) throw new __RtErr("index", "OverflowException"); return new Array(n).fill(f); }
+    function __newArr(n, f) { if (n < 0) throw new __RtErr("index", "OverflowException"); if (n > 1000000) throw new __RtErr("mem", "OutOfMemory"); __ticks += n; if (__ticks > __MAXTICKS) throw new __RtErr("loop", "loop"); return new Array(n).fill(f); }
     function __str(v, t) { if (t === "bool") return v ? "True" : "False"; if (t === "char") return String.fromCharCode(v); if (v === null) return ""; return String(v); }
     function __print(s, nl) { if (__out.length < 20000) __out += s + (nl ? "\\n" : ""); }
     function __noret(n) { throw new __RtErr("noret", n); }
