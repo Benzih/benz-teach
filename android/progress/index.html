@@ -189,7 +189,8 @@ pre.cfill select{background:#0b0e20;border:1px solid var(--go);color:var(--text)
 .pcard{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px;margin:14px 0}
 .pcard h2{margin:0 0 4px;font-size:22px}
 .stg{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:#0b0e20;margin:6px 0;border-right:4px solid var(--line)}
-.stg.done{border-right-color:var(--base)} .psec{margin-top:14px;padding-top:6px;border-top:1px dashed #3a4256}
+.stg.done{border-right-color:var(--base)} .dlink{display:inline-block;margin:8px 0 2px;color:#7fd1ff}
+.psec{margin-top:14px;padding-top:6px;border-top:1px dashed #3a4256}
 .stg.ready{border-right-color:#ffd166;background:rgba(255,209,102,.08)} .stg.in_progress{border-right-color:var(--go)}
 .stg .txt{flex:1;line-height:1.5}
 .stg.done .txt{opacity:.75}
@@ -232,6 +233,7 @@ const fin = x => x.s === "done" || x.s === "ready";
 const pct = st => st && st.length ? Math.round(100 * st.filter(fin).length / st.length) : 0;
 // Benzi TG 16.12 09:22Z «תשאירי ספר פרויקט בסקשין אחר … גם הצגת פרויקט בסקשין אחר»: a stage carries its section g
 // ("" = the project, "book", "present"); an old stage without one is placed by its title.
+const DRIVE_RE = /^https:\/\/drive\.google\.com\/drive\/folders\/[A-Za-z0-9_-]+$/;
 const BOOK_RE = /^(ספר פרויקט|ספר הפרויקט|השלמת ספר)/, PRES_RE = /^(הצגת הפרויקט|הצגת פרויקט|הרצאה)/;
 const grp = (t, g) => (g === "book" || g === "present") ? g : BOOK_RE.test(t) ? "book" : PRES_RE.test(t) ? "present" : "";
 const clean = st => (Array.isArray(st) ? st : []).slice(0, MAX).map(x => { const t = String((x && x.t) || "").slice(0, 200);
@@ -284,7 +286,8 @@ function editor(box, uid, data, isOwner, reload) {
         const cur = await tx.get(ref);
         if (!cur.exists() || !sameTime(cur.data().updated || null, seen)) throw new Error(STALE);
         const email = isOwner ? (auth.currentUser.email || "") : str(cur.data().email, 200);
-        tx.set(ref, { name: str(data.name, 80), title: title.slice(0, 120), stages: st, learn: ln, email, updated: serverTimestamp() });
+        const keep = typeof cur.data().drive === "string" ? { drive: cur.data().drive } : {};   // admin-set; carried, never changed
+        tx.set(ref, { name: str(data.name, 80), title: title.slice(0, 120), stages: st, learn: ln, email, updated: serverTimestamp(), ...keep });
       });
       const after = await getDoc(ref); seen = (after.exists() && after.data().updated) || null;
       saved.className = "saved"; saved.textContent = "✓ נשמר"; setTimeout(() => { if (saved.textContent === "✓ נשמר") saved.textContent = ""; }, 1800);
@@ -300,6 +303,10 @@ function editor(box, uid, data, isOwner, reload) {
     if (!isOwner && data.email) card.append(el("div", "muted", str(data.email, 200)));
     const ti = el("input", "ptitle"); ti.value = title; ti.placeholder = "שם הפרויקט"; ti.maxLength = 120; ti.style.width = "100%";
     ti.onchange = () => { title = ti.value; save(); }; card.append(ti);
+    if (DRIVE_RE.test(String(data.drive || ""))) {   // Benzi 16.12 09:23Z: a link to the student's own Drive folder
+      const a = el("a", "dlink", isOwner ? "📂 התיקייה שלי בדרייב" : "📂 התיקייה של התלמיד בדרייב");
+      a.href = data.drive; a.target = "_blank"; a.rel = "noopener"; card.append(a);
+    }
     const c1 = el("div", "pcol");
     const p = pct(st), r = st.filter(x => x.s === "ready").length, bar = el("div", "pbar"), fill = el("i"); fill.style.width = p + "%"; bar.append(fill);
     c1.append(el("h3", null, "📋 שלבי הפרויקט"), bar,
@@ -367,7 +374,8 @@ async function assign(pid, did) {
     const mineL = cleanL(pd.learn), seenL = new Set(mineL.map(x => x.t));
     const learn = mineL.concat(cleanL(dr.learn).filter(x => !seenL.has(x.t))).slice(0, LMAX);
     tx.set(pref, { name: str(dr.name, 80) || str(pd.name, 80), title: str(pd.title, 120).trim() ? str(pd.title, 120) : str(dr.title, 120),
-                   stages, learn, email: str(pd.email, 200), updated: serverTimestamp() });
+                   stages, learn, email: str(pd.email, 200), updated: serverTimestamp(),
+                   ...(typeof pd.drive === "string" ? { drive: pd.drive } : {}) });
     tx.update(dref, { assigned_uid: pid });
   });
 }
