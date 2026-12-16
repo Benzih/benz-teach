@@ -261,7 +261,7 @@ function drawTabs() {
     return `<button class="tab${i === cur ? " on" : ""}${done ? " solved" : ""}" data-i="${i}">${i + 1}${done ? " ✓" : half ? " ½" : ""}</button>`;
   }).join("");
   const solved = EX.reduce((a, e) => a + PARTS.filter((_, pi) => st[pkey(e, pi)] && st[pkey(e, pi)].ok).length, 0);
-  $("prog").textContent = `פתרתם ${solved} מתוך ${EX.length * 2}` + (solved === EX.length * 2 ? " 🏆" : "");
+  $("prog").textContent = `פתרתם ${solved} מתוך ${EX.length * 2} חלקים` + (solved === EX.length * 2 ? " 🏆" : " · ½ = חלק אחד מתוך שניים (רקורסיה / לולאה), ✓ = שניהם");
 }
 function draw() {
   const ex = EX[cur];
