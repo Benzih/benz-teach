@@ -202,6 +202,11 @@ table.ptab th{color:var(--muted);font-weight:600;font-size:13px}
 .mini-bar{display:inline-block;width:90px;height:8px;border-radius:999px;background:#0b0e20;border:1px solid var(--line);overflow:hidden;vertical-align:middle;margin-left:6px}
 .mini-bar>i{display:block;height:100%;background:var(--base)}
 .warn{color:#ffcc66}
+.pcols{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:12px}
+@media(max-width:760px){.pcols{grid-template-columns:1fr}}
+.pcol{background:rgba(11,14,32,.45);border:1px solid var(--line);border-radius:14px;padding:12px}
+.pcol h3{margin:0 0 6px;font-size:18px}
+.txt.code{direction:ltr;text-align:left;font-family:"JetBrains Mono",monospace;font-size:14px}
 </style>
 <script type="module">
 // Benz Teach — 12th-grade project progress (Benzi, TG 16.12.2026 06:15Z).
@@ -212,7 +217,7 @@ table.ptab th{color:var(--muted);font-weight:600;font-size:13px}
 // User text is always put in the page with textContent, never innerHTML: a student's words reach the teacher's page.
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, getDocs, deleteDoc, collection, serverTimestamp, runTransaction }
+import { getFirestore, doc, getDoc, setDoc, getDocs, deleteDoc, updateDoc, deleteField, collection, serverTimestamp, runTransaction }
   from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 const MODE = "student";
 const app = getApps().length ? getApp() : initializeApp({ apiKey: "AIzaSyAhlN_gxG5UiALcEYsE35eAC-FMO8VEKK0",
@@ -233,11 +238,35 @@ const STALE = "stale";
 const sameTime = (a, b) => (!a && !b) || (a && b && typeof a.isEqual === "function" && a.isEqual(b));
 const whenText = v => { try { return v && typeof v.toDate === "function" ? v.toDate().toLocaleDateString("he-IL") : ""; } catch (e) { return ""; } };
 const str = (v, n) => (typeof v === "string" ? v : "").slice(0, n);
+// the second column (Benzi TG 16.12 07:58Z): each Activity/Fragment of the app, and whether the student is ready to be examined on it
+const LS = [["todo", "עוד לא"], ["learning", "לומד"], ["ready", "מוכן להיבחן ✓"]];
+const LMAX = 60;
+const cleanL = l => (Array.isArray(l) ? l : []).slice(0, LMAX).map(x => ({ t: String((x && x.t) || "").slice(0, 120), s: LS.some(a => a[0] === (x && x.s)) ? x.s : "todo" }));
+const ready = l => l.filter(x => x.s === "ready").length;
+const normName = s => str(s, 80).replace(/\s+/g, " ").trim();
+
+// one list block (stages or learned), shared by both columns
+function listBlock(col, items, states, doneKey, cls, onChange, placeholder, max, maxLen, saved, keyPrefix) {
+  items.forEach((x, i) => {
+    const row = el("div", "stg " + (x.s === doneKey ? "done" : x.s === "todo" ? "" : "in_progress")), txt = el("div", "txt" + (cls ? " " + cls : ""), x.t), sel = el("select");
+    states.forEach(([v, n]) => { const o = el("option", null, n); o.value = v; if (v === x.s) o.selected = true; sel.append(o); });
+    sel.onchange = () => { items[i].s = sel.value; onChange(); };
+    const del = el("button", "xbtn", "✕"); del.title = "מחיקה";
+    del.onclick = () => { if (armOnce(keyPrefix + i, saved, "לחצו שוב על ✕ כדי למחוק")) { items.splice(i, 1); onChange(); } };
+    row.append(sel, txt, del); col.append(row);
+  });
+  const add = el("div", "padd"), inp = el("input"); inp.placeholder = placeholder; inp.maxLength = maxLen;
+  const b = el("button", "btn mini ok", "הוספה");
+  b.onclick = () => { const t = inp.value.trim(); if (!t) return; if (items.length >= max) { saved.textContent = "אפשר עד " + max; return; }
+    items.push({ t: t.slice(0, maxLen), s: "todo" }); onChange(); };
+  inp.onkeydown = e => { if (e.key === "Enter") b.onclick(); };
+  add.append(inp, b); col.append(add);
+}
 
 // one project editor: used by the student for themself and by the teacher for any student
 // `data` is the doc as last read; `isOwner` decides which e-mail the write carries (the rules check it).
 function editor(box, uid, data, isOwner, reload) {
-  let st = clean(data.stages), title = str(data.title, 120), seen = data.updated || null;
+  let st = clean(data.stages), ln = cleanL(data.learn), title = str(data.title, 120), seen = data.updated || null;
   const card = el("div", "pcard"); box.append(card);
   const saved = el("div", "saved");
   async function save() {
@@ -247,7 +276,7 @@ function editor(box, uid, data, isOwner, reload) {
         const cur = await tx.get(ref);
         if (!cur.exists() || !sameTime(cur.data().updated || null, seen)) throw new Error(STALE);
         const email = isOwner ? (auth.currentUser.email || "") : str(cur.data().email, 200);
-        tx.set(ref, { name: str(data.name, 80), title: title.slice(0, 120), stages: st, email, updated: serverTimestamp() });
+        tx.set(ref, { name: str(data.name, 80), title: title.slice(0, 120), stages: st, learn: ln, email, updated: serverTimestamp() });
       });
       const after = await getDoc(ref); seen = (after.exists() && after.data().updated) || null;
       saved.className = "saved"; saved.textContent = "✓ נשמר"; setTimeout(() => { if (saved.textContent === "✓ נשמר") saved.textContent = ""; }, 1800);
@@ -256,28 +285,26 @@ function editor(box, uid, data, isOwner, reload) {
       console.warn(e); saved.className = "saved warn"; saved.textContent = "השמירה נכשלה — רעננו את הדף ונסו שוב";
     }
   }
+  const changed = () => { draw(); save(); };
   function draw() {
     card.textContent = "";
     card.append(el("h2", null, str(data.name, 80) || "הפרויקט שלי"));
     if (!isOwner && data.email) card.append(el("div", "muted", str(data.email, 200)));
     const ti = el("input", "ptitle"); ti.value = title; ti.placeholder = "שם הפרויקט"; ti.maxLength = 120; ti.style.width = "100%";
     ti.onchange = () => { title = ti.value; save(); }; card.append(ti);
+    const cols = el("div", "pcols"), c1 = el("div", "pcol"), c2 = el("div", "pcol");
+    // column 1: what I need to do
     const p = pct(st), bar = el("div", "pbar"), fill = el("i"); fill.style.width = p + "%"; bar.append(fill);
-    card.append(bar, el("div", "muted", st.length ? `${p}% · ${st.filter(x => x.s === "done").length} מתוך ${st.length} שלבים הושלמו` : "עוד אין שלבים."));
-    st.forEach((x, i) => {
-      const row = el("div", "stg " + x.s), txt = el("div", "txt", x.t), sel = el("select");
-      ST.forEach(([v, n]) => { const o = el("option", null, n); o.value = v; if (v === x.s) o.selected = true; sel.append(o); });
-      sel.onchange = () => { st[i].s = sel.value; draw(); save(); };
-      const del = el("button", "xbtn", "✕"); del.title = "מחיקת השלב";
-      del.onclick = () => { if (armOnce("stage:" + uid + ":" + i, saved, "לחצו שוב על ✕ כדי למחוק את השלב")) { st.splice(i, 1); draw(); save(); } };
-      row.append(sel, txt, del); card.append(row);
-    });
-    const add = el("div", "padd"), inp = el("input"); inp.placeholder = "שלב חדש — למשל «מסך הגדרות»"; inp.maxLength = 200;
-    const b = el("button", "btn mini ok", "הוספה");
-    b.onclick = () => { const t = inp.value.trim(); if (!t) return; if (st.length >= MAX) { saved.textContent = "אפשר עד " + MAX + " שלבים"; return; }
-      st.push({ t: t.slice(0, 200), s: "todo" }); draw(); save(); };
-    inp.onkeydown = e => { if (e.key === "Enter") b.onclick(); };
-    add.append(inp, b); card.append(add, saved);
+    c1.append(el("h3", null, "📋 מה אני צריך לעשות"), bar,
+              el("div", "muted", st.length ? `${p}% · ${st.filter(x => x.s === "done").length} מתוך ${st.length} שלבים הושלמו` : "עוד אין שלבים."));
+    listBlock(c1, st, ST, "done", "", changed, "שלב חדש — למשל «מסך הגדרות»", MAX, 200, saved, "stage:" + uid + ":");
+    // column 2: what I have learned - per Activity, ready to be examined or not yet
+    const r = ready(ln), q = ln.length ? Math.round(100 * r / ln.length) : 0, bar2 = el("div", "pbar"), fill2 = el("i");
+    fill2.style.width = q + "%"; bar2.append(fill2);
+    c2.append(el("h3", null, "🎓 מה למדתי — מוכן להיבחן?"), bar2,
+              el("div", "muted", ln.length ? `מוכן להיבחן על ${r} מתוך ${ln.length} מסכים` : "עוד אין מסכים ברשימה."));
+    listBlock(c2, ln, LS, "ready", "code", changed, "Activity / Fragment — למשל SettingsActivity", LMAX, 120, saved, "learn:" + uid + ":");
+    cols.append(c1, c2); card.append(cols, saved);
   }
   draw();
 }
@@ -289,33 +316,71 @@ function armOnce(key, where, text) { if (armed === key) { armed = null; return t
 async function student(u) {
   const ref = doc(db, "projects", u.uid); let d = await getDoc(ref);
   if (!d.exists()) {
-    await setDoc(ref, { name: (u.displayName || "").slice(0, 80), title: "", stages: [], email: u.email || "", updated: serverTimestamp() });
+    await setDoc(ref, { name: (u.displayName || "").slice(0, 80), title: "", stages: [], learn: [], email: u.email || "", updated: serverTimestamp() });
     d = await getDoc(ref);
   }
   const data = d.data(); root.textContent = "";
-  if (!clean(data.stages).length)
-    root.append(el("div", "pcard muted", "המורה עוד לא צירף לך רשימת שלבים. אפשר כבר להוסיף שלבים בעצמך, והמורה יראה אותם."));
+  if (!clean(data.stages).length && !cleanL(data.learn).length)
+    root.append(el("div", "pcard muted", "המורה עוד לא צירף לך את הרשימות. אפשר כבר להוסיף בעצמך, והמורה יראה אותן."));
   editor(root, u.uid, data, true, () => student(u));
 }
 
-async function teacher(u) {
-  const [ps, ds] = await Promise.all([getDocs(collection(db, "projects")), getDocs(collection(db, "drafts"))]);
+// link a project to its draft: the draft's stages come after any the student already added (nothing they typed is lost),
+// the learned list and the project name come from the draft (= the student's Drive folder). One transaction, so the draft
+// cannot be given to two students and a student's edit in the same instant is not overwritten.
+async function assign(pid, did) {
+  const pref = doc(db, "projects", pid), dref = doc(db, "drafts", did);
+  await runTransaction(db, async tx => {
+    const cp = await tx.get(pref), cd = await tx.get(dref);
+    if (!cp.exists() || !cd.exists() || cd.data().assigned_uid) throw new Error(STALE);
+    const dr = cd.data(), pd = cp.data(), mine = clean(pd.stages), seenT = new Set(mine.map(x => x.t));
+    const stages = mine.concat(clean(dr.stages).filter(x => !seenT.has(x.t))).slice(0, MAX);
+    const mineL = cleanL(pd.learn), seenL = new Set(mineL.map(x => x.t));
+    const learn = mineL.concat(cleanL(dr.learn).filter(x => !seenL.has(x.t))).slice(0, LMAX);
+    tx.set(pref, { name: str(dr.name, 80) || str(pd.name, 80), title: str(pd.title, 120).trim() ? str(pd.title, 120) : str(dr.title, 120),
+                   stages, learn, email: str(pd.email, 200), updated: serverTimestamp() });
+    tx.update(dref, { assigned_uid: pid });
+  });
+}
+
+async function teacher(u, note0) {
+  const load = async () => {
+    const [ps, ds] = await Promise.all([getDocs(collection(db, "projects")), getDocs(collection(db, "drafts"))]);
+    return [ps.docs.map(x => ({ id: x.id, ...x.data() })), ds.docs.map(x => ({ id: x.id, ...x.data() }))];
+  };
+  let [projects, drafts] = await load();
+  // automatic link (Benzi TG 16.12 07:58Z): a student whose Google name is exactly ONE free draft's name, and no other
+  // student carries that name, is linked without a click. The row shows their e-mail; a wrong link is deleted with 🗑.
+  const linked = new Set(drafts.map(x => x.assigned_uid).filter(Boolean));
+  const free = () => drafts.filter(x => !x.assigned_uid);
+  const auto = [];
+  for (const p of projects) {
+    if (linked.has(p.id)) continue;
+    const n = normName(p.name); if (!n) continue;
+    const ds = free().filter(x => normName(x.name) === n), same = projects.filter(q => normName(q.name) === n);
+    if (ds.length === 1 && same.length === 1) {
+      try { await assign(p.id, ds[0].id); auto.push(n); ds[0].assigned_uid = p.id; } catch (e) { console.warn("auto-link", p.id, e); }
+    }
+  }
+  if (auto.length) [projects, drafts] = await load();
+  const linkedNow = new Set(drafts.map(x => x.assigned_uid).filter(Boolean));
+  const freeNow = drafts.filter(x => !x.assigned_uid);
   // anything a student wrote is untrusted here: each field is checked before use, and one bad row cannot take the table down
-  const projects = ps.docs.map(x => ({ id: x.id, ...x.data() }));
-  const drafts = ds.docs.map(x => ({ id: x.id, ...x.data() }));
-  const free = drafts.filter(x => !x.assigned_uid);
   root.textContent = "";
   const tc = el("div", "pcard"); tc.append(el("h2", null, "הכיתה"));
   const tab = el("table", "ptab"), hr = el("tr");
-  ["תלמיד", "פרויקט", "התקדמות", "עודכן", ""].forEach(h => hr.append(el("th", null, h))); tab.append(hr);
+  ["תלמיד", "פרויקט", "שלבים", "מוכן להיבחן", "עודכן", ""].forEach(h => hr.append(el("th", null, h))); tab.append(hr);
   const open = el("div"), note = el("div", "saved");
+  if (note0) note.textContent = note0;
+  if (auto.length) { note.className = "saved"; note.textContent = "שויכו אוטומטית לפי השם בגוגל: " + auto.join(" · "); }
   const sorted = projects.map(p => ({ p, v: pct(clean(p.stages)) })).sort((a, b) => a.v - b.v).map(x => x.p);
   for (const p of sorted) {
     try {
-      const tr = el("tr"), st = clean(p.stages), v = pct(st);
+      const tr = el("tr"), st = clean(p.stages), v = pct(st), ln = cleanL(p.learn);
       const who = el("td"); who.append(el("div", null, str(p.name, 80) || "(בלי שם)"), el("div", "muted", str(p.email, 200) || "(בלי מייל)"));
       const prog = el("td"), mb = el("span", "mini-bar"), mf = el("i"); mf.style.width = v + "%"; mb.append(mf);
       prog.append(mb, document.createTextNode(st.length ? `${v}% (${st.filter(x => x.s === "done").length}/${st.length})` : "אין שלבים"));
+      const lrn = el("td", null, ln.length ? `${ready(ln)}/${ln.length}` : "—");
       const act = el("td"), ob = el("button", "btn mini", "פתיחה");
       ob.onclick = async () => {   // always the fresh doc, never the copy from when the table loaded
         const f = await getDoc(doc(db, "projects", p.id)); open.textContent = "";
@@ -323,33 +388,30 @@ async function teacher(u) {
         editor(open, p.id, f.data(), false, () => teacher(u)); open.scrollIntoView({ behavior: "smooth" }); };
       const xb = el("button", "xbtn", "🗑"); xb.title = "מחיקת השורה (למשל חשבון שאינו של תלמיד)";
       xb.onclick = async () => { if (!armOnce("row:" + p.id, note, "לחצו שוב על 🗑 כדי למחוק את השורה של " + (str(p.name, 80) || str(p.email, 200)))) return;
-        try { await deleteDoc(doc(db, "projects", p.id)); teacher(u); } catch (e) { console.warn(e); note.textContent = "המחיקה נכשלה"; } };
+        try {
+          await deleteDoc(doc(db, "projects", p.id));
+          // its draft goes back to the free list, so the right student can still get it
+          for (const d of drafts.filter(x => x.assigned_uid === p.id)) await updateDoc(doc(db, "drafts", d.id), { assigned_uid: deleteField() });
+          teacher(u);
+        } catch (e) { console.warn(e); note.textContent = "המחיקה נכשלה"; } };
       act.append(ob, document.createTextNode(" "), xb);
-      if (!st.length && free.length) {   // a newly signed-in student: link them to their draft
+      if (!linkedNow.has(p.id) && freeNow.length) {   // not linked yet: pick the student's list by hand
         const sel = el("select"); sel.append(el("option", null, "שיוך לרשימה…"));
-        free.forEach(x => { const o = el("option", null, str(x.name, 80) + (x.title ? " — " + str(x.title, 120) : "")); o.value = x.id; sel.append(o); });
+        freeNow.forEach(x => { const o = el("option", null, str(x.name, 80) + (x.title ? " — " + str(x.title, 120) : "")); o.value = x.id; sel.append(o); });
         const ab = el("button", "btn mini ok", "שייך");
-        ab.onclick = async () => { if (!sel.value || !free.some(x => x.id === sel.value)) return;
-          const pref = doc(db, "projects", p.id), dref = doc(db, "drafts", sel.value);
-          try {
-            await runTransaction(db, async tx => {
-              const cp = await tx.get(pref), cd = await tx.get(dref);
-              if (!cp.exists() || !cd.exists() || cd.data().assigned_uid || clean(cp.data().stages).length) throw new Error(STALE);
-              const dr = cd.data();
-              tx.set(pref, { name: str(dr.name, 80) || str(cp.data().name, 80), title: str(dr.title, 120), stages: clean(dr.stages),
-                             email: str(cp.data().email, 200), updated: serverTimestamp() });
-              tx.update(dref, { assigned_uid: p.id });
-            });
-          } catch (e) { console.warn(e); note.className = "saved warn"; note.textContent = String(e && e.message) === STALE ? "משהו השתנה בינתיים — טוען מחדש" : "השיוך נכשל"; }
-          teacher(u); };
+        ab.onclick = async () => { if (!sel.value || !freeNow.some(x => x.id === sel.value)) return;
+          let m = "";
+          try { await assign(p.id, sel.value); } catch (e) { console.warn(e); m = String(e && e.message) === STALE ? "משהו השתנה בינתיים — טוען מחדש" : "השיוך נכשל"; }
+          teacher(u, m); };
         act.append(document.createTextNode(" "), sel, ab);
       }
-      [who, el("td", null, str(p.title, 120)), prog, el("td", "muted", whenText(p.updated)), act].forEach(c => tr.append(c));
+      [who, el("td", null, str(p.title, 120)), prog, lrn, el("td", "muted", whenText(p.updated)), act].forEach(c => tr.append(c));
       tab.append(tr);
     } catch (e) { console.warn("row", p.id, e); }
   }
-  tc.append(projects.length ? tab : el("div", "muted", "עוד אף תלמיד לא נכנס. כשתלמיד ייכנס לדף «מעקב פרויקט» עם גוגל, הוא יופיע כאן."), note);
-  if (free.length) tc.append(el("div", "muted", `רשימות שעוד לא שויכו לתלמיד: ${free.map(x => str(x.name, 80)).join(" · ")}`));
+  const wrap = el("div", "tscroll"); wrap.append(tab);
+  tc.append(projects.length ? wrap : el("div", "muted", "עוד אף תלמיד לא נכנס. כשתלמיד ייכנס לדף «מעקב פרויקט» עם גוגל, הוא יופיע כאן."), note);
+  if (freeNow.length) tc.append(el("div", "muted", `רשימות שעוד לא שויכו לתלמיד: ${freeNow.map(x => str(x.name, 80)).join(" · ")}`));
   root.append(tc, open);
 }
 
