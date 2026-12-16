@@ -364,7 +364,7 @@ function editor(box, uid, data, isOwner, reload) {
   const card = el("div", "pcard"); box.append(card);
   const saved = el("div", "saved");
   // «🔄 עדכון מהדרייב» (Benzi TG 16.12 11:06Z + 11:10Z): the click only stamps refresh/{uid}.at; my PC (every 2 min,
-  // school hours) re-reads the newest code in the student's Drive folder and rebuilds the screens and «בקוד: …» lines,
+  // around the clock) re-reads the newest code in the student's Drive folder and rebuilds the screens and «בקוד: …» lines,
   // keeping every stage the student wrote and every status. Built once per editor; draw() re-appends the same node.
   const rbox = el("div", "refr"), rbtn = el("button", "btn mini", "🔄 עדכון מהדרייב"), rmsg = el("span", "muted");
   rbox.append(rbtn, rmsg);
@@ -376,7 +376,7 @@ function editor(box, uid, data, isOwner, reload) {
     const pending = r && tms(r.at) > tms(r.done);
     rbtn.disabled = !!pending;
     if (pending) {
-      rmsg.textContent = " ⏳ הבקשה התקבלה — הקוד מהדרייב ייקרא תוך כמה דקות (בימים א׳–ו׳, 07:00–18:00)";
+      rmsg.textContent = " ⏳ הבקשה התקבלה — הקוד מהדרייב ייקרא תוך כמה דקות";
       if (rpoll++ < 40) setTimeout(() => rstate(), 30000);
     } else if (r && r.done) {
       rmsg.textContent = " ✓ עודכן מהדרייב " + hhmm(r.done) + (r.result ? " — " + String(r.result).slice(0, 160) : "");
