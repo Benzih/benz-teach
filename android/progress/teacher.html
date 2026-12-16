@@ -315,8 +315,27 @@ async function student(u) {
     d = await getDoc(ref);
   }
   const data = d.data(); root.textContent = "";
-  if (!clean(data.stages).length && !cleanL(data.learn).length)
-    root.append(el("div", "pcard muted", "המורה עוד לא צירף לך רשימת שלבים. אפשר כבר להוסיף שלבים בעצמך, והמורה יראה אותם."));
+  const st = clean(data.stages);
+  if (!st.length && !cleanL(data.learn).length) {
+    // Benzi TG 16.12 09:02Z: show the student that the tasks are being loaded from their Drive project. The link is made
+    // on our side within ~2 minutes of signing in; poll quietly and redraw the moment it lands (never while they type).
+    const note = el("div", "pcard muted", "⏳ טוענים את המסכים מהפרויקט שלך בדרייב… זה לוקח עד 2 דקות, והדף יתעדכן לבד.");
+    root.append(note);
+    let tries = 0;
+    const poll = setInterval(async () => {
+      tries++;
+      if (!document.body.contains(note)) { clearInterval(poll); return; }
+      try {
+        const f = await getDoc(ref);
+        if (f.exists() && clean(f.data().stages).length && !(document.activeElement && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))) {
+          clearInterval(poll); student(u); return;
+        }
+      } catch (e) {}
+      if (tries >= 15) { clearInterval(poll);
+        note.textContent = "לא מצאנו עדיין פרויקט בדרייב על השם שלך. בדוק שהעלית את הקוד לתיקייה שלך, או פנה למורה. אפשר כבר להוסיף שלבים בעצמך."; }
+    }, 20000);
+  } else if (st.some(x => x.t.startsWith("מסך: ")))
+    root.append(el("div", "pcard muted", "📂 המסכים נטענו אוטומטית מהפרויקט שלך בדרייב. עדכן לכל אחד את המצב שלו."));
   editor(root, u.uid, data, true, () => student(u));
 }
 
