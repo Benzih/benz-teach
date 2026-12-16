@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מעקב פרויקט — Benz Teach</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0f1226; --bg2:#171b38; --card:#1f2448; --line:#2e3566; --text:#eef0ff; --muted:#a5abd6;
+  --go:#3fa9ff; --go-soft:rgba(63,169,255,.16);
+  --back:#ff9f1c; --back-soft:rgba(255,159,28,.16);
+  --base:#2ee6a6; --base-soft:rgba(46,230,166,.15);
+  --wait:#c084fc;
+}
+*{box-sizing:border-box}
+.ltr{unicode-bidi:isolate;direction:ltr;white-space:nowrap;font-family:'JetBrains Mono',monospace}
+.code,.fname,.chip,.ltr,table.vars td{font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}
+body{margin:0;font-family:Rubik,system-ui,sans-serif;background:radial-gradient(1200px 600px at 80% -10%,#2a2f6b 0%,transparent 60%),var(--bg);color:var(--text);min-height:100vh}
+header{padding:28px 20px 10px;text-align:center}
+h1{margin:0;font-size:clamp(26px,4vw,42px);font-weight:800;letter-spacing:.5px}
+h1 span{background:linear-gradient(90deg,var(--go),var(--base),var(--back));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--muted);margin-top:6px;font-size:16px}
+main{max-width:1100px;margin:0 auto;padding:10px 16px 60px}
+.intro{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin:18px 0 24px}
+.rule{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;position:relative;overflow:hidden}
+.rule b{display:block;font-size:18px;margin-bottom:6px}
+.rule .n{position:absolute;left:14px;top:10px;font-size:40px;font-weight:800;opacity:.12}
+.rule:nth-child(1) b{color:var(--base)} .rule:nth-child(2) b{color:var(--go)} .rule:nth-child(3) b{color:var(--back)}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:14px}
+.tab{background:var(--bg2);border:1px solid var(--line);color:var(--text);padding:10px 16px;border-radius:999px;cursor:pointer;font:inherit;font-weight:500;transition:.2s}
+.tab:hover{border-color:var(--go)}
+.tab.on{background:linear-gradient(90deg,#3a3fb0,#6c3fc0);border-color:transparent}
+.stage{display:grid;grid-template-columns:440px 1fr;gap:18px}
+@media(max-width:960px){.stage{grid-template-columns:1fr}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.code{direction:ltr;text-align:left;font-family:"JetBrains Mono",monospace;font-size:13px;line-height:1.7;background:#0b0e20;border-radius:12px;padding:12px 14px;white-space:pre;overflow:auto}
+.code .ln{display:block;padding:0 6px;border-radius:6px;transition:background .3s}
+.code .ln.hl-go{background:var(--go-soft);box-shadow:inset 3px 0 0 var(--go)}
+.code .ln.hl-base{background:var(--base-soft);box-shadow:inset 3px 0 0 var(--base)}
+.code .ln.hl-back{background:var(--back-soft);box-shadow:inset 3px 0 0 var(--back)}
+.what{background:#0b0e20;border-radius:12px;padding:12px 14px;margin-bottom:10px;line-height:1.6;border-right:4px solid var(--base)}
+.what .wt{font-weight:700;color:var(--base);margin-bottom:4px}
+.what .io{font-size:14px;color:var(--muted)} .what .io b{color:var(--text)}
+.code.main{margin-top:8px;font-size:13px;opacity:.9}
+@media(max-width:420px){.code{font-size:12px}}
+@media(max-width:960px){.code{white-space:pre-wrap;overflow-wrap:anywhere}.code .ln{display:block;padding-left:4ch;text-indent:-4ch}}
+.kw{color:#c792ea}.ty{color:#82aaff}.nu{color:#f78c6c}.fn{color:#ffcb6b}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 6px}
+.ctrl label{color:var(--muted);font-size:14px}
+.ctrl input{width:64px;background:#0b0e20;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:8px;font:inherit;text-align:center}
+.btn{background:var(--bg2);border:1px solid var(--line);color:var(--text);padding:9px 14px;border-radius:12px;cursor:pointer;font:inherit;font-weight:500;transition:.15s}
+.btn:hover{transform:translateY(-1px);border-color:var(--go)}
+.btn.main{background:linear-gradient(90deg,var(--go),#6c7bff);border:none;color:#06102a;font-weight:700}
+.btn:disabled{opacity:.4;cursor:default;transform:none}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--muted);margin-top:10px}
+.legend i{display:inline-block;width:26px;height:4px;border-radius:3px;vertical-align:middle;margin-left:6px}
+.say{min-height:56px;background:#0b0e20;border-radius:12px;padding:12px 14px;font-size:17px;line-height:1.5;margin-top:12px;border-right:4px solid var(--go);transition:border-color .3s}
+.say.base{border-color:var(--base)} .say.back{border-color:var(--back)} .say.done{border-color:#fff}
+.hint{color:var(--muted);font-size:13px;margin-top:8px}
+kbd{background:#0b0e20;border:1px solid var(--line);border-bottom-width:3px;border-radius:6px;padding:1px 7px;font-family:inherit;font-size:13px}
+.stack{display:flex;flex-direction:column;align-items:center;min-height:300px;padding:6px 0 45vh;cursor:pointer}
+.frame{width:min(520px,100%);background:linear-gradient(180deg,#252b58,#1d2249);border:2px solid var(--line);border-radius:16px;padding:12px 14px;position:relative;animation:pop .45s cubic-bezier(.2,1.4,.4,1) both;transition:border-color .3s,box-shadow .3s,opacity .3s}
+.frame.active{border-color:var(--go);box-shadow:0 0 0 4px var(--go-soft),0 10px 30px rgba(0,0,0,.35)}
+.frame.isbase{border-color:var(--base);box-shadow:0 0 0 4px var(--base-soft),0 10px 30px rgba(0,0,0,.35)}
+.frame.returning{border-color:var(--back);box-shadow:0 0 0 4px var(--back-soft),0 10px 30px rgba(0,0,0,.35)}
+.frame.finished{opacity:.55}
+@keyframes pop{from{opacity:0;transform:translateY(-18px) scale(.92)}to{opacity:1;transform:none}}
+.fh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.fname{direction:ltr;font-family:"JetBrains Mono",monospace;font-weight:700;font-size:18px;color:var(--fn,#ffcb6b)}
+.depth{font-size:12px;color:var(--muted);background:#0b0e20;border-radius:999px;padding:3px 10px}
+table.vars{width:100%;border-collapse:separate;border-spacing:0 4px;font-size:15px}
+table.vars td{padding:6px 10px;background:rgba(11,14,32,.6)}
+table.vars td:first-child{border-radius:0 8px 8px 0;color:var(--muted);width:42%}
+table.vars td:last-child{border-radius:8px 0 0 8px;direction:ltr;text-align:right;font-family:"JetBrains Mono",monospace;font-weight:700}
+.yes{color:var(--base)} .no{color:#ff6b8b}
+.pending{color:var(--wait)}
+.ret{color:var(--back)}
+.flash{animation:flash .8s ease}
+@keyframes flash{0%{background:rgba(255,159,28,.55)}100%{background:rgba(11,14,32,.6)}}
+.link{width:min(520px,100%);height:64px;display:flex;direction:ltr;justify-content:space-between;align-items:stretch;padding:0 6%}
+.side{display:flex;align-items:center;gap:10px}
+.stage>*{min-width:0}
+.arrow{position:relative;width:3px;border-radius:3px;margin:6px 0;align-self:stretch}
+.arrow.go{background:var(--go);transform-origin:top;animation:grow .4s ease both}
+.arrow.back{background:var(--back);transform-origin:bottom;animation:grow .5s ease both}
+@keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.arrow.go::after,.arrow.back::after{content:"";position:absolute;left:50%;transform:translateX(-50%);border:8px solid transparent}
+.arrow.go::after{bottom:-10px;border-top:11px solid var(--go)}
+.arrow.back::after{top:-10px;border-bottom:11px solid var(--back)}
+.chip{direction:ltr;font-family:"JetBrains Mono",monospace;font-weight:700;font-size:14px;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.chip.go{background:var(--go-soft);color:var(--go);border:1px solid var(--go)}
+.chip.back{background:var(--back-soft);color:var(--back);border:1px solid var(--back);animation:fly .6s cubic-bezier(.2,1.3,.4,1) both}
+@keyframes fly{from{opacity:0;transform:translateY(40%) scale(.6)}to{opacity:1;transform:none}}
+@media(max-width:420px){.chip{font-size:12px;padding:3px 7px}.link{padding:0 2%}}
+@media(max-width:360px){.chip{font-size:11px;padding:2px 6px}.link{padding:0}.side{gap:6px}}
+.answer{margin:4px 0 14px;font-size:22px;font-weight:800;text-align:center;animation:pop .5s both}
+.answer b{color:var(--back);direction:ltr;display:inline-block}
+.progress{height:6px;background:#0b0e20;border-radius:6px;overflow:hidden;margin-top:10px}
+.progress div{height:100%;background:linear-gradient(90deg,var(--go),var(--base),var(--back));transition:width .3s}
+footer{text-align:center;color:var(--muted);font-size:13px;margin-top:30px}
+
+a{color:var(--go)}
+.topnav{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:10px 16px;background:rgba(15,18,38,.88);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.topnav .brand{font-weight:800;font-size:20px;text-decoration:none;margin-left:12px;background:linear-gradient(90deg,var(--go),var(--base),var(--back));-webkit-background-clip:text;background-clip:text;color:transparent;direction:ltr}
+.topnav a.sec{color:var(--text);text-decoration:none;padding:7px 12px;border-radius:999px;border:1px solid transparent;font-weight:500}
+.topnav a.sec:hover{border-color:var(--line)} .topnav a.sec.on{background:linear-gradient(90deg,#3a3fb0,#6c3fc0)}
+@media(max-width:420px){.topnav{padding:8px 10px;gap:2px}.topnav .brand{font-size:17px;margin-left:6px}.topnav a.sec{padding:6px 8px;font-size:14px}}
+.crumbs{font-size:13px;color:var(--muted);margin-bottom:10px} .crumbs a{color:var(--muted);text-decoration:none;border-bottom:1px dotted var(--muted)}
+.task{background:#0b0e20;border-radius:12px;padding:12px 14px;margin-bottom:10px;line-height:1.65;border-right:4px solid var(--go)}
+.task .tt,.whatq .tt{font-weight:700;margin-bottom:4px}
+.task b{color:var(--go)}
+.tab:disabled{opacity:.45;cursor:not-allowed}
+.tab.solved{border-color:var(--base)}
+.steps{text-align:center;color:var(--muted);font-size:14px;margin:-4px 0 12px}
+.linkbtn{background:none;border:none;color:var(--muted);font:inherit;font-size:13px;cursor:pointer;text-decoration:underline;padding:0}
+.calc{color:var(--muted)}
+.task .how{color:var(--muted);font-size:14px;margin-top:4px}
+.say.go{border-color:var(--go)} .say.wrong{border-color:#ff6b8b}
+.btn.mini{padding:5px 10px;font-size:14px;border-radius:10px}
+.btn.ok{background:var(--base);color:#06281d;border:none;font-weight:700}
+.tf{display:inline-flex;gap:6px}
+.tfb{padding:4px 10px;font-size:14px}
+.tfb:hover{border-color:var(--base)}
+input.num{width:64px;background:#0b0e20;border:1px solid var(--go);color:var(--text);border-radius:8px;padding:5px 6px;font:inherit;font-family:"JetBrains Mono",monospace;text-align:center;direction:ltr}
+.callin{display:inline-flex;align-items:center;gap:2px;flex-wrap:wrap}
+td .btn.mini.ok{margin-right:6px}
+.go-c{color:var(--go)}
+.ffb{margin-top:8px;background:rgba(255,107,139,.12);border:1px solid #ff6b8b;border-radius:10px;padding:8px 10px;line-height:1.55;font-size:15px}
+.shake{animation:shake .4s}
+@keyframes shake{0%,100%{transform:none}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+.whatq{background:#0b0e20;border-radius:12px;padding:12px 14px;margin-top:12px;border-right:4px solid var(--back)}
+.opt{display:block;width:100%;text-align:right;margin:6px 0;background:var(--bg2);border:1px solid var(--line);color:var(--text);padding:10px 12px;border-radius:10px;cursor:pointer;font:inherit}
+.opt:hover{border-color:var(--back)} .opt.right{border-color:var(--base);background:var(--base-soft)} .opt.bad{border-color:#ff6b8b;opacity:.6}
+.fb{margin-top:8px;line-height:1.6} .muted{color:var(--muted);font-size:14px}
+footer a{color:var(--muted)}
+.topics{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:24px}
+.topic{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;text-decoration:none;color:var(--text);display:block}
+a.topic:hover{border-color:var(--go)}
+.topic h2{margin:0 0 6px;font-size:24px} .topic p{color:var(--muted);margin:0 0 14px;line-height:1.5}
+.topic .ico{font-size:34px} .topic a.btn{text-decoration:none;display:inline-block;margin-left:8px}
+.soon{color:var(--muted);text-align:center;margin-top:40px;font-size:18px}
+.fpanel{max-width:900px;margin:0 auto}
+.tgroup{width:100%;text-align:center;color:var(--muted);font-size:13px;margin:6px 0 2px}
+.st{color:#9be7a0}
+.tscroll{overflow-x:auto;margin:10px 0}
+table.trace{border-collapse:collapse;width:100%;table-layout:fixed;font-family:"JetBrains Mono",monospace;font-size:13px;font-variant-ligatures:none}
+.code,pre.cfill,.outin,input.cond{font-variant-ligatures:none}
+table.trace th,table.trace td{border:1px solid var(--line);padding:5px 2px;text-align:center;overflow-wrap:anywhere}
+table.trace th{color:var(--muted);font-weight:600;font-size:11px;line-height:1.3}
+table.trace tr.init td{color:var(--muted)} table.trace tr.ok td{background:rgba(52,211,153,.06)}
+table.trace td.yes{color:var(--base)} table.trace td.no{color:#ff6b8b}
+table.trace input.num{width:100%;max-width:56px;box-sizing:border-box;padding:4px 2px}
+table.trace .bsel{width:100%;max-width:70px;padding:3px 0;font-size:12px}
+.bsel{background:#0b0e20;border:1px solid var(--go);color:var(--text);border-radius:8px;padding:4px;font:inherit;font-size:13px;direction:ltr}
+.badc{border-color:#ff6b8b!important;box-shadow:0 0 0 2px rgba(255,107,139,.35)}
+.outq{margin:10px 0}
+.outin{width:min(100%,320px);background:#0b0e20;border:1px solid var(--go);color:var(--text);border-radius:8px;padding:7px 9px;font-family:"JetBrains Mono",monospace;font-size:15px}
+.alts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.way{margin:4px 0;color:var(--base);font-size:14px;overflow-wrap:anywhere} .way .ltr{display:inline-block;max-width:100%;white-space:normal;overflow-wrap:anywhere;font-family:"JetBrains Mono",monospace;font-size:13px}
+pre.cfill{white-space:pre-wrap;overflow-wrap:anywhere;line-height:2.1;font-size:14px;text-align:left;direction:ltr;background:#0b0e20;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;font-family:"JetBrains Mono",monospace;color:var(--text);max-width:100%;box-sizing:border-box}
+pre.cfill input.num{width:46px}
+.finish{background:#12301f;border:1px solid #2f7a4d;border-radius:14px;padding:12px 14px;margin:0 0 14px;text-align:center;line-height:1.8}
+.finish .outin{display:block;margin:8px auto;width:100%;max-width:260px;box-sizing:border-box}
+.fcode{font-family:"JetBrains Mono",monospace;font-size:28px;letter-spacing:3px;font-weight:700;margin:6px 0;color:#7ff0a8;user-select:all}
+.fnote{color:var(--muted);font-size:14px}
+input.cond{width:min(60vw,190px);background:#0b0e20;border:1px solid var(--go);color:var(--text);border-radius:8px;padding:4px 6px;font-family:"JetBrains Mono",monospace;font-size:14px;direction:ltr}
+pre.cfill select{background:#0b0e20;border:1px solid var(--go);color:var(--text);border-radius:6px;font:inherit}
+.topnav .acct{margin-inline-start:auto;display:flex;gap:8px;align-items:center;font-size:13px}
+.acctbtn{background:#0b0e20;border:1px solid var(--go);color:var(--text);border-radius:8px;padding:5px 10px;font:inherit;cursor:pointer}
+.acctname{opacity:.85}
+.accterr{color:#ff9a9a;font-size:12px;max-width:260px}
+</style>
+</head>
+<body>
+<nav class="topnav"><a class="brand" href="../../">Benz Teach</a><a class="sec on" href="../../android/">אנדרואיד</a><a class="sec" href="../../fundamentals/">יסודות</a><a class="sec" href="../../data-structures/">מבני נתונים</a><span class="acct" id="btAcct"></span></nav>
+<header>
+  <div class="crumbs"><a href="../../">Benz Teach</a> › <a href="../">אנדרואיד</a> › מעקב פרויקט</div>
+  <h1><span>מעקב פרויקט</span></h1>
+  <div class="sub" id="pSub"></div>
+</header>
+<main class="fpanel">
+  <div id="pApp"><div class="soon">טוען…</div></div>
+</main>
+<style>
+.pbar{height:14px;border-radius:999px;background:#0b0e20;border:1px solid var(--line);overflow:hidden;margin:10px 0 4px}
+.pbar>i{display:block;height:100%;background:linear-gradient(90deg,var(--base),var(--go));width:0}
+.pcard{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px;margin:14px 0}
+.pcard h2{margin:0 0 4px;font-size:22px}
+.stg{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:#0b0e20;margin:6px 0;border-right:4px solid var(--line)}
+.stg.done{border-right-color:var(--base)} .stg.in_progress{border-right-color:var(--go)}
+.stg .txt{flex:1;line-height:1.5}
+.stg.done .txt{opacity:.75}
+.stg select,.padd input,.padd select,.ptitle{background:var(--bg2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:6px 8px;font:inherit}
+.padd{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap} .padd input{flex:1;min-width:180px}
+.xbtn{background:none;border:none;color:var(--muted);cursor:pointer;font-size:16px}
+.saved{color:var(--base);font-size:13px;min-height:18px}
+table.ptab{width:100%;border-collapse:collapse;margin-top:10px}
+table.ptab th,table.ptab td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:right}
+table.ptab th{color:var(--muted);font-weight:600;font-size:13px}
+.mini-bar{display:inline-block;width:90px;height:8px;border-radius:999px;background:#0b0e20;border:1px solid var(--line);overflow:hidden;vertical-align:middle;margin-left:6px}
+.mini-bar>i{display:block;height:100%;background:var(--base)}
+.warn{color:#ffcc66}
+</style>
+<script type="module">
+// Benz Teach — 12th-grade project progress (Benzi, TG 16.12.2026 06:15Z).
+// MODE "student": a signed-in student sees and edits ONLY projects/{own uid}.
+// MODE "teacher": allowed only when teachers/{uid} exists (written by an admin, never from the site);
+//   sees the class table, opens any student, and links a newly signed-in student to their draft stage list.
+// The Firestore rules enforce all of this (firebase/firestore.rules + rules_e2e.js); this page only follows them.
+// User text is always put in the page with textContent, never innerHTML: a student's words reach the teacher's page.
+import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, getDocs, deleteDoc, collection, serverTimestamp, runTransaction }
+  from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+const MODE = "student";
+const app = getApps().length ? getApp() : initializeApp({ apiKey: "AIzaSyAhlN_gxG5UiALcEYsE35eAC-FMO8VEKK0",
+  authDomain: "benz-teach.firebaseapp.com", projectId: "benz-teach", appId: "1:930459546902:web:3efdc3deb25698ca1d8c37" });
+const auth = getAuth(app), db = getFirestore(app);
+const root = document.getElementById("pApp");
+const ST = [["todo", "לא התחיל"], ["in_progress", "בעבודה"], ["done", "הושלם"]];
+const MAX = 40;
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const pct = st => st && st.length ? Math.round(100 * st.filter(x => x.s === "done").length / st.length) : 0;
+const clean = st => (Array.isArray(st) ? st : []).slice(0, MAX).map(x => ({ t: String((x && x.t) || "").slice(0, 200), s: ST.some(a => a[0] === (x && x.s)) ? x.s : "todo" }));
+function msg(text, cls) { root.textContent = ""; root.append(el("div", cls || "soon", text)); }
+
+// Every write is a transaction that first re-reads the doc and refuses if `updated` moved since this page loaded it:
+// the student and the teacher may have the same project open, and a whole-doc write from a stale copy would erase
+// the other one's change (panel 16.12, observed both directions). A refused save reloads instead of overwriting.
+const STALE = "stale";
+const sameTime = (a, b) => (!a && !b) || (a && b && typeof a.isEqual === "function" && a.isEqual(b));
+const whenText = v => { try { return v && typeof v.toDate === "function" ? v.toDate().toLocaleDateString("he-IL") : ""; } catch (e) { return ""; } };
+const str = (v, n) => (typeof v === "string" ? v : "").slice(0, n);
+
+// one project editor: used by the student for themself and by the teacher for any student
+// `data` is the doc as last read; `isOwner` decides which e-mail the write carries (the rules check it).
+function editor(box, uid, data, isOwner, reload) {
+  let st = clean(data.stages), title = str(data.title, 120), seen = data.updated || null;
+  const card = el("div", "pcard"); box.append(card);
+  const saved = el("div", "saved");
+  async function save() {
+    const ref = doc(db, "projects", uid);
+    try {
+      await runTransaction(db, async tx => {
+        const cur = await tx.get(ref);
+        if (!cur.exists() || !sameTime(cur.data().updated || null, seen)) throw new Error(STALE);
+        const email = isOwner ? (auth.currentUser.email || "") : str(cur.data().email, 200);
+        tx.set(ref, { name: str(data.name, 80), title: title.slice(0, 120), stages: st, email, updated: serverTimestamp() });
+      });
+      const after = await getDoc(ref); seen = (after.exists() && after.data().updated) || null;
+      saved.className = "saved"; saved.textContent = "✓ נשמר"; setTimeout(() => { if (saved.textContent === "✓ נשמר") saved.textContent = ""; }, 1800);
+    } catch (e) {
+      if (String(e && e.message) === STALE) { saved.className = "saved warn"; saved.textContent = "מישהו אחר עדכן את הפרויקט הזה — טוען מחדש…"; setTimeout(reload, 1200); return; }
+      console.warn(e); saved.className = "saved warn"; saved.textContent = "השמירה נכשלה — רעננו את הדף ונסו שוב";
+    }
+  }
+  function draw() {
+    card.textContent = "";
+    card.append(el("h2", null, str(data.name, 80) || "הפרויקט שלי"));
+    if (!isOwner && data.email) card.append(el("div", "muted", str(data.email, 200)));
+    const ti = el("input", "ptitle"); ti.value = title; ti.placeholder = "שם הפרויקט"; ti.maxLength = 120; ti.style.width = "100%";
+    ti.onchange = () => { title = ti.value; save(); }; card.append(ti);
+    const p = pct(st), bar = el("div", "pbar"), fill = el("i"); fill.style.width = p + "%"; bar.append(fill);
+    card.append(bar, el("div", "muted", st.length ? `${p}% · ${st.filter(x => x.s === "done").length} מתוך ${st.length} שלבים הושלמו` : "עוד אין שלבים."));
+    st.forEach((x, i) => {
+      const row = el("div", "stg " + x.s), txt = el("div", "txt", x.t), sel = el("select");
+      ST.forEach(([v, n]) => { const o = el("option", null, n); o.value = v; if (v === x.s) o.selected = true; sel.append(o); });
+      sel.onchange = () => { st[i].s = sel.value; draw(); save(); };
+      const del = el("button", "xbtn", "✕"); del.title = "מחיקת השלב";
+      del.onclick = () => { if (armOnce("stage:" + uid + ":" + i, saved, "לחצו שוב על ✕ כדי למחוק את השלב")) { st.splice(i, 1); draw(); save(); } };
+      row.append(sel, txt, del); card.append(row);
+    });
+    const add = el("div", "padd"), inp = el("input"); inp.placeholder = "שלב חדש — למשל «מסך הגדרות»"; inp.maxLength = 200;
+    const b = el("button", "btn mini ok", "הוספה");
+    b.onclick = () => { const t = inp.value.trim(); if (!t) return; if (st.length >= MAX) { saved.textContent = "אפשר עד " + MAX + " שלבים"; return; }
+      st.push({ t: t.slice(0, 200), s: "todo" }); draw(); save(); };
+    inp.onkeydown = e => { if (e.key === "Enter") b.onclick(); };
+    add.append(inp, b); card.append(add, saved);
+  }
+  draw();
+}
+// an inline two-click confirm (no browser dialog): the first click arms, a second click within 3 s acts
+let armed = null;
+function armOnce(key, where, text) { if (armed === key) { armed = null; return true; } armed = key;
+  setTimeout(() => { if (armed === key) armed = null; }, 3000); if (where) { where.className = "saved warn"; where.textContent = text; } return false; }
+
+async function student(u) {
+  const ref = doc(db, "projects", u.uid); let d = await getDoc(ref);
+  if (!d.exists()) {
+    await setDoc(ref, { name: (u.displayName || "").slice(0, 80), title: "", stages: [], email: u.email || "", updated: serverTimestamp() });
+    d = await getDoc(ref);
+  }
+  const data = d.data(); root.textContent = "";
+  if (!clean(data.stages).length)
+    root.append(el("div", "pcard muted", "המורה עוד לא צירף לך רשימת שלבים. אפשר כבר להוסיף שלבים בעצמך, והמורה יראה אותם."));
+  editor(root, u.uid, data, true, () => student(u));
+}
+
+async function teacher(u) {
+  const [ps, ds] = await Promise.all([getDocs(collection(db, "projects")), getDocs(collection(db, "drafts"))]);
+  // anything a student wrote is untrusted here: each field is checked before use, and one bad row cannot take the table down
+  const projects = ps.docs.map(x => ({ id: x.id, ...x.data() }));
+  const drafts = ds.docs.map(x => ({ id: x.id, ...x.data() }));
+  const free = drafts.filter(x => !x.assigned_uid);
+  root.textContent = "";
+  const tc = el("div", "pcard"); tc.append(el("h2", null, "הכיתה"));
+  const tab = el("table", "ptab"), hr = el("tr");
+  ["תלמיד", "פרויקט", "התקדמות", "עודכן", ""].forEach(h => hr.append(el("th", null, h))); tab.append(hr);
+  const open = el("div"), note = el("div", "saved");
+  const sorted = projects.map(p => ({ p, v: pct(clean(p.stages)) })).sort((a, b) => a.v - b.v).map(x => x.p);
+  for (const p of sorted) {
+    try {
+      const tr = el("tr"), st = clean(p.stages), v = pct(st);
+      const who = el("td"); who.append(el("div", null, str(p.name, 80) || "(בלי שם)"), el("div", "muted", str(p.email, 200) || "(בלי מייל)"));
+      const prog = el("td"), mb = el("span", "mini-bar"), mf = el("i"); mf.style.width = v + "%"; mb.append(mf);
+      prog.append(mb, document.createTextNode(st.length ? `${v}% (${st.filter(x => x.s === "done").length}/${st.length})` : "אין שלבים"));
+      const act = el("td"), ob = el("button", "btn mini", "פתיחה");
+      ob.onclick = async () => {   // always the fresh doc, never the copy from when the table loaded
+        const f = await getDoc(doc(db, "projects", p.id)); open.textContent = "";
+        if (!f.exists()) { open.append(el("div", "soon", "השורה הזו נמחקה.")); return; }
+        editor(open, p.id, f.data(), false, () => teacher(u)); open.scrollIntoView({ behavior: "smooth" }); };
+      const xb = el("button", "xbtn", "🗑"); xb.title = "מחיקת השורה (למשל חשבון שאינו של תלמיד)";
+      xb.onclick = async () => { if (!armOnce("row:" + p.id, note, "לחצו שוב על 🗑 כדי למחוק את השורה של " + (str(p.name, 80) || str(p.email, 200)))) return;
+        try { await deleteDoc(doc(db, "projects", p.id)); teacher(u); } catch (e) { console.warn(e); note.textContent = "המחיקה נכשלה"; } };
+      act.append(ob, document.createTextNode(" "), xb);
+      if (!st.length && free.length) {   // a newly signed-in student: link them to their draft
+        const sel = el("select"); sel.append(el("option", null, "שיוך לרשימה…"));
+        free.forEach(x => { const o = el("option", null, str(x.name, 80) + (x.title ? " — " + str(x.title, 120) : "")); o.value = x.id; sel.append(o); });
+        const ab = el("button", "btn mini ok", "שייך");
+        ab.onclick = async () => { if (!sel.value || !free.some(x => x.id === sel.value)) return;
+          const pref = doc(db, "projects", p.id), dref = doc(db, "drafts", sel.value);
+          try {
+            await runTransaction(db, async tx => {
+              const cp = await tx.get(pref), cd = await tx.get(dref);
+              if (!cp.exists() || !cd.exists() || cd.data().assigned_uid || clean(cp.data().stages).length) throw new Error(STALE);
+              const dr = cd.data();
+              tx.set(pref, { name: str(dr.name, 80) || str(cp.data().name, 80), title: str(dr.title, 120), stages: clean(dr.stages),
+                             email: str(cp.data().email, 200), updated: serverTimestamp() });
+              tx.update(dref, { assigned_uid: p.id });
+            });
+          } catch (e) { console.warn(e); note.className = "saved warn"; note.textContent = String(e && e.message) === STALE ? "משהו השתנה בינתיים — טוען מחדש" : "השיוך נכשל"; }
+          teacher(u); };
+        act.append(document.createTextNode(" "), sel, ab);
+      }
+      [who, el("td", null, str(p.title, 120)), prog, el("td", "muted", whenText(p.updated)), act].forEach(c => tr.append(c));
+      tab.append(tr);
+    } catch (e) { console.warn("row", p.id, e); }
+  }
+  tc.append(projects.length ? tab : el("div", "muted", "עוד אף תלמיד לא נכנס. כשתלמיד ייכנס לדף «מעקב פרויקט» עם גוגל, הוא יופיע כאן."), note);
+  if (free.length) tc.append(el("div", "muted", `רשימות שעוד לא שויכו לתלמיד: ${free.map(x => str(x.name, 80)).join(" · ")}`));
+  root.append(tc, open);
+}
+
+onAuthStateChanged(auth, async u => {
+  if (!u) return msg("כדי לראות את מעקב הפרויקט, התחברו עם Google (הכפתור למעלה).");
+  try {
+    if (MODE === "teacher") {
+      const t = await getDoc(doc(db, "teachers", u.uid));
+      if (!t.exists()) return msg("הדף הזה מיועד למורה בלבד.");
+      return await teacher(u);
+    }
+    await student(u);
+  } catch (e) { console.warn(e); msg("משהו לא נטען. רעננו את הדף; אם זה חוזר, ספרו למורה.", "soon warn"); }
+});
+</script>
+<script type="module">
+// Benz Teach account: Google sign-in + progress sync. Every page's progress lives in localStorage under
+// keys that start with "benzteach-"; this mirrors those keys into Firestore progress/{uid}, so a student who
+// signs in on another computer continues where they stopped. Pages themselves are untouched.
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInWithPopup, signInWithRedirect, signOut, GoogleAuthProvider }
+  from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, serverTimestamp }
+  from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+const app = initializeApp({ apiKey: "AIzaSyAhlN_gxG5UiALcEYsE35eAC-FMO8VEKK0", authDomain: "benz-teach.firebaseapp.com",
+  projectId: "benz-teach", appId: "1:930459546902:web:3efdc3deb25698ca1d8c37" });
+const auth = getAuth(app), db = getFirestore(app);
+const PRE = "benzteach-";
+const box = document.getElementById("btAcct");
+const snap = () => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i);
+  if (k && k.startsWith(PRE)) o[k] = localStorage.getItem(k); } return o; };
+const parse = s => { try { return JSON.parse(s); } catch (e) { return undefined; } };
+// Two copies of one key: lists are joined (a solved exercise stays solved), anything else keeps this computer's.
+function mergeVal(local, cloud) {
+  if (local == null) return cloud; if (cloud == null) return local;
+  const a = parse(local), b = parse(cloud);
+  if (Array.isArray(a) && Array.isArray(b)) { const seen = new Set(), out = [];
+    for (const x of [...a, ...b]) { const s = JSON.stringify(x); if (!seen.has(s)) { seen.add(s); out.push(x); } }
+    return JSON.stringify(out); }
+  return local;
+}
+let user = null, pushed = "";
+async function push() {
+  if (!user) return; const s = snap(), j = JSON.stringify(s); if (j === pushed) return;
+  try { await setDoc(doc(db, "progress", user.uid), { keys: s, updated: serverTimestamp(), name: user.displayName || "" });
+        pushed = j; } catch (e) { console.warn("benzteach sync", e); }
+}
+function showErr() {   // never a silent click: say what to do
+  if (!box || box.querySelector(".accterr")) return;
+  const m = document.createElement("span"); m.className = "accterr";
+  m.textContent = "ההתחברות לא נפתחה. נסו לפתוח את הדף בכרום או בספארי (לא מתוך טלגרם או וואטסאפ).";
+  box.append(m);
+}
+function draw() {
+  if (!box) return;
+  box.textContent = "";
+  const b = document.createElement("button"); b.className = "acctbtn";
+  if (user) {
+    const n = document.createElement("span"); n.className = "acctname";
+    n.textContent = "👤 " + ((user.displayName || user.email || "").split(" ")[0]) + " · ההתקדמות נשמרת";
+    b.textContent = "התנתקות";
+    b.onclick = async () => { await push(); await signOut(auth);
+      Object.keys(snap()).forEach(k => localStorage.removeItem(k));   // shared computer: the next student starts clean
+      location.reload(); };
+    box.append(n, b);
+  } else {
+    b.textContent = "התחברות עם Google";
+    b.title = "כדי שההתקדמות תישמר ותוכלו להמשיך מכל מחשב";
+    b.onclick = async () => { const p = new GoogleAuthProvider(); p.setCustomParameters({ prompt: "select_account" });
+      try { await signInWithPopup(auth, p); }
+      catch (e) { const c = String(e && e.code);
+        if (c.includes("popup-blocked")) return signInWithRedirect(auth, p);
+        if (c.includes("popup-closed") || c.includes("cancelled-popup")) return;
+        console.warn(e); showErr(); } };
+    box.append(b);
+  }
+}
+onAuthStateChanged(auth, async u => {
+  user = u; draw(); if (!u) return;
+  try {
+    const d = await getDoc(doc(db, "progress", u.uid));
+    const cloud = (d.exists() && d.data().keys) || {}, local = snap(); let changed = false;
+    for (const k of new Set([...Object.keys(local), ...Object.keys(cloud)])) {
+      const v = mergeVal(local[k], cloud[k]);
+      if (v != null && v !== local[k]) { localStorage.setItem(k, v); changed = true; }
+    }
+    await push();
+    if (changed && !sessionStorage.getItem("bt-merged")) { sessionStorage.setItem("bt-merged", "1"); location.reload(); return; }
+    sessionStorage.removeItem("bt-merged");
+  } catch (e) { console.warn("benzteach sync", e); }
+});
+setInterval(push, 5000);
+addEventListener("pagehide", push);
+</script>
+</body>
+</html>
