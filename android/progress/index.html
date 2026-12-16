@@ -191,6 +191,9 @@ pre.cfill select{background:#0b0e20;border:1px solid var(--go);color:var(--text)
 .stg{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:#0b0e20;margin:6px 0;border-right:4px solid var(--line)}
 .stg.done{border-right-color:var(--base)} .dlink{display:inline-block;margin:8px 0 2px;color:#7fd1ff}
 .notice{background:rgba(255,196,0,.14);border:2px solid #ffc400;color:#ffe9a6;font-size:1.15em;font-weight:700;text-align:center}
+.rcol{background:rgba(11,14,32,.45);border:1px solid var(--line);border-radius:14px;padding:12px}
+.rub{margin:12px 0}
+.rrow{margin:3px 0;font-size:.95em}.rrow.ok{color:#7be39a}.rrow.part{color:#ffd166}.rrow.no{color:#ff8a8a}
 .psec{margin-top:14px;padding-top:6px;border-top:1px dashed #3a4256}
 .stg.ready{border-right-color:#ffd166;background:rgba(255,209,102,.08)} .stg.in_progress{border-right-color:var(--go)}
 .stg .txt{flex:1;line-height:1.5}
@@ -234,6 +237,82 @@ const fin = x => x.s === "done" || x.s === "ready";
 const pct = st => st && st.length ? Math.round(100 * st.filter(fin).length / st.length) : 0;
 // Benzi TG 16.12 09:22Z «תשאירי ספר פרויקט בסקשין אחר … גם הצגת פרויקט בסקשין אחר»: a stage carries its section g
 // ("" = the project, "book", "present"); an old stage without one is placed by its title.
+
+// ── 5-unit rubric (Benzi TG 16.12 10:06Z + 10:07Z). Source: the Ministry's «הערכה לעבודת גמר (5 יחידות לימוד) - תשפ"ז»,
+// https://meyda.education.gov.il/files/CSIT/smartphonesProject-5.pdf (Last-Modified 12.11.2026). An item counts when any
+// stage of the plan names it (any status: it measures the PLAN, as Benzi asked). Adding from the picker adds its label.
+const RUBRIC = [
+  ["ai", "סעיף 5 · בינה מלאכותית (נחשב נושא מסעיף 6)", [
+    ["בינה מלאכותית: מודל שפה דרך API, עם פלט JSON שהקוד מפענח", /מודל שפה|LLM|GPT|Gemini|firebase-ai|GenerativeModel/i],
+    ["בינה מלאכותית: מודל מוכן (ML Kit / TensorFlow Lite / OCR)", /ML ?Kit|MediaPipe|OpenCV|TensorFlow|TFLite|OCR|מודל מוכן/i],
+    ["בינה מלאכותית: סוכן AI שמפעיל פעולות באפליקציה", /סוכן|\bAgent\b/i],
+    ["בינה מלאכותית: אימון מודל משלי והטמעה באפליקציה", /אימון מודל|למידת מכונה|\btrain/i]]],
+  ["s6", "סעיף 6 · לפחות שני נושאים", [
+    ["WorkManager / Job Scheduler", /Work ?Manager|Job ?Scheduler/i],
+    ["RecyclerView", /Recycler/i],
+    ["הורדת נתונים מהאינטרנט (API של אתר) ושימוש בהם", /הורדת נתונים|Retrofit|Volley|OkHttp|REST|API של/i],
+    ["מחלקת Service משמעותית", /\bService\b|שירות רקע/i],
+    ["מסד נתונים עם יחסים (Room: Relation, DAO, JOIN)", /\bRoom\b|\bDAO\b|@?Relation|JOIN|GROUP BY/i],
+    ["ContentProvider שמספק מידע לאפליקציות אחרות", /Content ?Provider/i],
+    ["ViewPager עם Fragments", /View ?Pager/i],
+    ["Thread / Handler", /\bThread|\bHandler\b|Executor/i],
+    ["MVVM (או MVC) בכל הפרויקט", /MVVM|\bMVC\b|ViewModel/i]]],
+  ["s7", "סעיף 7 · בסיס נתונים (כתיבה וקריאה)", [
+    ["בסיס נתונים מרוחק: Firebase / Firestore (כתיבה וקריאה)", /Firebase|Firestore|Realtime ?Database|MySQL/i],
+    ["בסיס נתונים מקומי: SQLite / Room", /SQLite|\bRoom\b|בסיס נתונים|מסד נתונים/i]]],
+  ["s9", "סעיף 9 · נושאים מתקדמים", [
+    ["SurfaceView לגרפיקה", /SurfaceView/i],
+    ["AlarmManager + Notification", /Alarm|Notification|התראה|התראות/i],
+    ["ירושה מ-View לגרפיקה (onDraw / Canvas)", /onDraw|Canvas|Custom ?View|ירושה מ-?View/i],
+    ["Google Maps ונתוני מיקום", /GoogleMap|Maps?(Activity|Fragment)?\b|מפה|מפות/i],
+    ["מאזיני מיקום / תנועה", /Location ?Listener|מאזיני? מיקום|מאזיני? תנועה|Accelerometer/i],
+    ["Bluetooth", /Bluetooth|בלוטות/i],
+    ["NFC", /\bNFC\b/i],
+    ["תקשורת בין מחשבים", /Socket|תקשורת בין/i],
+    ["API בצד שרת שכתבתי", /צד שרת|Server|Node\.?js|Flask|Express/i],
+    ["מנוע / אלגוריתם מורכב (למשל משחק נגד הטלפון)", /מנוע|אלגוריתם|Minimax|נגד המחשב|נגד הטלפון/i],
+    ["טכנולוגיה חדשה (עיבוד תמונה, זיהוי קול)", /עיבוד תמונה|זיהוי קול|זיהוי תמונה/i],
+    ["אפליקציה רב-משתתפים בזמן אמת", /רב[- ]?משתתפים|Multiplayer|מרובה משתתפים/i]]],
+  ["s10", "סעיף 10", [
+    ["BroadcastReceiver", /Broadcast/i], ["SharedPreferences", /SharedPref/i], ["מצלמה וגלריה", /Camera|מצלמה|Gallery|גלריה/i],
+    ["AsyncTask", /AsyncTask/i], ["מיקרופון", /Microphone|מיקרופון/i], ["GPS", /\bGPS\b/i],
+    ["ActivityResultContract", /ActivityResult/i], ["CountDownTimer", /CountDown|טיימר/i], ["TextToSpeech", /TextToSpeech|\bTTS\b|הקראה/i],
+    ["SpeechToText", /SpeechToText|Speech ?Recogni|זיהוי דיבור/i], ["חיישנים", /Sensor|חיישן/i],
+    ["לוח שנה עם סינון", /Calendar|לוח שנה/i], ["ContentProvider (שימוש)", /Content ?Provider/i]]],
+  ["book", "תיק הפרויקט · בלי אלה הפרויקט לא מתקבל", [
+    ["ספר הפרויקט: ארכיטקטורה ותרשים מחלקות", /ארכיטקטורה|תרשים מחלקות/],
+    ["ספר הפרויקט: מימוש — תיאור כל מחלקה ופעולותיה", /מימוש/],
+    ["ספר הפרויקט: נספח קוד (כטקסט)", /נספח|תדפיס/]]]];
+function rubric(st) {
+  const ts = st.map(x => x.t), has = re => ts.some(t => re.test(t)), sec = k => RUBRIC.find(r => r[0] === k)[2];
+  const n = k => sec(k).filter(([, re]) => has(re)).length;
+  const ai = n("ai") > 0 ? 1 : 0, s6 = n("s6") + ai, remote = has(sec("s7")[0][1]), db = remote || has(sec("s7")[1][1]);
+  const s9 = n("s9"), s10 = n("s10") + (remote ? 2 : 0), screens = ts.filter(t => /^מסך: /.test(t)).length, book = n("book");
+  const c8 = Math.max(Math.min(s9, 3) / 3, (Math.min(s9, 2) + Math.min(s10, 2)) / 4);
+  const rows = [
+    ["כמה מסכים (דרישת חובה 3)", Math.min(screens, 2) / 2, screens + " מסכים בתכנון"],
+    ["סעיף 6: לפחות שני נושאים", Math.min(s6, 2) / 2, s6 + " מתוך 2" + (ai ? " (כולל בינה מלאכותית)" : "")],
+    ["סעיף 7: בסיס נתונים", db ? 1 : 0, db ? (remote ? "מרוחק — נחשב גם כשני נושאים מסעיף 10" : "מקומי") : "חסר"],
+    ["סעיף 8: נושאים מתקדמים (3 מסעיף 9, או 2 מסעיף 9 ו-2 מסעיף 10)", c8, `סעיף 9: ${s9} · סעיף 10: ${s10}`],
+    ["סעיף 9: לפחות נושא אחד", s9 ? 1 : 0, s9 ? "יש" : "חסר"],
+    ["תיק הפרויקט: ארכיטקטורה, מימוש, נספח קוד", book / 3, book + " מתוך 3"]];
+  return { pct: Math.round(100 * rows.reduce((a, r) => a + r[1], 0) / rows.length), rows, ai };
+}
+function rubricBox(card, st, onAdd) {
+  const R = rubric(st), box = el("div", "rcol rub"), bar = el("div", "pbar"), fill = el("i");
+  fill.style.width = R.pct + "%"; bar.append(fill);
+  box.append(el("h3", null, `🎓 עמידה בדרישות 5 יח״ל (תשפ״ז): ${R.pct}%`), bar);
+  const doc5 = el("a", "dlink", "📄 מסמך הדרישות של משרד החינוך (5 יח״ל)");   // Benzi TG 16.12 10:15Z
+  doc5.href = "https://meyda.education.gov.il/files/CSIT/smartphonesProject-5.pdf"; doc5.target = "_blank"; doc5.rel = "noopener"; box.append(doc5);
+  R.rows.forEach(([name, v, why]) => box.append(el("div", "rrow " + (v >= 1 ? "ok" : v > 0 ? "part" : "no"), (v >= 1 ? "✓ " : v > 0 ? "◐ " : "✗ ") + name + " — " + why)));
+  if (!R.ai) box.append(el("div", "rrow part", "ℹ️ בינה מלאכותית: לא חובה בתשפ״ז (תהיה חובה בתשפ״ח), ונחשבת נושא מסעיף 6"));
+  const add = el("div", "padd"), sel = el("select"), b = el("button", "btn mini ok", "הוספה מהמחוון");
+  const o0 = el("option", null, "בחרו דרישה מהמחוון…"); o0.value = ""; sel.append(o0);
+  RUBRIC.forEach(([k, head, items]) => { const g = document.createElement("optgroup"); g.label = head;
+    items.forEach(([label]) => { const o = el("option", null, label); o.value = k + "|" + label; g.append(o); }); sel.append(g); });
+  b.onclick = () => { if (!sel.value) return; const i = sel.value.indexOf("|"); onAdd(sel.value.slice(i + 1), sel.value.slice(0, i) === "book" ? "book" : ""); };
+  add.append(sel, b); box.append(add); card.append(box);
+}
 const DRIVE_RE = /^https:\/\/drive\.google\.com\/drive\/folders\/[A-Za-z0-9_-]+$/;
 const BOOK_RE = /^(ספר פרויקט|ספר הפרויקט|השלמת ספר)/, PRES_RE = /^(הצגת הפרויקט|הצגת פרויקט|הרצאה)/;
 const grp = (t, g) => (g === "book" || g === "present") ? g : BOOK_RE.test(t) ? "book" : PRES_RE.test(t) ? "present" : "";
@@ -308,6 +387,10 @@ function editor(box, uid, data, isOwner, reload) {
       const a = el("a", "dlink", isOwner ? "📂 התיקייה שלי בדרייב" : "📂 התיקייה של התלמיד בדרייב");
       a.href = data.drive; a.target = "_blank"; a.rel = "noopener"; card.append(a);
     }
+    rubricBox(card, st, (t, g) => {
+      if (st.some(x => x.t === t)) { saved.className = "saved warn"; saved.textContent = "השלב הזה כבר ברשימה"; return; }
+      if (st.length >= MAX) { saved.textContent = "אפשר עד " + MAX; return; }
+      st.push({ t: t.slice(0, 200), s: "todo", g }); changed(); });
     const c1 = el("div", "pcol");
     const p = pct(st), r = st.filter(x => x.s === "ready").length, bar = el("div", "pbar"), fill = el("i"); fill.style.width = p + "%"; bar.append(fill);
     c1.append(el("h3", null, "📋 שלבי הפרויקט"), bar,
@@ -410,7 +493,7 @@ async function teacher(u, note0) {
   root.textContent = "";
   const tc = el("div", "pcard"); tc.append(el("h2", null, "הכיתה"));
   const tab = el("table", "ptab"), hr = el("tr");
-  ["תלמיד", "פרויקט", "הסתיימו", "מוכן לבחינה", "עודכן", ""].forEach(h => hr.append(el("th", null, h))); tab.append(hr);
+  ["תלמיד", "פרויקט", "הסתיימו", "מוכן לבחינה", "5 יח״ל", "עודכן", ""].forEach(h => hr.append(el("th", null, h))); tab.append(hr);
   const open = el("div"), note = el("div", "saved");
   if (note0) note.textContent = note0;
   if (auto.length) { note.className = "saved"; note.textContent = "שויכו אוטומטית לפי השם בגוגל: " + auto.join(" · "); }
@@ -446,7 +529,7 @@ async function teacher(u, note0) {
           teacher(u, m); };
         act.append(document.createTextNode(" "), sel, ab);
       }
-      [who, el("td", null, str(p.title, 120)), prog, lrn, el("td", "muted", whenText(p.updated)), act].forEach(c => tr.append(c));
+      [who, el("td", null, str(p.title, 120)), prog, lrn, el("td", null, st.length ? rubric(st).pct + "%" : "—"), el("td", "muted", whenText(p.updated)), act].forEach(c => tr.append(c));
       tab.append(tr);
     } catch (e) { console.warn("row", p.id, e); }
   }
