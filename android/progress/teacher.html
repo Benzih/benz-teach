@@ -197,6 +197,10 @@ pre.cfill select{background:#0b0e20;border:1px solid var(--go);color:var(--text)
 .psec{margin-top:14px;padding-top:6px;border-top:1px dashed #3a4256}
 .stg.ready{border-right-color:#ffd166;background:rgba(255,209,102,.08)} .stg.in_progress{border-right-color:var(--go)}
 .stg .txt{flex:1;line-height:1.5}
+/* phone: nothing may be wider than the screen (Benzi TG 18.12 06:24Z — the page scrolled sideways: a long rubric <select>
+   and a stage name with one long English word pushed it to 837 px on a 373 px screen) */
+.stg .txt{min-width:0;overflow-wrap:anywhere} .pcols>*,.pcol,.psec,.tdet,.trow,.tms{min-width:0}
+#pApp select{max-width:100%;min-width:0;text-overflow:ellipsis} #pApp{overflow-wrap:anywhere}
 .stg.done .txt{opacity:.75}
 .stg select,.padd input,.padd select,.ptitle{background:var(--bg2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:6px 8px;font:inherit}
 .padd{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap} .padd input{flex:1;min-width:180px}
