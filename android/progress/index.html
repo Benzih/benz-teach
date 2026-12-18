@@ -212,6 +212,9 @@ table.ptab th{color:var(--muted);font-weight:600;font-size:13px}
 @media(max-width:760px){.pcols{grid-template-columns:1fr}}
 .pcol{background:rgba(11,14,32,.45);border:1px solid var(--line);border-radius:14px;padding:12px}
 .pcol h3{margin:0 0 6px;font-size:18px}
+.bk{background:rgba(11,14,32,.45);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0}
+.bk h4{margin:0 0 2px;font-size:16px} .bk details{margin-top:6px} .bk summary{cursor:pointer;color:#7fd1ff}
+.bk .bsec{margin:8px 0 2px;color:var(--muted);font-size:13px;font-weight:600}
 .txt.code{direction:ltr;text-align:left;font-family:"JetBrains Mono",monospace;font-size:14px}
 </style>
 <script type="module">
@@ -313,6 +316,43 @@ function rubricBox(card, st, onAdd) {
   b.onclick = () => { if (!sel.value) return; const i = sel.value.indexOf("|"); onAdd(sel.value.slice(i + 1), sel.value.slice(0, i) === "book" ? "book" : ""); };
   add.append(sel, b); box.append(add); card.append(box);
 }
+// ── Project BOOK (Benzi TG 18.12.2026 05:22Z): «a link to the book requirements, and like the project itself, the
+// book the student uploaded shows what percent of the requirements it already has». The requirements file is
+// «עשרת הדברות לספר הפרויקט» (10 chapters); bookcheck/{uid} is written by my PC from the newest Word/PDF book in the
+// student's Drive folder (book_check.py): only a yes/no per requirement and the file's name, never its text.
+const BOOK_REQ_URL = "book-requirements.pdf";
+const BOOK_SECS = { "1": "1. כללי כתיבה", "2": "2. דף שער", "3": "3. תוכן עניינים", "4": "4. מבוא", "5": "5. מבנה / ארכיטקטורה",
+  "6": "6. מימוש הפרויקט", "7": "7. מדריך למשתמש", "8": "8. רפלקציה / סיכום אישי", "9": "9. ביבליוגרפיה", "10": "10. נספחים" };
+const bookPct = bk => { const n = Number(bk && bk.pct); return Number.isFinite(n) ? Math.max(0, Math.min(100, Math.round(n))) : 0; };
+const bookOpen = {};   // uid -> the checklist is open (a save redraws the card; it stays open)
+function bookBox(col, bk, isOwner, uid) {
+  const lk = el("a", "dlink", "📄 דרישות ספר הפרויקט (10 הפרקים)"); lk.href = BOOK_REQ_URL; lk.target = "_blank"; lk.rel = "noopener"; col.append(lk);
+  const box = el("div", "bk"); col.append(box);
+  if (bk === undefined) { box.append(el("div", "muted", "בודקת את הספר…")); return; }
+  if (!bk) { box.append(el("div", "muted", isOwner
+      ? "📘 עוד לא נמצא ספר פרויקט (Word או PDF) בתיקייה שלך בדרייב. מעלים את הספר לתיקייה ולוחצים «🔄 עדכון מהדרייב» — ואז יופיע כאן כמה אחוזים מהדרישות כבר יש בו."
+      : "📘 עוד לא נמצא ספר פרויקט בתיקייה של התלמיד בדרייב.")); return; }
+  const v = bookPct(bk), items = (Array.isArray(bk.items) ? bk.items : []).slice(0, 60)
+    .map(x => ({ s: str(x && x.s, 3), t: str(x && x.t, 80), ok: x && x.ok === "1" ? 1 : x && x.ok === "?" ? null : 0 }));
+  const chk = items.filter(x => x.ok !== null), have = chk.filter(x => x.ok).length;
+  const bar = el("div", "pbar"), fill = el("i"); fill.style.width = v + "%"; bar.append(fill);
+  box.append(el("h4", null, `📘 ${isOwner ? "הספר שהעלית" : "הספר בדרייב"} עומד ב-${v}% מדרישות הספר`), bar);
+  const when = Number(bk.mtime) > 0 ? new Date(Number(bk.mtime) * 1000).toLocaleDateString("he-IL") : "";
+  box.append(el("div", "muted", `${have} מתוך ${chk.length} דרישות · הקובץ: ${str(bk.file, 120)}${when ? " (" + when + ")" : ""}`));
+  if (str(bk.error, 40)) box.append(el("div", "warn", "לא הצלחתי לקרוא את הקובץ — שומרים אותו שוב ב-Word ומעלים מחדש"));
+  if (bk.kind === "pdf") box.append(el("div", "warn", "ℹ️ בקובץ PDF אי אפשר לבדוק את כללי הכתיבה (גופן, רווח, כותרות) — מעלים גם את קובץ ה-Word כדי שגם הם ייבדקו"));
+  const det = el("details"), sum = el("summary", null, "מה כבר יש בספר ומה עוד חסר"); det.append(sum);
+  if (uid && bookOpen[uid]) det.open = true;
+  det.ontoggle = () => { if (uid) bookOpen[uid] = det.open; };
+  let last = null;
+  items.forEach(x => {
+    if (x.s !== last) { det.append(el("div", "bsec", BOOK_SECS[x.s] || x.s)); last = x.s; }
+    det.append(el("div", "rrow " + (x.ok ? "ok" : x.ok === null ? "part" : "no"), (x.ok ? "✓ " : x.ok === null ? "? " : "✗ ") + x.t
+      + (x.ok === null ? " — לא נבדק ב-PDF" : "")));
+  });
+  det.append(el("div", "muted", "הבדיקה אוטומטית: היא בודקת אם כל חלק קיים בספר, לא כמה הוא טוב."));
+  box.append(det);
+}
 // Benzi TG 16.12 11:03Z: the lecture sign-up sheet of HIS class (יב אורט), shown in the presentation section to his
 // students only. A row is his class when its admin-set Drive folder is one of his class's folders (no new field).
 const LECTURES_URL = "https://docs.google.com/spreadsheets/d/1X9a8rK357hVNEBDIuXqbh_ZH5aysQCh_5q4MzYqe8KQ/edit";
@@ -361,6 +401,15 @@ function listBlock(col, items, states, doneKey, cls, onChange, placeholder, max,
 // `data` is the doc as last read; `isOwner` decides which e-mail the write carries (the rules check it).
 function editor(box, uid, data, isOwner, reload) {
   let st = clean(data.stages), ln = cleanL(data.learn), title = str(data.title, 120), seen = data.updated || null;
+  let bk;   // undefined = loading, null = no book found, else the bookcheck doc
+  getDoc(doc(db, "bookcheck", uid)).then(s => { bk = s.exists() ? s.data() : null; }, () => { bk = null; })
+    .then(() => {
+      const busy = () => document.activeElement && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName) && card.contains(document.activeElement);
+      if (!busy()) { draw(); return; }
+      // the student is typing: draw once they leave the field (never under their cursor), not never (review 18.12)
+      const later = () => setTimeout(() => { if (busy()) return; card.removeEventListener("focusout", later); draw(); }, 0);
+      card.addEventListener("focusout", later);
+    });
   const card = el("div", "pcard"); box.append(card);
   const saved = el("div", "saved");
   // «🔄 עדכון מהדרייב» (Benzi TG 16.12 11:06Z + 11:10Z): the click only stamps refresh/{uid}.at; my PC (every 2 min,
@@ -433,6 +482,7 @@ function editor(box, uid, data, isOwner, reload) {
     SECS.forEach(([g, head, ph]) => {
       const col = g ? el("div", "psec") : c1;
       if (head) col.append(el("h3", null, head));
+      if (g === "book") bookBox(col, bk, isOwner, uid);
       if (g === "present" && BENZI_CLASS.has(String(data.drive || "").split("/").pop())) {
         const lk = el("a", "dlink", "📅 טבלת ההרשמה להרצאות (מתי אני מציג)"); lk.href = LECTURES_URL; lk.target = "_blank"; lk.rel = "noopener"; col.append(lk);
       }
@@ -499,8 +549,10 @@ async function assign(pid, did) {
 }
 
 async function teacher(u, note0) {
+  let books = {};
   const load = async () => {
     const [ps, ds] = await Promise.all([getDocs(collection(db, "projects")), getDocs(collection(db, "drafts"))]);
+    try { const bs = await getDocs(collection(db, "bookcheck")); books = {}; bs.docs.forEach(x => { books[x.id] = x.data(); }); } catch (e) { console.warn("bookcheck", e); }
     return [ps.docs.map(x => ({ id: x.id, ...x.data() })), ds.docs.map(x => ({ id: x.id, ...x.data() }))];
   };
   let [projects, drafts] = await load();
@@ -527,7 +579,7 @@ async function teacher(u, note0) {
   root.textContent = "";
   const tc = el("div", "pcard"); tc.append(el("h2", null, "הכיתה"));
   const tab = el("table", "ptab"), hr = el("tr");
-  ["תלמיד", "פרויקט", "הסתיימו", "מוכן לבחינה", "5 יח״ל", "עודכן", ""].forEach(h => hr.append(el("th", null, h))); tab.append(hr);
+  ["תלמיד", "פרויקט", "הסתיימו", "מוכן לבחינה", "5 יח״ל", "📘 ספר", "עודכן", ""].forEach(h => hr.append(el("th", null, h))); tab.append(hr);
   const open = el("div"), note = el("div", "saved");
   if (note0) note.textContent = note0;
   if (auto.length) { note.className = "saved"; note.textContent = "שויכו אוטומטית לפי השם בגוגל: " + auto.join(" · "); }
@@ -563,7 +615,7 @@ async function teacher(u, note0) {
           teacher(u, m); };
         act.append(document.createTextNode(" "), sel, ab);
       }
-      [who, el("td", null, str(p.title, 120)), prog, lrn, el("td", null, st.length ? rubric(st).pct + "%" : "—"), el("td", "muted", whenText(p.updated)), act].forEach(c => tr.append(c));
+      [who, el("td", null, str(p.title, 120)), prog, lrn, el("td", null, st.length ? rubric(st).pct + "%" : "—"), el("td", null, books[p.id] ? bookPct(books[p.id]) + "%" : "—"), el("td", "muted", whenText(p.updated)), act].forEach(c => tr.append(c));
       tab.append(tr);
     } catch (e) { console.warn("row", p.id, e); }
   }
