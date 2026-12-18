@@ -208,6 +208,10 @@ pre.cfill select{background:#0b0e20;border:1px solid var(--go);color:var(--text)
    and a stage name with one long English word pushed it to 837 px on a 373 px screen) */
 .stg .txt{min-width:0;overflow-wrap:anywhere} .pcols>*,.pcol,.psec,.tdet,.trow,.tms{min-width:0}
 #pApp select{max-width:100%;min-width:0;text-overflow:ellipsis} #pApp{overflow-wrap:anywhere}
+/* iPhone (Safari) laid the page out wider than the screen where Chrome did not (Benzi TG 18.12 06:24Z, 06:42Z): hold every box to the screen */
+html,body{max-width:100%;overflow-x:hidden} @supports (overflow:clip){html,body{overflow-x:clip}}
+#pApp{max-width:100%;contain:inline-size} #pApp *{max-width:100%;box-sizing:border-box}
+.tm{white-space:normal} .tms>*,.ttop>*,.tsum>*,.bighead>*{min-width:0} .tsum{grid-template-columns:repeat(3,minmax(0,1fr))}
 .stg.done .txt{opacity:.75}
 .stg select,.padd input,.padd select,.ptitle{background:var(--bg2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:6px 8px;font:inherit}
 .padd{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap} .padd input{flex:1;min-width:180px}
@@ -744,6 +748,14 @@ onAuthStateChanged(auth, async u => {
     await student(u);
   } catch (e) { console.warn(e); msg("משהו לא נטען. רעננו את הדף; אם זה חוזר, ספרו למורה.", "soon warn"); }
 });
+// ?dbg=1: name what sticks out past the screen, on the screen itself (for a phone I cannot open)
+if (/[?&]dbg=1/.test(location.search)) setTimeout(() => {
+  const cw = document.documentElement.clientWidth, bad = [...document.querySelectorAll("body *")].map(e => [e, e.getBoundingClientRect()])
+    .filter(([e, r]) => r.width > 0 && (r.left < -1 || r.right > cw + 1)).slice(0, 8)
+    .map(([e, r]) => e.tagName.toLowerCase() + "." + String(e.className).split(" ")[0] + " " + Math.round(r.left) + ".." + Math.round(r.right) + " " + (e.textContent || "").trim().slice(0, 20));
+  const box = document.createElement("pre"); box.style.cssText = "position:fixed;bottom:0;left:0;right:0;z-index:99;background:#300;color:#fff;font-size:11px;margin:0;padding:6px;white-space:pre-wrap;direction:ltr";
+  box.textContent = "screen " + cw + " page " + document.documentElement.scrollWidth + " | " + (bad.join(" | ") || "nothing sticks out"); document.body.append(box);
+}, 4000);
 </script>
 <script type="module">
 // Benz Teach account: Google sign-in + progress sync. Every page's progress lives in localStorage under
