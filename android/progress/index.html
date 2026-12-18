@@ -744,7 +744,7 @@ onAuthStateChanged(auth, async u => {
     // project of their own (Benzi TG 18.12 06:26Z: «פתאום מראה לי תצוגה כאילו אני תלמיד»)
     let isT = false;
     try { isT = (await getDoc(doc(db, "teachers", u.uid))).exists(); } catch (e) { console.warn("teacher check", e); }
-    if (isT) { msg("את/ה מחובר/ת כמורה — עוברים לדף המורה…"); location.replace("teacher.html"); return; }
+    if (isT) { msg("את/ה מחובר/ת כמורה — עוברים לדף המורה…"); location.replace("teacher.html" + location.search); return; }
     await student(u);
   } catch (e) { console.warn(e); msg("משהו לא נטען. רעננו את הדף; אם זה חוזר, ספרו למורה.", "soon warn"); }
 });
