@@ -685,6 +685,11 @@ onAuthStateChanged(auth, async u => {
       if (!t.exists()) return msg("הדף הזה מיועד למורה בלבד.");
       return await teacher(u);
     }
+    // a TEACHER who reaches the student page (the «אנדרואיד» tab leads here) goes to the teacher page, not to an empty
+    // project of their own (Benzi TG 18.12 06:26Z: «פתאום מראה לי תצוגה כאילו אני תלמיד»)
+    let isT = false;
+    try { isT = (await getDoc(doc(db, "teachers", u.uid))).exists(); } catch (e) { console.warn("teacher check", e); }
+    if (isT) { msg("את/ה מחובר/ת כמורה — עוברים לדף המורה…"); location.replace("teacher.html"); return; }
     await student(u);
   } catch (e) { console.warn(e); msg("משהו לא נטען. רעננו את הדף; אם זה חוזר, ספרו למורה.", "soon warn"); }
 });
