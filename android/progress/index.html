@@ -185,7 +185,14 @@ pre.cfill select{background:#0b0e20;border:1px solid var(--go);color:var(--text)
 </main>
 <style>
 .pbar{height:14px;border-radius:999px;background:#0b0e20;border:1px solid var(--line);overflow:hidden;margin:10px 0 4px}
-.pbar>i{display:block;height:100%;background:linear-gradient(90deg,var(--base),var(--go));width:0}
+.pbar>i{display:block;height:100%;background:linear-gradient(90deg,var(--base),var(--go));width:0;transition:width 1s cubic-bezier(.2,.8,.2,1)}
+.pbar{height:16px}
+.pbar.lo>i,.mini-bar.lo>i{background:linear-gradient(90deg,#ff6b6b,#ff9f6b)}
+.pbar.mid>i,.mini-bar.mid>i{background:linear-gradient(90deg,#ffb347,#ffd166)}
+.pbar.hi>i,.mini-bar.hi>i{background:linear-gradient(90deg,#2ee6a6,#4fc3ff)}
+.bighead{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px}
+.bignum{font-size:1.5em;font-weight:800;line-height:1} .bignum.lo,.tnum.lo{color:#ff8a8a} .bignum.mid,.tnum.mid{color:#ffd166} .bignum.hi,.tnum.hi{color:#5ef0b8}
+.tnum{font-size:1.15em;font-weight:800}
 .pcard{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px;margin:14px 0}
 .pcard h2{margin:0 0 4px;font-size:22px}
 .stg{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:#0b0e20;margin:6px 0;border-right:4px solid var(--line)}
@@ -210,7 +217,8 @@ table.ptab{width:100%;border-collapse:collapse;margin-top:10px}
 table.ptab th,table.ptab td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:right}
 table.ptab th{color:var(--muted);font-weight:600;font-size:13px}
 .mini-bar{display:inline-block;width:90px;height:8px;border-radius:999px;background:#0b0e20;border:1px solid var(--line);overflow:hidden;vertical-align:middle;margin-left:6px}
-.mini-bar>i{display:block;height:100%;background:var(--base)}
+.mini-bar>i{display:block;height:100%;background:var(--base);width:0;transition:width 1s cubic-bezier(.2,.8,.2,1)}
+.mini-bar{height:10px}
 .warn{color:#ffcc66}
 .pcols{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:12px}
 @media(max-width:760px){.pcols{grid-template-columns:1fr}}
@@ -220,9 +228,24 @@ table.ptab th{color:var(--muted);font-weight:600;font-size:13px}
 .bk h4{margin:0 0 2px;font-size:16px} .bk details{margin-top:6px} .bk summary{cursor:pointer;color:#7fd1ff}
 .bk .bsec{margin:8px 0 2px;color:var(--muted);font-size:13px;font-weight:600}
 .txt.code{direction:ltr;text-align:left;font-family:"JetBrains Mono",monospace;font-size:14px}
-.trow{background:rgba(11,14,32,.45);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:8px 0;cursor:pointer}
+.trow{background:linear-gradient(135deg,rgba(40,48,96,.55),rgba(11,14,32,.55));border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:10px 0;cursor:pointer;
+  transition:transform .15s,box-shadow .15s,border-color .15s;animation:tin .45s ease both;animation-delay:calc(var(--i,0) * 60ms)}
+.trow:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(0,0,0,.35)}
+@keyframes tin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes tdown{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.tdet:not([hidden]){animation:tdown .3s ease both}
+.tav{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;font-weight:800;font-size:17px;color:#0b0e20;flex:none;align-self:center}
+.tav.lo{background:linear-gradient(135deg,#ff8a8a,#ffb08a)} .tav.mid{background:linear-gradient(135deg,#ffd166,#ffb347)}
+.tav.hi{background:linear-gradient(135deg,#5ef0b8,#4fc3ff)} .tav.none{background:#3a4256;color:#cfd6ff}
+.tsum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 6px}
+.tchip{border-radius:14px;padding:10px 8px;text-align:center;background:rgba(11,14,32,.55);border:1px solid var(--line)}
+.tchip b{display:block;font-size:26px;line-height:1.1} .tchip span{font-size:13px;color:var(--muted)}
+.tchip.lo b{color:#ff8a8a} .tchip.mid b{color:#ffd166} .tchip.hi b{color:#5ef0b8}
+.rrow.ok,.rrow.no,.rrow.part{padding:3px 8px;border-radius:8px;margin:4px 0}
+.rrow.ok{background:rgba(94,240,184,.08)} .rrow.no{background:rgba(255,138,138,.08)} .rrow.part{background:rgba(255,209,102,.08)}
+@media (prefers-reduced-motion: reduce){.trow,.tdet:not([hidden]){animation:none}.pbar>i,.mini-bar>i{transition:none}.trow:hover{transform:none}}
 .trow:hover,.trow:focus{border-color:#7fd1ff;outline:none} .trow.on{border-color:var(--base);border-bottom-left-radius:0;border-bottom-right-radius:0;margin-bottom:0}
-.ttop{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap} .tname{font-size:17px} .tproj{flex:1;min-width:120px}
+.ttop{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap} .tname{font-size:19px} .tproj{flex:1;min-width:120px}
 .tgo{color:#7fd1ff;transition:transform .15s} .trow.on .tgo{transform:rotate(180deg)}
 .tms{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:6px;font-size:14px} .tm{white-space:nowrap} .tml{margin-left:4px}
 .tdet{border:1px solid var(--base);border-top:none;border-radius:0 0 14px 14px;padding:4px 10px 10px;margin:0 0 10px}
@@ -248,6 +271,16 @@ const auth = getAuth(app), db = getFirestore(app);
 const root = document.getElementById("pApp");
 const ST = [["todo", "בתכנון"], ["in_progress", "התחיל לעבוד"], ["done", "הסתיים"], ["ready", "מוכן לבחינה ✓"]];   // Benzi TG 16.12 08:19Z
 const MAX = 40;
+// Benzi TG 18.12 06:32Z: «להדגיש, להגדיל ולהוסיף צבעים ואנימציות … הרגשה יותר ידידותית ונעימה»
+const tone = v => v >= 70 ? "hi" : v >= 40 ? "mid" : "lo";            // red / orange / green by level
+const filled = new Set();                                              // bars that already animated once
+function fillTo(bar, fill, v, key) {
+  const w = Math.max(0, Math.min(100, Number(v) || 0)) + "%";
+  bar.classList.add(tone(Number(v) || 0));
+  if (!key || filled.has(key) || matchMedia("(prefers-reduced-motion: reduce)").matches) { fill.style.width = w; return; }
+  filled.add(key); fill.style.width = "0";
+  requestAnimationFrame(() => requestAnimationFrame(() => { fill.style.width = w; }));
+}
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const fin = x => x.s === "done" || x.s === "ready";
 const pct = st => st && st.length ? Math.round(100 * st.filter(fin).length / st.length) : 0;
@@ -316,8 +349,9 @@ function rubric(st) {
 }
 function rubricBox(card, st, onAdd) {
   const R = rubric(st), box = el("div", "rcol rub"), bar = el("div", "pbar"), fill = el("i");
-  fill.style.width = R.pct + "%"; bar.append(fill);
-  box.append(el("h3", null, `🎓 עמידה בדרישות 5 יח״ל (תשפ״ז): ${R.pct}%`), bar);
+  bar.append(fill); fillTo(bar, fill, R.pct, "rub:" + (card.dataset.uid || ""));
+  const h = el("h3", "bighead", "🎓 עמידה בדרישות 5 יח״ל (תשפ״ז) "); h.append(el("span", "bignum " + tone(R.pct), R.pct + "%"));
+  box.append(h, bar);
   const doc5 = el("a", "dlink", "📄 מסמך הדרישות של משרד החינוך (5 יח״ל)");   // Benzi TG 16.12 10:15Z
   doc5.href = "https://meyda.education.gov.il/files/CSIT/smartphonesProject-5.pdf"; doc5.target = "_blank"; doc5.rel = "noopener"; box.append(doc5);
   R.rows.forEach(([name, v, why]) => box.append(el("div", "rrow " + (v >= 1 ? "ok" : v > 0 ? "part" : "no"), (v >= 1 ? "✓ " : v > 0 ? "◐ " : "✗ ") + name + " — " + why)));
@@ -348,8 +382,10 @@ function bookBox(col, bk, isOwner, uid) {
   const v = bookPct(bk), items = (Array.isArray(bk.items) ? bk.items : []).slice(0, 60)
     .map(x => ({ s: str(x && x.s, 3), t: str(x && x.t, 80), ok: x && x.ok === "1" ? 1 : x && x.ok === "?" ? null : 0 }));
   const chk = items.filter(x => x.ok !== null), have = chk.filter(x => x.ok).length;
-  const bar = el("div", "pbar"), fill = el("i"); fill.style.width = v + "%"; bar.append(fill);
-  box.append(el("h4", null, `📘 ${isOwner ? "הספר שהעלית" : "הספר בדרייב"} עומד ב-${v}% מדרישות הספר`), bar);
+  const bar = el("div", "pbar"), fill = el("i"); bar.append(fill); fillTo(bar, fill, v, "book:" + (uid || ""));
+  const h = el("h4", "bighead", `📘 ${isOwner ? "הספר שהעלית" : "הספר בדרייב"} עומד ב-`);
+  h.append(el("span", "bignum " + tone(v), v + "%"), document.createTextNode(" מדרישות הספר"));
+  box.append(h, bar);
   const when = Number(bk.mtime) > 0 ? new Date(Number(bk.mtime) * 1000).toLocaleDateString("he-IL") : "";
   box.append(el("div", "muted", `${have} מתוך ${chk.length} דרישות · הקובץ: ${str(bk.file, 120)}${when ? " (" + when + ")" : ""}`));
   if (str(bk.error, 40)) box.append(el("div", "warn", "לא הצלחתי לקרוא את הקובץ — שומרים אותו שוב ב-Word ומעלים מחדש"));
@@ -423,7 +459,7 @@ function editor(box, uid, data, isOwner, reload) {
       const later = () => setTimeout(() => { if (busy()) return; card.removeEventListener("focusout", later); draw(); }, 0);
       card.addEventListener("focusout", later);
     });
-  const card = el("div", "pcard"); box.append(card);
+  const card = el("div", "pcard"); card.dataset.uid = uid; box.append(card);
   const saved = el("div", "saved");
   // «🔄 עדכון מהדרייב» (Benzi TG 16.12 11:06Z + 11:10Z): the click only stamps refresh/{uid}.at; my PC (every 2 min,
   // around the clock) re-reads the newest code in the student's Drive folder and rebuilds the screens and «בקוד: …» lines,
@@ -485,8 +521,10 @@ function editor(box, uid, data, isOwner, reload) {
       if (st.length >= MAX) { saved.textContent = "אפשר עד " + MAX; return; }
       st.push({ t: t.slice(0, 200), s: "todo", g }); changed(); });
     const c1 = el("div", "pcol");
-    const p = pct(st), r = st.filter(x => x.s === "ready").length, bar = el("div", "pbar"), fill = el("i"); fill.style.width = p + "%"; bar.append(fill);
-    c1.append(el("h3", null, "📋 שלבי הפרויקט"), bar,
+    const p = pct(st), r = st.filter(x => x.s === "ready").length, bar = el("div", "pbar"), fill = el("i"); bar.append(fill);
+    fillTo(bar, fill, p, "stages:" + uid);
+    const sh = el("h3", "bighead", "📋 שלבי הפרויקט "); if (st.length) sh.append(el("span", "bignum " + tone(p), p + "%"));
+    c1.append(sh, bar,
               el("div", "muted", st.length ? `${p}% · הסתיימו ${st.filter(fin).length} מתוך ${st.length} · מוכן לבחינה על ${r}` : "עוד אין שלבים."));
     const SECS = [["", null, "שלב חדש — למשל «מסך הגדרות»"], ["book", "📘 ספר הפרויקט", "פרק חדש בספר — למשל «מדריך למשתמש»"],
                   ["present", "🎤 הצגת הפרויקט", "למשל «הכנת מצגת»"]];
@@ -597,8 +635,8 @@ async function teacher(u, note0) {
   if (auto.length) { note.className = "saved"; note.textContent = "שויכו אוטומטית לפי השם בגוגל: " + auto.join(" · "); }
   const meter = (label, v, extra) => {
     const m = el("div", "tm"), b = el("span", "mini-bar"), f = el("i");
-    f.style.width = Math.max(0, Math.min(100, v)) + "%"; b.append(f);
-    m.append(el("span", "tml", label), b, el("b", null, v + "%"));
+    b.append(f); fillTo(b, f, v, "tm:" + label + ":" + Math.random());
+    m.append(el("span", "tml", label), b, el("b", "tnum " + tone(v), v + "%"));
     if (extra) m.append(el("span", "muted", " " + extra));
     return m;
   };
@@ -628,8 +666,9 @@ async function teacher(u, note0) {
     const st = clean(p.stages), v = pct(st);
     const card = el("div", "trow"), det = el("div", "tdet"); det.hidden = true;
     card.tabIndex = 0; card.setAttribute("role", "button");
-    const top = el("div", "ttop");
-    top.append(el("b", "tname", str(p.name, 80) || "(בלי שם)"), el("span", "muted tproj", str(p.title, 120) || "(בלי שם פרויקט)"),
+    const top = el("div", "ttop"), nm = str(p.name, 80);
+    card.style.setProperty("--i", into.children.length / 2);
+    top.append(el("span", "tav " + (st.length ? tone(v) : "none"), (nm.trim()[0] || "?")), el("b", "tname", nm || "(בלי שם)"), el("span", "muted tproj", str(p.title, 120) || "(בלי שם פרויקט)"),
                el("span", "tgo", "▾"));
     const ms = el("div", "tms");
     ms.append(st.length ? meter("פרויקט", v, `${st.filter(fin).length}/${st.length}`) : el("div", "tm muted", "פרויקט: עוד אין שלבים"));
@@ -646,7 +685,19 @@ async function teacher(u, note0) {
   const sorted = mine.map(p => ({ p, v: pct(clean(p.stages)) })).sort((a, b) => a.v - b.v).map(x => x.p);
   for (const p of sorted) { try { studentCard(p, list); } catch (e) { console.warn("row", p.id, e); } }
   const tc = el("div", "pcard");
-  tc.append(el("h2", null, `הכיתה (${sorted.length})`), el("div", "muted", "לחיצה על תלמיד פותחת את הפירוט שלו."));
+  tc.append(el("h2", null, `הכיתה (${sorted.length})`));
+  if (sorted.length) {   // the class at a glance
+    const avg = a => a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length) : 0;
+    const pv = sorted.filter(p => clean(p.stages).length).map(p => pct(clean(p.stages)));
+    const bv = sorted.filter(p => books[p.id]).map(p => bookPct(books[p.id]));
+    const sum = el("div", "tsum");
+    const chip = (label, val, cls) => { const c = el("div", "tchip " + (cls || "")); c.append(el("b", null, val), el("span", null, label)); return c; };
+    sum.append(chip("ממוצע הפרויקט", pv.length ? avg(pv) + "%" : "—", pv.length ? tone(avg(pv)) : ""),
+               chip("ממוצע הספר", bv.length ? avg(bv) + "%" : "—", bv.length ? tone(avg(bv)) : ""),
+               chip("עוד בלי ספר", String(sorted.length - bv.length), sorted.length - bv.length ? "lo" : "hi"));
+    tc.append(sum);
+  }
+  tc.append(el("div", "muted", "לחיצה על תלמיד פותחת את הפירוט שלו."));
   tc.append(sorted.length ? list : el("div", "muted", "עוד אף תלמיד לא שויך. כשתלמיד ייכנס לדף «מעקב פרויקט» עם גוגל, הוא יופיע כאן."), note);
   if (loose.length) {   // accounts not linked to a student's list: link by hand, or delete
     const dd = el("details", "tloose"); dd.append(el("summary", null, `חשבונות שלא שויכו לתלמיד (${loose.length})`));
