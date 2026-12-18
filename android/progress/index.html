@@ -216,6 +216,15 @@ table.ptab th{color:var(--muted);font-weight:600;font-size:13px}
 .bk h4{margin:0 0 2px;font-size:16px} .bk details{margin-top:6px} .bk summary{cursor:pointer;color:#7fd1ff}
 .bk .bsec{margin:8px 0 2px;color:var(--muted);font-size:13px;font-weight:600}
 .txt.code{direction:ltr;text-align:left;font-family:"JetBrains Mono",monospace;font-size:14px}
+.trow{background:rgba(11,14,32,.45);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:8px 0;cursor:pointer}
+.trow:hover,.trow:focus{border-color:#7fd1ff;outline:none} .trow.on{border-color:var(--base);border-bottom-left-radius:0;border-bottom-right-radius:0;margin-bottom:0}
+.ttop{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap} .tname{font-size:17px} .tproj{flex:1;min-width:120px}
+.tgo{color:#7fd1ff;transition:transform .15s} .trow.on .tgo{transform:rotate(180deg)}
+.tms{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:6px;font-size:14px} .tm{white-space:nowrap} .tml{margin-left:4px}
+.tdet{border:1px solid var(--base);border-top:none;border-radius:0 0 14px 14px;padding:4px 10px 10px;margin:0 0 10px}
+.tdet .pcard{margin:6px 0;border:none;padding:6px 2px;background:none}
+.tloose{margin-top:14px} .tloose summary{cursor:pointer;color:var(--muted)}
+.tlrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 0;border-bottom:1px solid var(--line)}
 </style>
 <script type="module">
 // Benz Teach — 12th-grade project progress (Benzi, TG 16.12.2026 06:15Z).
@@ -577,52 +586,91 @@ async function teacher(u, note0) {
   const freeNow = drafts.filter(x => !x.assigned_uid && mineD(x));
   // anything a student wrote is untrusted here: each field is checked before use, and one bad row cannot take the table down
   root.textContent = "";
-  const tc = el("div", "pcard"); tc.append(el("h2", null, "הכיתה"));
-  const tab = el("table", "ptab"), hr = el("tr");
-  ["תלמיד", "פרויקט", "הסתיימו", "מוכן לבחינה", "5 יח״ל", "📘 ספר", "עודכן", ""].forEach(h => hr.append(el("th", null, h))); tab.append(hr);
-  const open = el("div"), note = el("div", "saved");
+  // a CARD per student, not a table (Benzi TG 18.12 06:17Z, a phone screenshot: the table ran off the screen, «פתיחה»
+  // was out of view, and a tap on a student showed nothing). Tapping a card opens that student's details right under it.
+  const list = el("div", "tlist"), note = el("div", "saved");
   if (note0) note.textContent = note0;
   if (auto.length) { note.className = "saved"; note.textContent = "שויכו אוטומטית לפי השם בגוגל: " + auto.join(" · "); }
-  const sorted = projects.map(p => ({ p, v: pct(clean(p.stages)) })).sort((a, b) => a.v - b.v).map(x => x.p);
-  for (const p of sorted) {
-    try {
-      const tr = el("tr"), st = clean(p.stages), v = pct(st), ln = cleanL(p.learn);
-      const who = el("td"); who.append(el("div", null, str(p.name, 80) || "(בלי שם)"), el("div", "muted", str(p.email, 200) || "(בלי מייל)"));
-      const prog = el("td"), mb = el("span", "mini-bar"), mf = el("i"); mf.style.width = v + "%"; mb.append(mf);
-      prog.append(mb, document.createTextNode(st.length ? `${v}% (${st.filter(fin).length}/${st.length})` : "אין שלבים"));
-      const lrn = el("td", null, st.length ? `${st.filter(x => x.s === "ready").length}/${st.length}` : "—");
-      const act = el("td"), ob = el("button", "btn mini", "פתיחה");
-      ob.onclick = async () => {   // always the fresh doc, never the copy from when the table loaded
-        const f = await getDoc(doc(db, "projects", p.id)); open.textContent = "";
-        if (!f.exists()) { open.append(el("div", "soon", "השורה הזו נמחקה.")); return; }
-        editor(open, p.id, f.data(), false, () => teacher(u)); open.scrollIntoView({ behavior: "smooth" }); };
-      const xb = el("button", "xbtn", "🗑"); xb.title = "מחיקת השורה (למשל חשבון שאינו של תלמיד)";
-      xb.onclick = async () => { if (!armOnce("row:" + p.id, note, "לחצו שוב על 🗑 כדי למחוק את השורה של " + (str(p.name, 80) || str(p.email, 200)))) return;
-        try {
-          await deleteDoc(doc(db, "projects", p.id));
-          // its draft goes back to the free list, so the right student can still get it
-          for (const d of drafts.filter(x => x.assigned_uid === p.id)) await updateDoc(doc(db, "drafts", d.id), { assigned_uid: deleteField() });
-          teacher(u);
-        } catch (e) { console.warn(e); note.textContent = "המחיקה נכשלה"; } };
-      act.append(ob, document.createTextNode(" "), xb);
-      if (!linkedNow.has(p.id) && freeNow.length) {   // not linked yet: pick the student's list by hand
-        const sel = el("select"); sel.append(el("option", null, "שיוך לרשימה…"));
-        freeNow.forEach(x => { const o = el("option", null, str(x.name, 80) + (x.title ? " — " + str(x.title, 120) : "")); o.value = x.id; sel.append(o); });
-        const ab = el("button", "btn mini ok", "שייך");
-        ab.onclick = async () => { if (!sel.value || !freeNow.some(x => x.id === sel.value)) return;
-          let m = "";
-          try { await assign(p.id, sel.value); } catch (e) { console.warn(e); m = String(e && e.message) === STALE ? "משהו השתנה בינתיים — טוען מחדש" : "השיוך נכשל"; }
-          teacher(u, m); };
-        act.append(document.createTextNode(" "), sel, ab);
-      }
-      [who, el("td", null, str(p.title, 120)), prog, lrn, el("td", null, st.length ? rubric(st).pct + "%" : "—"), el("td", null, books[p.id] ? bookPct(books[p.id]) + "%" : "—"), el("td", "muted", whenText(p.updated)), act].forEach(c => tr.append(c));
-      tab.append(tr);
-    } catch (e) { console.warn("row", p.id, e); }
+  const meter = (label, v, extra) => {
+    const m = el("div", "tm"), b = el("span", "mini-bar"), f = el("i");
+    f.style.width = Math.max(0, Math.min(100, v)) + "%"; b.append(f);
+    m.append(el("span", "tml", label), b, el("b", null, v + "%"));
+    if (extra) m.append(el("span", "muted", " " + extra));
+    return m;
+  };
+  let openId = null;
+  const openDetails = async (p, det, card) => {
+    if (openId === p.id) { det.textContent = ""; det.hidden = true; card.classList.remove("on"); openId = null; return; }
+    list.querySelectorAll(".tdet").forEach(d => { d.textContent = ""; d.hidden = true; });
+    list.querySelectorAll(".trow.on").forEach(c => c.classList.remove("on"));
+    openId = p.id; card.classList.add("on"); det.hidden = false; det.textContent = "";
+    det.append(el("div", "soon", "טוען…"));
+    const f = await getDoc(doc(db, "projects", p.id));   // always the fresh doc, never the copy from when the list loaded
+    if (openId !== p.id) return;
+    det.textContent = "";
+    if (!f.exists()) { det.append(el("div", "soon", "השורה הזו נמחקה.")); return; }
+    editor(det, p.id, f.data(), false, () => teacher(u));
+    const xb = el("button", "xbtn", "🗑 מחיקת השורה"); xb.title = "למשל חשבון שאינו של תלמיד";
+    xb.onclick = async () => { if (!armOnce("row:" + p.id, note, "לחצו שוב על 🗑 כדי למחוק את השורה של " + (str(p.name, 80) || str(p.email, 200)))) return;
+      try {
+        await deleteDoc(doc(db, "projects", p.id));
+        for (const d of drafts.filter(x => x.assigned_uid === p.id)) await updateDoc(doc(db, "drafts", d.id), { assigned_uid: deleteField() });
+        teacher(u);
+      } catch (e) { console.warn(e); note.textContent = "המחיקה נכשלה"; } };
+    det.append(xb);
+    card.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+  const studentCard = (p, into) => {
+    const st = clean(p.stages), v = pct(st);
+    const card = el("div", "trow"), det = el("div", "tdet"); det.hidden = true;
+    card.tabIndex = 0; card.setAttribute("role", "button");
+    const top = el("div", "ttop");
+    top.append(el("b", "tname", str(p.name, 80) || "(בלי שם)"), el("span", "muted tproj", str(p.title, 120) || "(בלי שם פרויקט)"),
+               el("span", "tgo", "▾"));
+    const ms = el("div", "tms");
+    ms.append(st.length ? meter("פרויקט", v, `${st.filter(fin).length}/${st.length}`) : el("div", "tm muted", "פרויקט: עוד אין שלבים"));
+    ms.append(books[p.id] ? meter("📘 ספר", bookPct(books[p.id])) : el("div", "tm muted", "📘 ספר: עוד לא נמצא"));
+    if (st.length) ms.append(el("div", "tm", `מוכן לבחינה ${st.filter(x => x.s === "ready").length}/${st.length} · 5 יח״ל ${rubric(st).pct}%`));
+    const wt = whenText(p.updated); if (wt) ms.append(el("div", "tm muted", "עודכן " + wt));
+    card.append(top, ms);
+    card.onclick = () => openDetails(p, det, card);
+    card.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openDetails(p, det, card); } };
+    into.append(card, det);
+  };
+  const mine = projects.filter(p => linkedNow.has(p.id));
+  const loose = projects.filter(p => !linkedNow.has(p.id));       // not a student's list (yet): teachers, test accounts
+  const sorted = mine.map(p => ({ p, v: pct(clean(p.stages)) })).sort((a, b) => a.v - b.v).map(x => x.p);
+  for (const p of sorted) { try { studentCard(p, list); } catch (e) { console.warn("row", p.id, e); } }
+  const tc = el("div", "pcard");
+  tc.append(el("h2", null, `הכיתה (${sorted.length})`), el("div", "muted", "לחיצה על תלמיד פותחת את הפירוט שלו."));
+  tc.append(sorted.length ? list : el("div", "muted", "עוד אף תלמיד לא שויך. כשתלמיד ייכנס לדף «מעקב פרויקט» עם גוגל, הוא יופיע כאן."), note);
+  if (loose.length) {   // accounts not linked to a student's list: link by hand, or delete
+    const dd = el("details", "tloose"); dd.append(el("summary", null, `חשבונות שלא שויכו לתלמיד (${loose.length})`));
+    for (const p of loose) {
+      try {
+        const r = el("div", "tlrow");
+        r.append(el("div", null, str(p.name, 80) || "(בלי שם)"), el("div", "muted", str(p.email, 200) || "(בלי מייל)"));
+        if (freeNow.length) {
+          const sel = el("select"); sel.append(el("option", null, "שיוך לרשימה…"));
+          freeNow.forEach(x => { const o = el("option", null, str(x.name, 80) + (x.title ? " — " + str(x.title, 120) : "")); o.value = x.id; sel.append(o); });
+          const ab = el("button", "btn mini ok", "שייך");
+          ab.onclick = async () => { if (!sel.value || !freeNow.some(x => x.id === sel.value)) return;
+            let m = "";
+            try { await assign(p.id, sel.value); } catch (e) { console.warn(e); m = String(e && e.message) === STALE ? "משהו השתנה בינתיים — טוען מחדש" : "השיוך נכשל"; }
+            teacher(u, m); };
+          r.append(sel, ab);
+        }
+        const xb = el("button", "xbtn", "🗑"); xb.title = "מחיקת השורה";
+        xb.onclick = async () => { if (!armOnce("row:" + p.id, note, "לחצו שוב על 🗑 כדי למחוק את השורה של " + (str(p.name, 80) || str(p.email, 200)))) return;
+          try { await deleteDoc(doc(db, "projects", p.id)); teacher(u); } catch (e) { console.warn(e); note.textContent = "המחיקה נכשלה"; } };
+        r.append(xb);
+        dd.append(r);
+      } catch (e) { console.warn("loose", p.id, e); }
+    }
+    tc.append(dd);
   }
-  const wrap = el("div", "tscroll"); wrap.append(tab);
-  tc.append(projects.length ? wrap : el("div", "muted", "עוד אף תלמיד לא נכנס. כשתלמיד ייכנס לדף «מעקב פרויקט» עם גוגל, הוא יופיע כאן."), note);
   if (freeNow.length) tc.append(el("div", "muted", `רשימות שעוד לא שויכו לתלמיד: ${freeNow.map(x => str(x.name, 80)).join(" · ")}`));
-  root.append(tc, open);
+  root.append(tc);
 }
 
 onAuthStateChanged(auth, async u => {
