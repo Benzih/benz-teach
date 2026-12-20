@@ -171,138 +171,14 @@ pre.cfill select{background:#0b0e20;border:1px solid var(--go);color:var(--text)
 .acctbtn{background:#0b0e20;border:1px solid var(--go);color:var(--text);border-radius:8px;padding:5px 10px;font:inherit;cursor:pointer}
 .acctname{opacity:.85}
 .accterr{color:#ff9a9a;font-size:12px;max-width:260px}
-.cpanel{max-width:900px;margin:0 auto}
-.cpanel .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
-.cpanel .parts{display:flex;gap:8px;justify-content:center;margin:10px 0}
-.cpanel .sigline{margin:8px 0;line-height:1.6} .cpanel .sigline code{background:#0b0e20;padding:2px 6px;border-radius:6px}
-.cpanel .ltr{direction:ltr;unicode-bidi:isolate;font-family:"JetBrains Mono",monospace}
-.cpanel textarea.editor{width:100%;box-sizing:border-box;min-height:260px;background:#0b0e20;color:var(--text);border:1px solid var(--go);border-radius:12px;padding:12px;font-family:"JetBrains Mono",Consolas,monospace;font-size:15px;line-height:1.55;direction:ltr;text-align:left;tab-size:4;resize:vertical;font-variant-ligatures:none}
-.cpanel .row{display:flex;gap:14px;align-items:center;margin-top:10px}
-.cpanel .res table.trace td{direction:ltr}
-.cpanel .exl{direction:ltr;unicode-bidi:isolate;text-align:left;font-family:"JetBrains Mono",monospace;font-size:14px;background:#0b0e20;border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin:6px 0 2px;overflow-wrap:anywhere}
-.cpanel .task code.ltr{background:#0b0e20;padding:1px 5px;border-radius:5px;font-size:.92em}
-.cpanel #sig,.cpanel .say .ltr{display:inline-block!important;max-width:100%;box-sizing:border-box;white-space:normal;overflow-wrap:anywhere;vertical-align:bottom}
-.cpanel .res table.trace td.ltr{white-space:normal}
 </style>
+<meta http-equiv="refresh" content="0; url=../../fundamentals/arrays-1/code.html">
+<link rel="canonical" href="../../fundamentals/arrays-1/code.html">
+<script>location.replace("../../fundamentals/arrays-1/code.html" + location.search + location.hash);</script>
 </head>
 <body>
-<nav class="topnav"><a class="brand" href="../../">Benz Teach</a><a class="sec" href="../../android/">אנדרואיד</a><a class="sec" href="../../fundamentals/">יסודות</a><a class="sec on" href="../../data-structures/">מבני נתונים</a><span class="acct" id="btAcct"></span></nav>
-<header>
-  <div class="crumbs"><a href="../../">Benz Teach</a> › <a href="../">מבני נתונים</a> › מערכים › כתיבת קוד</div>
-  <h1><span>מערכים</span> — כתיבת קוד</h1>
-  <div class="sub">כותבים את הפעולה ב-C#, לוחצים «בדוק», ורואים אם היא עובדת. אם לא, תקבלו רמז. בכל תרגיל כתוב אם פותרים אותו בלולאה, ברקורסיה, או בשתי הדרכים. הקוד רץ רק בדפדפן שלכם.</div>
-</header>
-<main class="cpanel">
-  <div class="tabs" id="exTabs"></div>
-  <div class="steps" id="prog"></div>
-  <div id="finish"></div>
-  <section class="card" id="exCard">
-    <div class="task"><div class="tt" id="exTitle"></div><div id="exText"></div></div>
-    <div class="parts" id="partTabs"></div>
-    <div class="sigline">כתבו את הפעולה <code class="ltr" dir="ltr" id="sig" style="display:inline-block"></code> <span class="muted" id="rule"></span></div>
-    <textarea id="code" class="editor" spellcheck="false" autocomplete="off" autocapitalize="off" dir="ltr"></textarea>
-    <div class="row">
-      <button class="btn main" id="check">▶ בדוק</button>
-      <button class="linkbtn" id="reset">התחל מחדש</button>
-    </div>
-    <div id="res" class="res"></div>
-  </section>
-  <footer><a href="../">← מבני נתונים</a> · <a href="../recursion-1/code.html">כתיבת קוד: רקורסיה ולולאות</a></footer>
-</main>
-<script src="csmini.js"></script>
-<script src="arr1_tasks.js"></script>
-<script>
-"use strict";
-const KEY = "benzteach-arrays1-code";
-let st = {}; try { st = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { st = {}; }
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
-let cur = 0, part = 0;
-const $ = (id) => document.getElementById(id);
-
-const partOk = (e, pi) => !!(st[pkey(e, pi)] && st[pkey(e, pi)].ok);
-const exDone = (e) => e.parts.every((pi) => partOk(e, pi));
-const unlocked = (i) => i === 0 || exDone(EX[i - 1]) || EX[i].parts.some((pi) => partOk(EX[i], pi));
-const kind = (e) => e.parts.length > 1 ? "שתי הדרכים" : PARTS[e.parts[0]][1];
-function drawTabs() {
-  $("exTabs").innerHTML = EX.map((e, i) => {
-    if (!unlocked(i)) return `<button class="tab" data-i="${i}" disabled>${i + 1} 🔒</button>`;
-    const done = exDone(e), half = !done && e.parts.some((pi) => partOk(e, pi));
-    return `<button class="tab${i === cur ? " on" : ""}${done ? " solved" : ""}" data-i="${i}" title="${kind(e)}">${i + 1}${done ? " ✓" : half ? " ½" : ""}</button>`;
-  }).join("");
-  const solved = EX.reduce((a, e) => a + e.parts.filter((pi) => partOk(e, pi)).length, 0);
-  $("prog").textContent = `פתרתם ${solved} מתוך ${TOTAL} חלקים` + (solved === TOTAL ? " 🏆" : ` · בתרגילים ${EX.map((e, i) => (e.parts.length > 1 ? i + 1 : 0)).filter(Boolean).join(" ו-")} יש שני חלקים, ברקורסיה ובלולאה. ✓ = התרגיל נפתר. תרגיל נפתח כשפותרים את התרגיל שלפניו 🔒`);
-  renderFinish(solved === TOTAL);
-}
-function draw() {
-  const ex = EX[cur];
-  if (!ex.parts.includes(part)) part = ex.parts[0];
-  $("exTitle").textContent = ex.title; $("exText").innerHTML = ex.text;
-  $("partTabs").innerHTML = ex.parts.map((pi) => `<button class="tab${pi === part ? " on" : ""}${partOk(ex, pi) ? " solved" : ""}" data-p="${pi}">${PARTS[pi][1]}${partOk(ex, pi) ? " ✓" : ""}</button>`).join("");
-  $("sig").textContent = `${ex.rt} ${fname(ex, part)}(${ex.ps})`;
-  $("rule").textContent = "· " + PARTS[part][2];
-  const s = st[pkey(ex, part)];
-  $("code").value = s && typeof s.code === "string" ? s.code : skeleton(ex, part);
-  $("res").innerHTML = s && s.ok ? `<div class="say go">✓ פתרתם את ${ex.parts.length > 1 ? "החלק הזה" : "התרגיל הזה"}. אפשר להמשיך.</div>` : "";
-  drawTabs();
-}
-$("exTabs").onclick = (e) => { const b = e.target.closest("[data-i]"); if (!b || !unlocked(+b.dataset.i)) return; keep(); cur = +b.dataset.i; part = EX[cur].parts[0]; draw(); };
-$("partTabs").onclick = (e) => { const b = e.target.closest("[data-p]"); if (!b) return; keep(); part = +b.dataset.p; draw(); };
-function keep() { const ex = EX[cur], k = pkey(ex, part); st[k] = Object.assign(st[k] || {}, { code: $("code").value }); save(); }
-$("code").addEventListener("input", keep);
-$("code").addEventListener("keydown", (e) => {
-  if (e.key === "Tab") { e.preventDefault(); const t = e.target, a = t.selectionStart; t.setRangeText("    ", a, t.selectionEnd, "end"); keep(); }
-});
-$("reset").onclick = () => { const ex = EX[cur]; st[pkey(ex, part)] = { code: skeleton(ex, part) }; save(); draw(); };
-
-const FKEY = "benzteach-arrays1-code-finish";
-const CODE_ALPHA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-function normName(n) {
-  return (n || "").normalize("NFC").replace(/[^\p{L}\p{N} ]/gu, " ").toLowerCase().split(/\s+/).filter(Boolean).sort().join(" ");
-}
-function finishCode(name) {
-  const s = normName(name) + "|arrays-code-1|benz-teach";
-  let h = 0x811c9dc5;
-  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
-  let out = "";
-  for (let i = 0; i < 6; i++) { out += CODE_ALPHA[h & 31]; h = h >>> 5; }
-  return out.slice(0, 3) + "-" + out.slice(3);
-}
-function renderFinish(all) {
-  const box = $("finish");
-  if (!all) { box.innerHTML = ""; return; }
-  let saved = null; try { saved = JSON.parse(localStorage.getItem(FKEY) || "null"); } catch (e) {}
-  if (saved && saved.name) {
-    box.innerHTML = `<div class="finish"><div>🏆 פתרתם את כל ${TOTAL} החלקים. קוד ההגשה של <b>${esc(saved.name)}</b>:</div>
-      <div class="fcode" dir="ltr" id="fCode">${finishCode(saved.name)}</div>
-      <div class="fnote">הגישו במטלה בקלאסרום את <b>השם המלא</b> ואת <b>הקוד</b>, בדיוק כמו שהם כאן.</div>
-      <button class="linkbtn" id="fChange">זה לא השם שלי</button></div>`;
-    $("fChange").onclick = () => { try { localStorage.removeItem(FKEY); } catch (e) {} renderFinish(true); };
-    return;
-  }
-  box.innerHTML = `<div class="finish"><div>🏆 פתרתם את כל ${TOTAL} החלקים! כתבו את השם המלא שלכם (כמו בקלאסרום) כדי לקבל קוד הגשה:</div>
-    <input class="outin" id="fName" placeholder="שם פרטי ושם משפחה" autocomplete="name">
-    <button class="btn main" id="fGo">קבלת קוד הגשה</button><div class="fnote" id="fMsg"></div></div>`;
-  $("fGo").onclick = () => {
-    const n = $("fName").value.trim().replace(/\s+/g, " ");
-    if (normName(n).split(" ").length < 2) { $("fMsg").textContent = "כתבו שם פרטי ושם משפחה."; return; }
-    try { localStorage.setItem(FKEY, JSON.stringify({ name: n })); } catch (e) {}
-    renderFinish(true);
-  };
-}
-$("check").onclick = () => {
-  const ex = EX[cur], k = pkey(ex, part); keep();
-  $("check").disabled = true;
-  setTimeout(() => {
-    let g; try { g = grade(ex, part, $("code").value); } catch (e) { g = { ok: false, html: '<div class="say wrong">שגיאה פנימית בבודק: ' + esc(e.message) + "</div>" }; }
-    $("res").innerHTML = g.html; $("check").disabled = false;
-    if (g.ok) { st[k].ok = true; save(); draw(); $("res").innerHTML = g.html; }
-  }, 30);
-};
-window.__grade = grade; window.__EX = EX; window.finishCode = finishCode;
-cur = (() => { for (let i = 0; i < EX.length; i++) if (unlocked(i) && !exDone(EX[i])) return i; return 0; })();
-part = EX[cur].parts.find((pi) => !partOk(EX[cur], pi)) ?? EX[cur].parts[0];
-draw();
-</script>
+<nav class="topnav"><a class="brand" href="../../">Benz Teach</a><a class="sec" href="../../android/">אנדרואיד</a><a class="sec on" href="../../fundamentals/">יסודות</a><a class="sec" href="../../data-structures/">מבני נתונים</a><span class="acct" id="btAcct"></span></nav>
+<main><p class="soon">הדף עבר ליסודות: <a href="../../fundamentals/arrays-1/code.html">מערכים — כתיבת קוד ◀</a></p></main>
 <script type="module">
 // Benz Teach account: Google sign-in + progress sync. Every page's progress lives in localStorage under
 // keys that start with "benzteach-"; this mirrors those keys into Firestore progress/{uid}, so a student who

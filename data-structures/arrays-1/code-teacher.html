@@ -171,129 +171,14 @@ pre.cfill select{background:#0b0e20;border:1px solid var(--go);color:var(--text)
 .acctbtn{background:#0b0e20;border:1px solid var(--go);color:var(--text);border-radius:8px;padding:5px 10px;font:inherit;cursor:pointer}
 .acctname{opacity:.85}
 .accterr{color:#ff9a9a;font-size:12px;max-width:260px}
-.cpanel{max-width:900px;margin:0 auto}
-.cpanel .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
-.cpanel .parts{display:flex;gap:8px;justify-content:center;margin:10px 0}
-.cpanel .sigline{margin:8px 0;line-height:1.6} .cpanel .sigline code{background:#0b0e20;padding:2px 6px;border-radius:6px}
-.cpanel .ltr{direction:ltr;unicode-bidi:isolate;font-family:"JetBrains Mono",monospace}
-.cpanel textarea.editor{width:100%;box-sizing:border-box;min-height:260px;background:#0b0e20;color:var(--text);border:1px solid var(--go);border-radius:12px;padding:12px;font-family:"JetBrains Mono",Consolas,monospace;font-size:15px;line-height:1.55;direction:ltr;text-align:left;tab-size:4;resize:vertical;font-variant-ligatures:none}
-.cpanel .row{display:flex;gap:14px;align-items:center;margin-top:10px}
-.cpanel .res table.trace td{direction:ltr}
-.cpanel .exl{direction:ltr;unicode-bidi:isolate;text-align:left;font-family:"JetBrains Mono",monospace;font-size:14px;background:#0b0e20;border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin:6px 0 2px;overflow-wrap:anywhere}
-.cpanel .task code.ltr{background:#0b0e20;padding:1px 5px;border-radius:5px;font-size:.92em}
-.cpanel #sig,.cpanel .say .ltr{display:inline-block!important;max-width:100%;box-sizing:border-box;white-space:normal;overflow-wrap:anywhere;vertical-align:bottom}
-.cpanel .res table.trace td.ltr{white-space:normal}
 </style>
+<meta http-equiv="refresh" content="0; url=../../fundamentals/arrays-1/code-teacher.html">
+<link rel="canonical" href="../../fundamentals/arrays-1/code-teacher.html">
+<script>location.replace("../../fundamentals/arrays-1/code-teacher.html" + location.search + location.hash);</script>
 </head>
 <body>
-<nav class="topnav"><a class="brand" href="../../">Benz Teach</a><a class="sec" href="../../android/">אנדרואיד</a><a class="sec" href="../../fundamentals/">יסודות</a><a class="sec on" href="../../data-structures/">מבני נתונים</a><span class="acct" id="btAcct"></span></nav>
-<header>
-  <div class="crumbs"><a href="../../">Benz Teach</a> › <a href="../">מבני נתונים</a> › מערכים › כתיבת קוד › דף מורה</div>
-  <h1><span>כתיבת קוד</span> — דף מורה</h1>
-  <div class="sub">מי פתר את תרגיל המערכים. הבדיקה כאן מריצה מחדש את הקוד ששמור אצל כל תלמיד, לכן ✓ פירושו שהקוד באמת עובד.</div>
-</header>
-<main class="cpanel">
-  <div id="tMsg" class="say">טוען…</div>
-  <div class="row" id="tTools" style="display:none"><button class="btn mini" id="tCopy">העתקה לגיליון (שם · מייל · פתר)</button><span class="muted" id="tCopied"></span></div>
-  <div class="tscroll"><table class="trace" id="tTable" style="display:none"></table></div>
-  <div id="tDetail"></div>
-  <footer><a href="code.html">← לדף התלמידים</a> · <a href="../">מבני נתונים</a></footer>
-</main>
-<script src="csmini.js"></script>
-<script src="arr1_tasks.js"></script>
-<script type="module">
-// Teacher view of the ARRAYS task (built from the recursion teacher body by build.py). Teacher view (Benzi TG 16.12 14:36Z). Reads progress/{uid} of every student (rules: teacher only), and RE-GRADES each
-// stored solution with the page's own grade() - a student who edits localStorage to say "solved" still shows ✗.
-// Student text (names, code) is put in the page with textContent only.
-import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-import { getFirestore, doc, getDoc, getDocs, collection } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
-const app = getApps().length ? getApp() : initializeApp({ apiKey: "AIzaSyAhlN_gxG5UiALcEYsE35eAC-FMO8VEKK0",
-  authDomain: "benz-teach.firebaseapp.com", projectId: "benz-teach", appId: "1:930459546902:web:3efdc3deb25698ca1d8c37" });
-const auth = getAuth(app), db = getFirestore(app);
-const KEY = "benzteach-arrays1-code", FKEY = "benzteach-arrays1-code-finish";
-const $ = (id) => document.getElementById(id);
-const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-const msg = (t) => { $("tMsg").textContent = t; $("tMsg").style.display = ""; };
-const pj = (s) => { try { return JSON.parse(s); } catch (e) { return null; } };
-const TOTAL = EX.reduce((a, e) => a + e.parts.length, 0);
-const tick = () => new Promise((r) => setTimeout(r, 0));
-
-// grade one student: per part {code, claimed, ok}; re-run, never trust the stored "ok"
-async function gradeStudent(st) {
-  const parts = []; let ok = 0, claimed = 0; const t0 = performance.now();
-  for (const ex of EX) for (const pi of ex.parts) {
-    const s = st[pkey(ex, pi)] || {}; const code = typeof s.code === "string" ? s.code : "";
-    let g = { ok: false }, note = "";
-    if (code.length > 20000) note = "הקוד ארוך מדי לבדיקה";
-    else if (performance.now() - t0 > 8000) note = "הבדיקה ארכה יותר מדי";
-    else if (s.ok || code.replace(/\s+/g, "") !== skeleton(ex, pi).replace(/\s+/g, "")) { try { g = grade(ex, pi, code); } catch (e) { g = { ok: false }; } await tick(); }
-    if (g.ok) ok++; if (s.ok) claimed++;
-    parts.push({ ex, pi, code: code.slice(0, 20000), ok: g.ok, claimed: !!s.ok, note });
-  }
-  return { ok, claimed, parts };
-}
-function stamp(t) { try { const d = t.toDate(); return d.toLocaleDateString("he-IL") + " " + d.toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" }); } catch (e) { return ""; } }
-
-let rows = [];
-function drawTable() {
-  const t = $("tTable"); t.textContent = "";
-  const hr = el("tr"); ["שם (גוגל)", "מייל", "פתר", "שם בקוד ההגשה", "עודכן"].forEach((h) => hr.append(el("th", null, h))); t.append(hr);
-  rows.forEach((r, i) => {
-    const tr = el("tr", r.g && r.g.ok === TOTAL ? "ok" : ""); tr.style.cursor = "pointer";
-    tr.append(el("td", null, r.name), el("td", null, r.email));
-    const c = el("td", r.g ? (r.g.ok === TOTAL ? "yes" : "") : "", r.g ? `${r.g.ok}/${TOTAL}${r.g.ok === TOTAL ? " ✓" : ""}${r.g.claimed > r.g.ok ? " ⚠️" : ""}` : "בודק…");
-    if (r.g && r.g.claimed > r.g.ok) c.title = `בדפדפן שלו מסומנים ${r.g.claimed} חלקים כפתורים, אבל רק ${r.g.ok} עוברים בבדיקה מחדש`;
-    tr.append(c, el("td", null, r.finish || ""), el("td", null, r.when));
-    tr.onclick = () => detail(i); t.append(tr);
-  });
-}
-function detail(i) {
-  const r = rows[i], box = $("tDetail"); box.textContent = "";
-  if (!r.g) return;
-  box.append(el("h2", null, `${r.name} — ${r.g.ok}/${TOTAL}`));
-  if (r.g.claimed > r.g.ok) box.append(el("div", "say wrong", `⚠️ בדפדפן של התלמיד מסומנים ${r.g.claimed} חלקים כפתורים, אבל בבדיקה מחדש רק ${r.g.ok} עוברים.`));
-  for (const p of r.g.parts) {
-    const card = el("div", "task");
-    card.append(el("div", "tt", `${p.ex.title} · ${PARTS[p.pi][1]} ${p.ok ? "✓" : p.code.trim() ? "✗" : "— לא התחיל"}${p.note ? " (" + p.note + ")" : ""}`));
-    if (p.code.trim()) { const pre = el("pre", "ltr", p.code); pre.style.cssText = "white-space:pre-wrap;margin:6px 0 0;font-size:13px"; card.append(pre); }
-    box.append(card);
-  }
-  box.scrollIntoView({ behavior: "smooth" });
-}
-$("tCopy").onclick = async () => {
-  const cell = (v) => { const s = String(v).replace(/[\t\r\n]+/g, " "); return /^[=+\-@]/.test(s) ? "'" + s : s; };   // no formulas, no shifted columns
-  const tsv = ["שם\tמייל\tפתר\tמתוך\tשם בקוד ההגשה"].concat(rows.map((r) => [r.name, r.email, r.g ? r.g.ok : "", TOTAL, r.finish || ""].map(cell).join("\t"))).join("\n");
-  try { await navigator.clipboard.writeText(tsv); $("tCopied").textContent = " הועתק ✓ אפשר להדביק בגיליון"; } catch (e) { $("tCopied").textContent = " ההעתקה נחסמה בדפדפן"; }
-};
-
-async function teacher() {
-  msg("טוען את התלמידים…");
-  const snap = await getDocs(collection(db, "progress"));
-  let other = 0; rows = [];
-  snap.forEach((d) => {
-    const x = d.data() || {}, keys = x.keys || {};
-    if (!(KEY in keys)) { other++; return; }
-    const f = pj(keys[FKEY]);
-    rows.push({ name: String(x.name || "(בלי שם)").slice(0, 80), email: x.email ? String(x.email).slice(0, 120) : "⚠️ לא מאומת", st: pj(keys[KEY]) || {},
-      finish: f && f.name ? String(f.name).slice(0, 80) : "", when: x.updated ? stamp(x.updated) : "", g: null });
-  });
-  if (!rows.length) { msg(`עוד אף תלמיד לא התחיל את התרגיל כשהוא מחובר עם Google.${other ? ` (${other} מחוברים בתרגולים אחרים.)` : ""}`); return; }
-  rows.sort((a, b) => a.name.localeCompare(b.name, "he"));
-  $("tTable").style.display = ""; $("tTools").style.display = ""; drawTable();
-  msg(`${rows.length} תלמידים התחילו את התרגיל. לחיצה על שורה מראה את הקוד של התלמיד.` + (other ? ` (${other} נוספים מחוברים רק בתרגולים אחרים.)` : ""));
-  for (const r of rows) { r.g = await gradeStudent(r.st); drawTable(); }
-  rows.sort((a, b) => b.g.ok - a.g.ok || a.name.localeCompare(b.name, "he")); drawTable();
-}
-onAuthStateChanged(auth, async (u) => {
-  if (!u) return msg("התחברו עם Google (הכפתור למעלה) כדי לראות את הדף.");
-  try {
-    const t = await getDoc(doc(db, "teachers", u.uid));
-    if (!t.exists()) return msg("הדף הזה מיועד למורה בלבד.");
-    await teacher();
-  } catch (e) { console.warn(e); msg("משהו לא נטען. רעננו את הדף."); }
-});
-</script>
+<nav class="topnav"><a class="brand" href="../../">Benz Teach</a><a class="sec" href="../../android/">אנדרואיד</a><a class="sec on" href="../../fundamentals/">יסודות</a><a class="sec" href="../../data-structures/">מבני נתונים</a><span class="acct" id="btAcct"></span></nav>
+<main><p class="soon">הדף עבר ליסודות: <a href="../../fundamentals/arrays-1/code-teacher.html">מערכים — דף מורה ◀</a></p></main>
 <script type="module">
 // Benz Teach account: Google sign-in + progress sync. Every page's progress lives in localStorage under
 // keys that start with "benzteach-"; this mirrors those keys into Firestore progress/{uid}, so a student who

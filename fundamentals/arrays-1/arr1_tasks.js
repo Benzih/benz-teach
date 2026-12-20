@@ -1,6 +1,8 @@
 // arr1_tasks.js — the 8 array exercises and the grader (Benzi TG 20.12.2026 11:38Z: «עוד אחד על מערכים, עם תרגילים
 // מעורבים של גם כמו ברקורסיה וגם כמו בלולאות»). Used by the student page (arrays-1/code.html) AND the teacher page
 // (arrays-1/code-teacher.html), which re-grades each student's stored code with this same function.
+// In JAVA since 20.12 12:43Z (Benzi: «רק תעבירי את זה ליסודות לא מבני נתונים» - fundamentals = the 10th-grade class, which
+// works in Java): the unit lives in fundamentals/arrays-1, grade() compiles with CsMini's Java dialect.
 // Same engine and the same rules as rec1_tasks.js; the difference: each exercise says which parts it has
 // (parts: [1] = loop only, [0] = recursion only, [0, 1] = both).
 "use strict";
@@ -12,35 +14,35 @@ const EXL = (...l) => `<div class="exl" dir="ltr">${l.join("<br>")}</div>`;
 const EX = [
  { id: "sum", parts: [1], title: "1. סכום איברי המערך",
    text: `הפעולה מקבלת מערך של מספרים שלמים arr ומחזירה את סכום כל האיברים שבו.<br>למשל, עבור המערך הזה יוחזר 10${EXL("{3, 5, 2} → 10")}`,
-   rt: "int", ps: "int[] arr", name: "Sum",
+   rt: "int", ps: "int[] arr", name: "sum",
    tests: [[[[7]], 7, 1], [[[1, 2, 3, 4]], 10], [[[-3, 7, 0]], 4], [[[10, 20, 30, 40, 50]], 150]],
-   base: "במערך עם איבר אחד, הסכום הוא האיבר הזה.", step: `מתחילים מסכום 0, ועוברים על כל המקומות במערך, מ-0 ועד ${C("arr.Length - 1")} כולל.` },
+   base: "במערך עם איבר אחד, הסכום הוא האיבר הזה.", step: `מתחילים מסכום 0, ועוברים על כל המקומות במערך, מ-0 ועד ${C("arr.length - 1")} כולל.` },
  { id: "bigger", parts: [1], title: "2. כמה גדולים מ-x",
    text: `הפעולה מקבלת מערך של מספרים שלמים arr ומספר שלם x, ומחזירה כמה איברים במערך <b>גדולים</b> מ-x.<br>למשל, כאשר x הוא 5 יוחזר 2${EXL("{1, 5, 7, 9, 5} → 2")}`,
-   rt: "int", ps: "int[] arr, int x", name: "CountBigger",
+   rt: "int", ps: "int[] arr, int x", name: "countBigger",
    tests: [[[[1, 5, 7, 9, 5], 5], 2, 0, "איבר ששווה ל-x לא נספר. גדול פירושו גדול ממש, לא גדול או שווה."], [[[8, 9], 1], 2], [[[2, 3], 10], 0], [[[-1, -5, 0], -2], 2]],
    base: "", step: "מונה שמתחיל ב-0, ועולה ב-1 על כל איבר שגדול מ-x." },
  { id: "max", parts: [1], title: "3. האיבר הגדול ביותר",
    text: `הפעולה מקבלת מערך <b>לא ריק</b> של מספרים שלמים arr ומחזירה את הערך הגדול ביותר במערך.<br>למשל, עבור המערך הזה יוחזר 9${EXL("{4, 9, 2, 9, 1} → 9")}`,
-   rt: "int", ps: "int[] arr", name: "Max",
-   tests: [[[[6]], 6, 1], [[[4, 9, 2, 9, 1]], 9], [[[1, 2, 3, 8]], 8, 0, `האיבר האחרון לא נבדק? הלולאה צריכה להגיע עד המקום ${C("arr.Length - 1")} כולל.`],
+   rt: "int", ps: "int[] arr", name: "max",
+   tests: [[[[6]], 6, 1], [[[4, 9, 2, 9, 1]], 9], [[[1, 2, 3, 8]], 8, 0, `האיבר האחרון לא נבדק? הלולאה צריכה להגיע עד המקום ${C("arr.length - 1")} כולל.`],
            [[[-5, -2, -9]], -2, 0, `כשכל האיברים שליליים, מקסימום שמתחיל מ-0 נשאר 0. התחילו אותו מהאיבר הראשון ${C("arr[0]")} במקום מ-0.`]],
    base: "במערך עם איבר אחד, הוא הגדול ביותר.", step: `המקסימום מתחיל מ-${C("arr[0]")}. עוברים על שאר האיברים, ואם מצאתם איבר גדול ממנו, מעדכנים.` },
  { id: "sumfrom", parts: [0], title: "4. סכום מהמקום i ועד הסוף",
    text: `הפעולה מקבלת מערך של מספרים שלמים arr ומספר i, ומחזירה את סכום האיברים מהמקום i ועד סוף המערך. אם i שווה לאורך המערך, יוחזר 0.<br>למשל, כאשר i הוא 1 יוחזר 4${EXL("{4, 1, 3} → 4")}`,
-   rt: "int", ps: "int[] arr, int i", name: "SumFrom",
+   rt: "int", ps: "int[] arr, int i", name: "sumFrom",
    tests: [[[[4, 1, 3], 3], 0, 1], [[[4, 1, 3], 2], 3], [[[4, 1, 3], 0], 8], [[[5, -2, 7, 1], 1], 6]],
-   base: `כאשר i שווה ל-${C("arr.Length")} אין יותר איברים, והסכום הוא 0. זה תנאי העצירה.`, step: `הסכום מהמקום i הוא ${C("arr[i]")} ועוד הסכום מהמקום ${C("i + 1")} והלאה.` },
+   base: `כאשר i שווה ל-${C("arr.length")} אין יותר איברים, והסכום הוא 0. זה תנאי העצירה.`, step: `הסכום מהמקום i הוא ${C("arr[i]")} ועוד הסכום מהמקום ${C("i + 1")} והלאה.` },
  { id: "find", parts: [0], title: "5. חיפוש במערך",
    text: `הפעולה מקבלת מערך של מספרים שלמים arr, מספר x ומספר i. היא מחזירה את המקום הראשון במערך שבו x מופיע, מהמקום i והלאה. אם x לא מופיע, יוחזר ${C("-1")}.<br>למשל, כאשר x הוא 7 ו-i הוא 0 יוחזר 1${EXL("{3, 7, 5, 7} → 1")}`,
-   rt: "int", ps: "int[] arr, int x, int i", name: "Find",
+   rt: "int", ps: "int[] arr, int x, int i", name: "find",
    tests: [[[[3, 7, 5, 7], 7, 4], -1, 1], [[[3, 7, 5, 7], 3, 0], 0, 1], [[[3, 7, 5, 7], 7, 2], 3],
            [[[3, 7, 5, 7], 7, 0], 1, 0, "יש להחזיר את המקום הראשון שבו x מופיע, ולא את האחרון."], [[[3, 7, 5, 7], 4, 0], -1, 0, `כש-x לא נמצא מגיעים לסוף המערך, ושם צריך להחזיר ${C("-1")}.`]],
-   base: `שני תנאי עצירה. אם i שווה ל-${C("arr.Length")}, המספר x לא נמצא ומחזירים ${C("-1")}. אם ${C("arr[i]")} שווה ל-x, מחזירים את i.`,
+   base: `שני תנאי עצירה. אם i שווה ל-${C("arr.length")}, המספר x לא נמצא ומחזירים ${C("-1")}. אם ${C("arr[i]")} שווה ל-x, מחזירים את i.`,
    step: `אחרת ממשיכים לחפש מהמקום ${C("i + 1")}, ומחזירים בדיוק את מה שהקריאה הזו מחזירה, בלי לחבר לו כלום.` },
  { id: "sorted", parts: [0, 1], title: "6. האם המערך ממוין",
    text: `הפעולה מקבלת מערך של מספרים שלמים arr ומספר i, ומחזירה true אם מהמקום i ועד סוף המערך כל איבר קטן מהאיבר שאחריו או שווה לו. אחרת יוחזר false.<br>אפשר להניח ש-i הוא מקום במערך. למשל, כאשר i הוא 0${EXL("{1, 3, 3, 8} → true", "{1, 5, 2, 9} → false")}`,
-   rt: "bool", ps: "int[] arr, int i", name: "IsSorted",
+   rt: "boolean", ps: "int[] arr, int i", name: "isSorted",
    tests: [[[[5], 0], true, 1], [[[1, 2, 3], 2], true, 1],
            [[[1, 3, 3, 8], 0], true, 0, "שני איברים שווים זה ליד זה הם בסדר, כי כל איבר צריך להיות קטן מהבא אחריו או שווה לו. בדקו את סימן ההשוואה."],
            [[[9, 1, 2, 3], 1], true, 0, "הבדיקה מתחילה מהמקום i, ולא מתחילת המערך. משווים כל איבר לאיבר שאחריו."],
@@ -50,7 +52,7 @@ const EX = [
    step: `בודקים את הזוג ${C("arr[i]")} ו-${C("arr[i + 1]")}. אם הוא לא בסדר, מחזירים false. אם הוא בסדר, התשובה היא התשובה מהמקום ${C("i + 1")} והלאה.` },
  { id: "reverse", parts: [0, 1], mut: true, title: "7. היפוך קטע במערך",
    text: `הפעולה מקבלת מערך של מספרים שלמים arr ושני מקומות lo ו-hi. היא <b>הופכת את הסדר</b> של האיברים מהמקום lo ועד המקום hi, בתוך המערך עצמו, ולא מחזירה דבר.<br>למשל, כאשר lo הוא 1 ו-hi הוא 3 המערך משתנה כך${EXL("{1, 2, 3, 4, 5} → {1, 4, 3, 2, 5}")}`,
-   rt: "void", ps: "int[] arr, int lo, int hi", name: "Reverse",
+   rt: "void", ps: "int[] arr, int lo, int hi", name: "reverse",
    tests: [[[[1, 2, 3], 1, 1], [1, 2, 3], 1], [[[1, 2, 3], 2, 1], [1, 2, 3], 1], [[[1, 2], 0, 1], [2, 1]], [[[1, 2, 3, 4, 5], 1, 3], [1, 4, 3, 2, 5]],
            [[[1, 2, 3, 4, 5, 6], 0, 5], [6, 5, 4, 3, 2, 1]], [[[7, 8, 9, 10, 11], 0, 4], [11, 10, 9, 8, 7]]],
    unchanged: `המערך חזר בדיוק כמו שהיה. כנראה כל זוג הוחלף פעמיים. עוצרים כשנפגשים באמצע, כלומר ממשיכים רק כל עוד ${C("lo &lt; hi")}.`,
@@ -58,7 +60,7 @@ const EX = [
    step: `מחליפים בין ${C("arr[lo]")} ל-${C("arr[hi]")} בעזרת משתנה עזר, ואז ממשיכים עם ${C("lo + 1")} ועם ${C("hi - 1")}.` },
  { id: "distinct", parts: [1], title: "8. האם כל האיברים שונים",
    text: `הפעולה מקבלת מערך של מספרים שלמים arr ומחזירה true אם כל האיברים במערך שונים זה מזה. אם יש איבר שמופיע יותר מפעם אחת, יוחזר false.<br>למשל${EXL("{4, 1, 7} → true", "{4, 1, 4} → false")}`,
-   rt: "bool", ps: "int[] arr", name: "AllDifferent",
+   rt: "boolean", ps: "int[] arr", name: "allDifferent",
    tests: [[[[5]], true, 1, `במערך עם איבר אחד כל האיברים שונים. אולי השוויתם איבר לעצמו? הלולאה הפנימית מתחילה מ-${C("i + 1")}.`],
            [[[4, 1, 7]], true, 0, `אולי השוויתם איבר לעצמו? הלולאה הפנימית מתחילה מ-${C("i + 1")}.`],
            [[[4, 1, 4]], false, 0, "האיברים השווים לא צמודים זה לזה. צריך להשוות כל זוג במערך, ולא רק שכנים."],
@@ -90,7 +92,7 @@ function grade(ex, pi, code) {
   const fn = fname(ex, pi), bad = (m) => ({ ok: false, html: '<div class="say wrong">' + m + "</div>" });
   if (!ex.parts.includes(pi)) return bad("❌ לתרגיל הזה אין חלק כזה.");
   let comp;
-  try { comp = CsMini.compile(code); }
+  try { comp = CsMini.compile(code, { lang: "java" }); }
   catch (e) {
     if (e && e.cs) return bad(`❌ הקוד לא מתקמפל${e.line ? " (שורה " + e.line + ")" : ""}:<br><b>${esc(e.message)}</b>`);
     return bad("❌ הקוד לא מתקמפל: " + esc(e && e.message || e));
@@ -98,7 +100,7 @@ function grade(ex, pi, code) {
   const m = comp.methods[fn];
   if (!m) return bad(`❌ לא מצאתי פעולה בשם <code class="ltr">${fn}</code>. השם צריך להיות בדיוק כך (אותיות גדולות וקטנות חשובות).`);
   const want = ex.ps.split(",").map((s) => s.trim().split(/\s+/)[0]);
-  if (m.params.length !== want.length || m.params.some((q, i) => q.type !== want[i]) || m.rt !== ex.rt)
+  if (m.params.length !== want.length || m.params.some((q, i) => q.type !== want[i]) || m.rt !== (ex.rt === "boolean" ? "bool" : ex.rt))
     return bad(`❌ החתימה של הפעולה צריכה להיות <code class="ltr">${ex.rt} ${fn}(${ex.ps})</code>.`);
   const clean = stripComments(code);
   for (const [op, msg] of ex.forbid || []) if (clean.includes(op)) return bad("❌ " + msg + ".");
@@ -127,8 +129,8 @@ function grade(ex, pi, code) {
   const f = firstFail; let hint;
   if (!f.r.ok && f.r.kind === "stack") hint = pi === 0 ? `🔁 הרקורסיה לא נעצרת. בדקו את תנאי העצירה, ושכל קריאה מתקרבת אליו, למשל ${C("i + 1")} ולא i. ` + ex.base : "הקוד נכנס לעומק גדול מדי.";
   else if (!f.r.ok && f.r.kind === "loop") hint = "🔁 הלולאה לא נגמרת: משהו בתנאי שלה לא משתנה בתוך הלולאה.";
-  else if (!f.r.ok && f.r.kind === "index") hint = `📏 פניתם למקום שלא קיים במערך. המקומות במערך הם מ-0 ועד ${C("arr.Length - 1")} בלבד. בדקו את התנאי של הלולאה, ${C("i &lt; arr.Length")} ולא ${C("i &lt;= arr.Length")}, ובדקו כל פנייה ל-${C("arr[i + 1]")}. ` + (pi === 0 ? ex.base : "");
-  else if (!f.r.ok && f.r.kind === "noret") hint = "יש מסלול בקוד שבו הפעולה מסתיימת בלי return. ב-C# זו שגיאת קומפילציה: «not all code paths return a value».";
+  else if (!f.r.ok && f.r.kind === "index") hint = `📏 פניתם למקום שלא קיים במערך. המקומות במערך הם מ-0 ועד ${C("arr.length - 1")} בלבד. בדקו את התנאי של הלולאה, ${C("i &lt; arr.length")} ולא ${C("i &lt;= arr.length")}, ובדקו כל פנייה ל-${C("arr[i + 1]")}. ` + (pi === 0 ? ex.base : "");
+  else if (!f.r.ok && f.r.kind === "noret") hint = "יש מסלול בקוד שבו הפעולה מסתיימת בלי return. ב-Java זו שגיאת קומפילציה: «missing return statement».";
   else if (!f.r.ok && f.r.kind === "div0") hint = "יש חלוקה ב-0. בדקו מה המכנה בקריאה הזו.";
   else if (f.changed) hint = "הפעולה שינתה את המערך שקיבלה. בתרגיל הזה רק קוראים מהמערך, לא כותבים לתוכו.";
   else if (ex.mut && f.r.ok && same(f.after[0], f.args[0]) && !same(f.exp, f.args[0])) hint = "💡 " + ex.unchanged;

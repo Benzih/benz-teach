@@ -5,6 +5,9 @@
 // && || ! ?: comparisons; ++ -- and compound assignment; casts (int)/(double); Math.Abs/Max/Min/Pow/Sqrt/Floor/
 // Ceiling/Round; arr.Length, new T[n], array initializers {1, 2} / new int[] {1, 2}, foreach (20.12); Console.Write/WriteLine (collected, not shown as the answer).
 // Errors are reported in Hebrew with a line number, in the spirit of the C# compiler message.
+// Java dialect (20.12, the 10th-grade fundamentals class works in Java): compile(src, {lang: "java"}) - boolean/String,
+// arr.length / s.length() / s.charAt(i), for (int x : arr), System.out.print/println, Math.abs/max/min/pow/sqrt/floor/ceil/round,
+// "true"/"false" when printed, javac-style messages (missing return statement). Without the option nothing changes (C#).
 (function (root) {
   "use strict";
   class CsError extends Error { constructor(msg, line) { super(msg); this.line = line || 0; this.cs = true; } }
@@ -15,7 +18,7 @@
   const TYPES = { int: "int", long: "long", double: "double", float: "double", bool: "bool", boolean: "bool",
     string: "string", String: "string", char: "char", void: "void" };
 
-  function tokenize(src) {
+  function tokenize(src, java) {
     const t = []; let i = 0, line = 1; const n = src.length;
     const P3 = [">>=", "<<="], P2 = ["==", "!=", "<=", ">=", "&&", "||", "++", "--", "+=", "-=", "*=", "/=", "%=", "=>"];
     while (i < n) {
@@ -35,7 +38,7 @@
       }
       if (/[A-Za-z_֐-׿]/.test(c)) {
         let j = i; while (j < n && /[A-Za-z0-9_֐-׿]/.test(src[j])) j++;
-        const w = src.slice(i, j); t.push({ k: KW.has(w) ? "kw" : "id", v: w, line }); i = j; continue;
+        const w = src.slice(i, j); t.push({ k: KW.has(w) && !(java && w === "in") ? "kw" : "id", v: w, line }); i = j; continue;
       }
       if (c === '"') {
         let j = i + 1, s = "";
@@ -63,8 +66,9 @@
   function isIntish(ty) { return ty === "int" || ty === "long" || ty === "char"; }
   function heType(ty) { return ty; }
 
-  function compile(src) {
-    const T = tokenize(src); let p = 0;
+  function compile(src, opts) {
+    const JAVA = !!(opts && opts.lang === "java");
+    const T = tokenize(src, JAVA); let p = 0;
     const peek = (o = 0) => T[p + o];
     const at = (v) => T[p].v === v && T[p].k !== "str" && T[p].k !== "chr";
     const eat = (v) => { if (at(v)) { p++; return true; } return false; };
@@ -80,6 +84,8 @@
     function parseType() {
       const tk = T[p];
       if (!isTypeTok(tk)) throw new CsError(`ציפיתי לטיפוס (כמו int) ונמצא '${tk.v}'`, tk.line);
+      if (JAVA && tk.v === "bool") throw new CsError("ב-Java כותבים boolean ולא bool", tk.line);
+      if (JAVA && tk.v === "string") throw new CsError("ב-Java כותבים String באות S גדולה", tk.line);
       p++; let ty = tk.v === "var" ? "var" : TYPES[tk.v];
       while (at("[") && peek(1).v === "]") { p += 2; ty = ty + "[]"; }
       return ty;
@@ -92,6 +98,7 @@
     const decls = [];
     function topLevel(stopAtBrace) {
       while (T[p].k !== "eof" && !(stopAtBrace && at("}"))) {
+        if (JAVA && T[p].k === "id" && (T[p].v === "import" || T[p].v === "package")) { while (!at(";") && T[p].k !== "eof") p++; expect(";"); continue; }
         if (at("using")) { while (!at(";") && T[p].k !== "eof") p++; expect(";"); continue; }
         if (at("namespace")) { p++; while (T[p].k === "id" || at(".")) p++; expect("{"); topLevel(true); expect("}", "בסוף ה-namespace"); continue; }
         const save = p; skipModifiers();
@@ -213,6 +220,21 @@
       }
       if (at("for")) {
         p++; expect("(", "אחרי for"); scopes.push(scope()); cur.hasLoop = true;
+        if (JAVA && looksLikeDecl()) {   // for (int x : arr) - Java's loop over every element
+          const save = p, line = T[p].line; let ty = parseType(); const name = T[p++].v;
+          if (eat(":")) {
+            const src = expr(); expect(")", "בסוף ה-for");
+            if (!src.type.endsWith("[]")) throw new CsError("לולאת for (int x : ...) עוברת רק על מערך", line);
+            const et = src.type.slice(0, -2);
+            if (ty === "var") ty = et; else coerce({ c: "", type: et }, ty, line, "משתנה הלולאה");
+            declare(name, ty, line);
+            const k = "__k" + (++uid), a = "__a" + uid;
+            loopDepth++; const b = stmtScoped(); loopDepth--; scopes.pop();
+            term = false;
+            return "for (let " + k + " = 0, " + a + " = __nn(" + src.c + "); " + k + " < " + a + ".length; " + k + "++) { __tick(); let " + J(name) + " = " + a + "[" + k + "]; " + b + " }";
+          }
+          p = save;
+        }
         let init = "";
         if (!at(";")) { init = looksLikeDecl() ? declStmt(false).slice(0, -1) : exprList(); }
         expect(";", "אחרי האתחול של for");
@@ -222,6 +244,7 @@
         term = c === "true"; return "for (" + init + "; " + c + "; " + upd + ") { __tick(); " + b + " }";
       }
       if (at("foreach")) {   // foreach (int x in arr) ...  - the loop variable is read-only, as in C#
+        if (JAVA) throw new CsError("ב-Java אין foreach. לולאה על כל האיברים כותבים כך: for (int x : arr)", tk.line);
         p++; expect("(", "אחרי foreach"); scopes.push(scope()); cur.hasLoop = true;
         const line = T[p].line; let ty = parseType();
         if (T[p].k !== "id") throw new CsError("חסר שם למשתנה של ה-foreach", T[p].line);
@@ -309,9 +332,10 @@
       }
       return l;
     }
+    const stag = (ty) => (JAVA && ty === "bool" ? "jbool" : ty);
     function binop(op, l, r, line) {
       if (op === "+" && (l.type === "string" || r.type === "string"))
-        return { c: "(__str(" + l.c + "," + JSON.stringify(l.type) + ") + __str(" + r.c + "," + JSON.stringify(r.type) + "))", type: "string" };
+        return { c: "(__str(" + l.c + "," + JSON.stringify(stag(l.type)) + ") + __str(" + r.c + "," + JSON.stringify(stag(r.type)) + "))", type: "string" };
       if (!isNum(l.type) || !isNum(r.type)) throw new CsError(`הפעולה ${op} עובדת רק על מספרים (קיבלתי ${l.type} ו-${r.type})`, line);
       if (l.type === "double" || r.type === "double") {
         if (op === "%") return { c: "(" + l.c + " % " + r.c + ")", type: "double" };
@@ -369,6 +393,19 @@
           else e = { c: e.c + "[__ix(" + e.c + ", " + ix.c + ")]", type: e.type.slice(0, -2), lv: true };
           continue;
         }
+        if (JAVA && tk.k === "op" && tk.v === "." && peek(1).k === "id" && (peek(1).v === "length" || peek(1).v === "Length" || peek(1).v === "charAt")) {
+          const w = peek(1).v; p += 2; const call = at("(");
+          if (w === "Length") throw new CsError("ב-Java כותבים length באות קטנה: arr.length", tk.line);
+          if (w === "charAt") {
+            if (e.type !== "string") throw new CsError("charAt רק למחרוזת (String)", tk.line);
+            const a = args(); if (a.length !== 1 || !isIntish(a[0].type)) throw new CsError("charAt מקבלת מקום אחד (מספר שלם)", tk.line);
+            e = { c: "__chr(" + e.c + ", " + a[0].c + ")", type: "char" }; continue;
+          }
+          if (e.type === "string") { if (!call) throw new CsError("אורך של מחרוזת כותבים עם סוגריים: s.length()", tk.line); if (args().length) throw new CsError("length() לא מקבלת ארגומנטים", tk.line); }
+          else if (e.type.endsWith("[]")) { if (call) throw new CsError("אורך של מערך כותבים בלי סוגריים: arr.length", tk.line); }
+          else throw new CsError(".length רק למערך או מחרוזת", tk.line);
+          e = { c: "__nn(" + e.c + ").length", type: "int" }; continue;
+        }
         if (tk.k === "op" && tk.v === "." && peek(1).k === "id" && peek(1).v === "Length") {
           p += 2; if (!e.type.endsWith("[]") && e.type !== "string") throw new CsError(".Length רק למערך או מחרוזת", tk.line);
           e = { c: "__nn(" + e.c + ").length", type: "int" }; continue;
@@ -417,6 +454,7 @@
         if (!isIntish(n.type)) throw new CsError("גודל המערך חייב להיות מספר שלם", tk.line);
         if (at("{")) {    // new int[3] {1, 2, 3}: the size must be a number equal to the count
           const lit = arrInit(ety, tk.line), cnt = lit.n;
+          if (JAVA) throw new CsError("ב-Java לא כותבים גודל יחד עם רשימת איברים. כותבים new int[] {1, 2, 3}", tk.line);
           if (!/^\d+$/.test(n.c)) throw new CsError("כשכותבים רשימת איברים, גודל המערך חייב להיות מספר קבוע", tk.line);
           if (+n.c !== cnt) throw new CsError(`גודל המערך הוא ${n.c} אבל ברשימה יש ${cnt} איברים`, tk.line);
           return { c: lit.c, type: ety + "[]" };
@@ -424,6 +462,27 @@
         const fill = isNum(ety) ? "0" : ety === "bool" ? "false" : "null";
         return { c: "__newArr(" + n.c + ", " + fill + ")", type: ety + "[]" };
       }
+      if (JAVA && tk.k === "id" && tk.v === "Math" && peek(1).v === ".") {
+        p += 2; const fn = T[p];
+        const JM = { abs: "Abs", max: "Max", min: "Min", pow: "Pow", sqrt: "Sqrt", floor: "Floor", ceil: "Ceiling", round: "Round" };
+        if (fn.k !== "id" || !(fn.v in JM)) {
+          const low = Object.keys(JM).find((k) => JM[k] === fn.v);
+          throw new CsError(low ? `ב-Java כותבים Math.${low} באות קטנה` : "Math." + fn.v + " לא נתמך כאן", fn.line);
+        }
+        p++; const a = args(), cs = JM[fn.v];
+        if (a.length !== MATH_N[cs]) throw new CsError(`Math.${fn.v} מקבלת ${MATH_N[cs]} ארגומנטים`, fn.line);
+        a.forEach((x) => { if (!isNum(x.type)) throw new CsError(`Math.${fn.v} עובדת על מספרים`, fn.line); });
+        if (cs === "Round") return { c: "Math.floor(" + a[0].c + " + 0.5)", type: "long" };
+        return MATH[cs](a);
+      }
+      if (JAVA && tk.k === "id" && tk.v === "System" && peek(1).v === "." && peek(2).v === "out" && peek(3).v === ".") {
+        p += 4; const fn = T[p++];
+        if (!["println", "print"].includes(fn.v)) throw new CsError("System.out." + fn.v + " לא נתמך כאן", fn.line);
+        const a = args();
+        if (a.length > 1 || (fn.v === "print" && !a.length)) throw new CsError(`System.out.${fn.v} מקבלת ערך אחד`, fn.line);
+        return { c: "__print(" + (a.length ? "__str(" + a[0].c + "," + JSON.stringify(stag(a[0].type)) + ")" : '""') + ", " + (fn.v === "println") + ")", type: "void", sidefx: true };
+      }
+      if (JAVA && tk.k === "id" && tk.v === "Console" && peek(1).v === ".") throw new CsError("ב-Java מדפיסים עם System.out.println", tk.line);
       if (tk.k === "id" && tk.v === "Math" && peek(1).v === ".") {
         p += 2; const fn = T[p]; if (fn.k !== "id" || !(fn.v in MATH)) throw new CsError("Math." + fn.v + " לא נתמך כאן", fn.line);
         p++; const a = args();
@@ -461,6 +520,7 @@
       cur = m; m.selfCall = false; m.hasLoop = false; m.hasReturn = false; m.calls = new Set();
       scopes = [scope()]; m.params.forEach((q) => declare(q.name, q.type, m.line));
       p = m.bodyStart; const body = block();
+      if (m.rt !== "void" && !term && JAVA) throw new CsError(`חסר return: לא בכל המסלולים בפעולה ${m.name} יש return (בשפת Java: «missing return statement»). מה הפעולה מחזירה אם אף if לא מתקיים?`, T[p - 1].line);
       if (m.rt !== "void" && !term) throw new CsError(`לא בכל המסלולים בפעולה ${m.name} יש return (בשפת C#: «not all code paths return a value»). מה הפעולה מחזירה אם אף if לא מתקיים?`, T[p - 1].line);
       out.push("function m_" + m.name + "(" + m.params.map((q) => J(q.name)).join(", ") + ") { __enter(); try " + body +
         " finally { __depth--; } " + (m.rt === "void" ? "" : "return __noret(" + JSON.stringify(m.name) + ");") + " }");
@@ -494,7 +554,7 @@
     function __ix(a, i) { __nn(a); if (i < 0 || i >= a.length) throw new __RtErr("index", "IndexOutOfRangeException"); return i; }
     function __chr(s, i) { __ix(s, i); return s.charCodeAt(i); }
     function __newArr(n, f) { if (n < 0) throw new __RtErr("index", "OverflowException"); if (n > 1000000) throw new __RtErr("mem", "OutOfMemory"); __ticks += n; if (__ticks > __MAXTICKS) throw new __RtErr("loop", "loop"); return new Array(n).fill(f); }
-    function __str(v, t) { if (t === "bool") return v ? "True" : "False"; if (t === "char") return String.fromCharCode(v); if (v === null) return ""; return String(v); }
+    function __str(v, t) { if (t === "jbool") return v ? "true" : "false"; if (t === "bool") return v ? "True" : "False"; if (t === "char") return String.fromCharCode(v); if (v === null) return ""; return String(v); }
     function __print(s, nl) { if (__out.length < 20000) __out += s + (nl ? "\\n" : ""); }
     function __noret(n) { throw new __RtErr("noret", n); }
   `;
