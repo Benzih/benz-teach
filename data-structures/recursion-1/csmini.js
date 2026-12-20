@@ -3,7 +3,7 @@
 // Subset: static methods; int/long/double/bool/string/char and 1-D arrays; if/else, while, do, for, return,
 // break, continue; + - * / % with C# int semantics (truncating division, 32-bit wrap, DivideByZero);
 // && || ! ?: comparisons; ++ -- and compound assignment; casts (int)/(double); Math.Abs/Max/Min/Pow/Sqrt/Floor/
-// Ceiling/Round; arr.Length, new T[n]; Console.Write/WriteLine (collected, not shown as the answer).
+// Ceiling/Round; arr.Length, new T[n], array initializers {1, 2} / new int[] {1, 2}, foreach (20.12); Console.Write/WriteLine (collected, not shown as the answer).
 // Errors are reported in Hebrew with a line number, in the spirit of the C# compiler message.
 (function (root) {
   "use strict";
@@ -11,7 +11,7 @@
 
   const KW = new Set(["public", "private", "protected", "internal", "static", "class", "return", "if", "else", "while",
     "for", "do", "break", "continue", "true", "false", "new", "void", "int", "long", "double", "float", "bool",
-    "boolean", "string", "String", "char", "using", "namespace", "var", "null"]);
+    "boolean", "string", "String", "char", "using", "namespace", "var", "null", "foreach", "in"]);
   const TYPES = { int: "int", long: "long", double: "double", float: "double", bool: "bool", boolean: "bool",
     string: "string", String: "string", char: "char", void: "void" };
 
@@ -158,7 +158,12 @@
       do {
         if (T[p].k !== "id") throw new CsError("חסר שם למשתנה", T[p].line);
         const name = T[p++].v; let init = null;
-        if (eat("=")) { const e = expr(); if (ty === "var") ty = e.type; init = coerce(e, ty, line, "אתחול " + name); }
+        if (eat("=")) {
+          if (at("{")) {   // int[] a = {1, 2, 3};
+            if (!ty.endsWith("[]")) throw new CsError(`אתחול עם { } מתאים רק למערך, ו-${name} הוא ${ty}`, line);
+            init = arrInit(ty.slice(0, -2), line).c;
+          } else { const e = expr(); if (ty === "var") ty = e.type; init = coerce(e, ty, line, "אתחול " + name); }
+        }
         else if (ty === "var") throw new CsError("var חייב אתחול", line);
         declare(name, ty, line);
         parts.push(J(name) + " = " + (init !== null ? init : "__undef"));
@@ -172,6 +177,13 @@
       return e.c;
     }
     let loopDepth = 0, term = false;   // term: this statement never falls through (C# "all code paths return")
+    const RO = new Set(); let uid = 0;   // RO: foreach variables (read-only); uid: unique names for generated loops
+    function arrInit(et, line) {   // { e1, e2, ... } with each element converted to the element type
+      expect("{"); const el = [];
+      if (!at("}")) { do { if (at("}")) break; el.push(coerce(expr(), et, line, "איבר במערך")); } while (eat(",")); }
+      expect("}", "בסוף רשימת האיברים");
+      return { c: "[" + el.join(", ") + "]", n: el.length };
+    }
     function stmt() { term = false; return stmt0(T[p]); }
     function stmt0(tk) {
       if (at("{")) return block();
@@ -209,6 +221,22 @@
         loopDepth++; const b = stmtScoped(); loopDepth--; scopes.pop();
         term = c === "true"; return "for (" + init + "; " + c + "; " + upd + ") { __tick(); " + b + " }";
       }
+      if (at("foreach")) {   // foreach (int x in arr) ...  - the loop variable is read-only, as in C#
+        p++; expect("(", "אחרי foreach"); scopes.push(scope()); cur.hasLoop = true;
+        const line = T[p].line; let ty = parseType();
+        if (T[p].k !== "id") throw new CsError("חסר שם למשתנה של ה-foreach", T[p].line);
+        const name = T[p++].v; expect("in", "ב-foreach (למשל foreach (int x in arr))");
+        const src = expr(); expect(")", "בסוף ה-foreach");
+        if (!src.type.endsWith("[]") && src.type !== "string") throw new CsError("foreach עובר רק על מערך או מחרוזת", line);
+        const et = src.type === "string" ? "char" : src.type.slice(0, -2);
+        if (ty === "var") ty = et; else coerce({ c: "", type: et }, ty, line, "משתנה ה-foreach");
+        declare(name, ty, line); RO.add(name);
+        const k = "__k" + (++uid), a = "__a" + uid;
+        loopDepth++; const b = stmtScoped(); loopDepth--; RO.delete(name); scopes.pop();
+        term = false;
+        return "for (let " + k + " = 0, " + a + " = __nn(" + src.c + "); " + k + " < " + a + ".length; " + k + "++) { __tick(); let " + J(name) + " = " +
+          (src.type === "string" ? a + ".charCodeAt(" + k + ")" : a + "[" + k + "]") + "; " + b + " }";
+      }
       if (at("break") || at("continue")) {
         p++; if (!loopDepth) throw new CsError(tk.v + " מחוץ ללולאה", tk.line); expect(";"); term = true; return tk.v + ";";
       }
@@ -226,7 +254,10 @@
 
     // ---- expressions ----
     function expr() { return assign(); }
-    function lvalue(e, line) { if (!e.lv) throw new CsError("אפשר לשנות רק משתנה או תא במערך", line); return e; }
+    function lvalue(e, line) {
+      if (e.ro) throw new CsError(`אי אפשר לשנות את ${e.ro}: זה המשתנה של ה-foreach. כדי לשנות את המערך, השתמשו בלולאת for עם אינדקס`, line);
+      if (!e.lv) throw new CsError("אפשר לשנות רק משתנה או תא במערך", line); return e;
+    }
     function assign() {
       const line = T[p].line; const left = ternary();
       if (T[p].k === "op" && ["=", "+=", "-=", "*=", "/=", "%="].includes(T[p].v)) {
@@ -342,6 +373,8 @@
           p += 2; if (!e.type.endsWith("[]") && e.type !== "string") throw new CsError(".Length רק למערך או מחרוזת", tk.line);
           e = { c: "__nn(" + e.c + ").length", type: "int" }; continue;
         }
+        if (tk.k === "op" && tk.v === "." && peek(1).k === "id" && peek(1).v === "length")
+          throw new CsError("ב-C# כותבים Length באות L גדולה: arr.Length", tk.line);
         if (tk.k === "op" && (tk.v === "++" || tk.v === "--")) {
           p++; lvalue(e, tk.line);
           const one = e.type === "double" ? "" : " | 0";
@@ -374,9 +407,21 @@
       if (tk.k === "op" && tk.v === "(") { p++; const e = expr(); expect(")", "בסוף הסוגריים"); return { c: "(" + e.c + ")", type: e.type, sidefx: e.sidefx }; }
       if (tk.k === "kw" && tk.v === "new") {
         p++; const et = T[p]; if (!isTypeTok(et) || et.v === "var") throw new CsError("אחרי new צריך טיפוס", tk.line);
-        p++; expect("[", "(מערך: new int[גודל])"); const n = expr(); expect("]");
+        p++; expect("[", "(מערך: new int[גודל])");
+        const ety = TYPES[et.v];
+        if (eat("]")) {   // new int[] {1, 2, 3}
+          if (!at("{")) throw new CsError("ב-new int[] בלי גודל צריך רשימת איברים, למשל new int[] {1, 2, 3}", tk.line);
+          return { c: arrInit(ety, tk.line).c, type: ety + "[]" };
+        }
+        const n = expr(); expect("]");
         if (!isIntish(n.type)) throw new CsError("גודל המערך חייב להיות מספר שלם", tk.line);
-        const ety = TYPES[et.v]; const fill = isNum(ety) ? "0" : ety === "bool" ? "false" : "null";
+        if (at("{")) {    // new int[3] {1, 2, 3}: the size must be a number equal to the count
+          const lit = arrInit(ety, tk.line), cnt = lit.n;
+          if (!/^\d+$/.test(n.c)) throw new CsError("כשכותבים רשימת איברים, גודל המערך חייב להיות מספר קבוע", tk.line);
+          if (+n.c !== cnt) throw new CsError(`גודל המערך הוא ${n.c} אבל ברשימה יש ${cnt} איברים`, tk.line);
+          return { c: lit.c, type: ety + "[]" };
+        }
+        const fill = isNum(ety) ? "0" : ety === "bool" ? "false" : "null";
         return { c: "__newArr(" + n.c + ", " + fill + ")", type: ety + "[]" };
       }
       if (tk.k === "id" && tk.v === "Math" && peek(1).v === ".") {
@@ -405,7 +450,7 @@
         }
         const ty = lookup(tk.v);
         if (!ty) throw new CsError(`השם '${tk.v}' לא קיים כאן (לא הוגדר משתנה כזה)`, tk.line);
-        return { c: J(tk.v), type: ty, lv: true };
+        return RO.has(tk.v) ? { c: J(tk.v), type: ty, ro: tk.v } : { c: J(tk.v), type: ty, lv: true };
       }
       throw new CsError(`ביטוי לא תקין ליד '${tk.v}'`, tk.line);
     }
