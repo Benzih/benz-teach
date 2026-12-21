@@ -202,13 +202,23 @@ const snap = () => { const o = {}; for (let i = 0; i < localStorage.length; i++)
   if (k && k.startsWith(PRE)) o[k] = localStorage.getItem(k); } return o; };
 const wipeLocal = () => Object.keys(snap()).forEach(k => localStorage.removeItem(k));
 const parse = s => { try { return JSON.parse(s); } catch (e) { return undefined; } };
-// Two copies of one key: lists are joined (a solved exercise stays solved), anything else keeps this computer's.
+// Two copies of one key: lists are joined (a solved exercise stays solved); maps of exercises are joined by
+// exercise (21.12 live bug: a whole-map "this computer wins" let the home copy erase 3 exercises done in class),
+// and for one exercise held on both sides a solved copy beats an unsolved one; anything else keeps this computer's.
+const isMap = v => v !== null && typeof v === "object" && !Array.isArray(v);
+const solved = v => isMap(v) && v.ok === true;
 function mergeVal(local, cloud) {
   if (local == null) return cloud; if (cloud == null) return local;
   const a = parse(local), b = parse(cloud);
   if (Array.isArray(a) && Array.isArray(b)) { const seen = new Set(), out = [];
     for (const x of [...a, ...b]) { const s = JSON.stringify(x); if (!seen.has(s)) { seen.add(s); out.push(x); } }
     return JSON.stringify(out); }
+  if (isMap(a) && isMap(b)) { const out = Object.assign({}, a);
+    for (const k of Object.keys(b)) {
+      if (!(k in out) || out[k] == null) out[k] = b[k];
+      else if (solved(b[k]) && !solved(out[k])) out[k] = b[k];
+    }
+    return JSON.stringify(out) === JSON.stringify(a) ? local : JSON.stringify(out); }
   return local;
 }
 // merged: this account's cloud copy has been read and merged in. Until then nothing is pushed: an early push
@@ -361,9 +371,11 @@ async function sync(u, gen) {
       if (v != null && v !== local[k]) { localStorage.setItem(k, v); changed = true; }
     }
     merged = true;
+    // Reload BEFORE pushing (panel 21.12): the page still holds its pre-merge copy in memory, and a save made while
+    // the push waits on the network would write that stale copy over the merged one. The reloaded page pushes.
+    if (changed && !linkPending && !sessionStorage.getItem("bt-merged")) { sessionStorage.setItem("bt-merged", "1"); location.reload(); return; }
     await push();
     if (changed && linkPending) { reloadWanted = true; return; }   // a reload now would lose the sign-in link
-    if (changed && !sessionStorage.getItem("bt-merged")) { sessionStorage.setItem("bt-merged", "1"); location.reload(); return; }
     sessionStorage.removeItem("bt-merged");
   } catch (e) { console.warn("benzteach sync", e); }   // merged stays false: nothing is pushed over the cloud copy
 }
