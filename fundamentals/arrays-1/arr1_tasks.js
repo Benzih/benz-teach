@@ -69,8 +69,25 @@ const EX = [
 ];
 const PARTS = [["Rec", "ברקורסיה", "הפעולה חייבת לקרוא לעצמה, בלי לולאות"], ["Loop", "בלולאה", "בלי רקורסיה, עם לולאת for או while"]];
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const fname = (ex, pi) => ex.parts.length > 1 ? ex.name + PARTS[pi][0] : ex.name;
-const skeleton = (ex, pi) => `public static ${ex.rt} ${fname(ex, pi)}(${ex.ps})\n{\n    \n}\n`;
+// Two languages (Benzi TG 21.12 06:57Z: «כפתור החלפה בין גאווה לסי שארפ», the class has students in both).
+// The exercises are written once (Java names, camelCase); C# gets the same name in PascalCase, bool for boolean,
+// arr.Length / Math.Abs for arr.length / Math.abs - in signatures, starter code, hints and the compiler dialect.
+const DEFAULT_LANG = "java";
+const LANGS = { cs: "C#", java: "Java" };
+const langOf = (v) => (v === "cs" || v === "java" ? v : DEFAULT_LANG);
+const nameIn = (n, lang) => (langOf(lang) === "java" ? n[0].toLowerCase() : n[0].toUpperCase()) + n.slice(1);
+const tyIn = (t, lang) => (langOf(lang) === "java" ? t.replace(/\bbool\b/g, "boolean") : t.replace(/\bboolean\b/g, "bool"));
+const MATH = [["Abs", "abs"], ["Max", "max"], ["Min", "min"]];
+// code words inside a Hebrew text / hint, in the active language
+function LX(s, lang) {
+  s = String(s);
+  if (langOf(lang) === "java") { s = s.replace(/\.Length\b/g, ".length"); for (const [c, j] of MATH) s = s.split("Math." + c + "(").join("Math." + j + "(").split("Math." + c + ")").join("Math." + j + ")"); }
+  else { s = s.replace(/\.length\b(?!\()/g, ".Length"); for (const [c, j] of MATH) s = s.split("Math." + j + "(").join("Math." + c + "(").split("Math." + j + ")").join("Math." + c + ")"); }
+  return s;
+}
+const fname = (ex, pi, lang) => nameIn(ex.name, lang) + (ex.parts.length > 1 ? PARTS[pi][0] : "");
+const sigOf = (ex, pi, lang) => `${tyIn(ex.rt, lang)} ${fname(ex, pi, lang)}(${tyIn(ex.ps, lang)})`;
+const skeleton = (ex, pi, lang) => `public static ${sigOf(ex, pi, lang)}\n{\n    \n}\n`;
 const pkey = (ex, pi) => ex.id + ":" + pi;
 const TOTAL = EX.reduce((a, e) => a + e.parts.length, 0);
 function fmt(v) {
@@ -79,7 +96,7 @@ function fmt(v) {
   if (typeof v === "boolean") return v ? "true" : "false";
   return String(v);
 }
-function call(ex, pi, args) { return fname(ex, pi) + "(" + args.map(fmt).join(", ") + ")"; }
+function call(ex, pi, args, lang) { return fname(ex, pi, lang) + "(" + args.map(fmt).join(", ") + ")"; }
 function stripComments(s) { return s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "").replace(/"(\\.|[^"\\])*"/g, '""'); }
 function same(got, exp) {
   if (Array.isArray(exp)) return Array.isArray(got) && got.length === exp.length && got.every((x, i) => same(x, exp[i]));
@@ -88,20 +105,22 @@ function same(got, exp) {
 const copy = (a) => a.map((x) => (Array.isArray(x) ? x.slice() : x));
 
 // Returns {ok, html}. Pure function of the code: the page and the tests both use it.
-function grade(ex, pi, code) {
-  const fn = fname(ex, pi), bad = (m) => ({ ok: false, html: '<div class="say wrong">' + m + "</div>" });
+function grade(ex, pi, code, lang) {
+  lang = langOf(lang); const JAVA = lang === "java";
+  const fn = fname(ex, pi, lang), bad = (m) => ({ ok: false, html: '<div class="say wrong">' + m + "</div>" });
   if (!ex.parts.includes(pi)) return bad("❌ לתרגיל הזה אין חלק כזה.");
   let comp;
-  try { comp = CsMini.compile(code, { lang: "java" }); }
+  try { comp = CsMini.compile(code, JAVA ? { lang: "java" } : undefined); }
   catch (e) {
     if (e && e.cs) return bad(`❌ הקוד לא מתקמפל${e.line ? " (שורה " + e.line + ")" : ""}:<br><b>${esc(e.message)}</b>`);
     return bad("❌ הקוד לא מתקמפל: " + esc(e && e.message || e));
   }
   const m = comp.methods[fn];
   if (!m) return bad(`❌ לא מצאתי פעולה בשם <code class="ltr">${fn}</code>. השם צריך להיות בדיוק כך (אותיות גדולות וקטנות חשובות).`);
-  const want = ex.ps.split(",").map((s) => s.trim().split(/\s+/)[0]);
-  if (m.params.length !== want.length || m.params.some((q, i) => q.type !== want[i]) || m.rt !== (ex.rt === "boolean" ? "bool" : ex.rt))
-    return bad(`❌ החתימה של הפעולה צריכה להיות <code class="ltr">${ex.rt} ${fn}(${ex.ps})</code>.`);
+  const canon = (t) => tyIn(t, "cs");   // CsMini reports boolean as bool
+  const want = ex.ps.split(",").map((s) => canon(s.trim().split(/\s+/)[0]));
+  if (m.params.length !== want.length || m.params.some((q, i) => canon(q.type) !== want[i]) || canon(m.rt) !== canon(ex.rt))
+    return bad(`❌ החתימה של הפעולה צריכה להיות <code class="ltr">${sigOf(ex, pi, lang)}</code>.`);
   const clean = stripComments(code);
   for (const [op, msg] of ex.forbid || []) if (clean.includes(op)) return bad("❌ " + msg + ".");
   if (pi === 0 && !m.recursive) return bad("❌ הפעולה לא קוראת לעצמה. בחלק הזה צריך לפתור ברקורסיה: איפה הקריאה ל-" + fn + " בתוך " + fn + "?");
@@ -121,7 +140,7 @@ function grade(ex, pi, code) {
       if (changed) { pass = false; gotTxt += " (והמערך השתנה)"; }
     }
     else gotTxt = { stack: "StackOverflow", loop: "לולאה אינסופית", div0: "חלוקה ב-0", index: "חריגה מהמערך", mem: "מערך גדול מדי", null: "null", noret: "לא הוחזר ערך", crash: "שגיאה" }[r.kind] || r.kind;
-    rows.push(`<tr class="${pass ? "ok" : ""}"><td class="ltr">${esc(call(ex, pi, args))}</td><td class="ltr">${esc(fmt(exp))}</td><td class="ltr ${pass ? "yes" : "no"}">${esc(gotTxt)} ${pass ? "✓" : "✗"}</td></tr>`);
+    rows.push(`<tr class="${pass ? "ok" : ""}"><td class="ltr">${esc(call(ex, pi, args, lang))}</td><td class="ltr">${esc(fmt(exp))}</td><td class="ltr ${pass ? "yes" : "no"}">${esc(gotTxt)} ${pass ? "✓" : "✗"}</td></tr>`);
     if (!pass && !firstFail) firstFail = { r, args, exp, isBase, tip, changed, after: a };
   }
   const table = `<div class="tscroll"><table class="trace"><tr><th>קריאה</th><th>${ex.mut ? "המערך צריך להיות" : "צריך להחזיר"}</th><th>${ex.mut ? "המערך אצלכם" : "הפעולה שלכם החזירה"}</th></tr>${rows.join("")}</table></div>`;
@@ -130,15 +149,17 @@ function grade(ex, pi, code) {
   if (!f.r.ok && f.r.kind === "stack") hint = pi === 0 ? `🔁 הרקורסיה לא נעצרת. בדקו את תנאי העצירה, ושכל קריאה מתקרבת אליו, למשל ${C("i + 1")} ולא i. ` + ex.base : "הקוד נכנס לעומק גדול מדי.";
   else if (!f.r.ok && f.r.kind === "loop") hint = "🔁 הלולאה לא נגמרת: משהו בתנאי שלה לא משתנה בתוך הלולאה.";
   else if (!f.r.ok && f.r.kind === "index") hint = `📏 פניתם למקום שלא קיים במערך. המקומות במערך הם מ-0 ועד ${C("arr.length - 1")} בלבד. בדקו את התנאי של הלולאה, ${C("i &lt; arr.length")} ולא ${C("i &lt;= arr.length")}, ובדקו כל פנייה ל-${C("arr[i + 1]")}. ` + (pi === 0 ? ex.base : "");
-  else if (!f.r.ok && f.r.kind === "noret") hint = "יש מסלול בקוד שבו הפעולה מסתיימת בלי return. ב-Java זו שגיאת קומפילציה: «missing return statement».";
+  else if (!f.r.ok && f.r.kind === "noret") hint = JAVA ? "יש מסלול בקוד שבו הפעולה מסתיימת בלי return. ב-Java זו שגיאת קומפילציה: «missing return statement»."
+                                                    : "יש מסלול בקוד שבו הפעולה מסתיימת בלי return. ב-C# זו שגיאת קומפילציה: «not all code paths return a value».";
   else if (!f.r.ok && f.r.kind === "div0") hint = "יש חלוקה ב-0. בדקו מה המכנה בקריאה הזו.";
   else if (f.changed) hint = "הפעולה שינתה את המערך שקיבלה. בתרגיל הזה רק קוראים מהמערך, לא כותבים לתוכו.";
   else if (ex.mut && f.r.ok && same(f.after[0], f.args[0]) && !same(f.exp, f.args[0])) hint = "💡 " + ex.unchanged;
   else if (f.tip) hint = "💡 " + f.tip;
   else if (f.isBase && ex.base) hint = "💡 המקרה הפשוט ביותר נכשל. " + ex.base;
   else hint = "💡 " + (f.isBase ? "" : "המקרים הפשוטים עובדים, אבל הצעד הכללי לא. ") + ex.step;
-  const what = ex.mut ? `אחרי <span class="ltr">${esc(call(ex, pi, f.args))}</span> המערך צריך להיות <span class="ltr">${esc(fmt(f.exp))}</span>.`
-                      : `<span class="ltr">${esc(call(ex, pi, f.args))}</span> צריך להחזיר <span class="ltr">${esc(fmt(f.exp))}</span>.`;
+  hint = LX(hint, lang);
+  const what = ex.mut ? `אחרי <span class="ltr">${esc(call(ex, pi, f.args, lang))}</span> המערך צריך להיות <span class="ltr">${esc(fmt(f.exp))}</span>.`
+                      : `<span class="ltr">${esc(call(ex, pi, f.args, lang))}</span> צריך להחזיר <span class="ltr">${esc(fmt(f.exp))}</span>.`;
   return { ok: false, html: `<div class="say wrong">✗ ${what}<br>${hint}</div>` + table };
 }
-if (typeof module !== "undefined" && module.exports) module.exports = { EX, PARTS, TOTAL, grade, fname, pkey, esc, fmt, skeleton };
+if (typeof module !== "undefined" && module.exports) module.exports = { EX, PARTS, TOTAL, grade, fname, pkey, esc, fmt, skeleton, sigOf, LX, LANGS, DEFAULT_LANG };

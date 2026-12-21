@@ -174,6 +174,8 @@ pre.cfill select{background:#0b0e20;border:1px solid var(--go);color:var(--text)
 .cpanel{max-width:900px;margin:0 auto}
 .cpanel .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
 .cpanel .parts{display:flex;gap:8px;justify-content:center;margin:10px 0}
+.cpanel .langsw{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin:10px 0 4px}
+.cpanel .langsw .tab{min-width:64px;font-family:"JetBrains Mono",monospace}
 .cpanel .sigline{margin:8px 0;line-height:1.6} .cpanel .sigline code{background:#0b0e20;padding:2px 6px;border-radius:6px}
 .cpanel .ltr{direction:ltr;unicode-bidi:isolate;font-family:"JetBrains Mono",monospace}
 .cpanel textarea.editor{width:100%;box-sizing:border-box;min-height:260px;background:#0b0e20;color:var(--text);border:1px solid var(--go);border-radius:12px;padding:12px;font-family:"JetBrains Mono",Consolas,monospace;font-size:15px;line-height:1.55;direction:ltr;text-align:left;tab-size:4;resize:vertical;font-variant-ligatures:none}
@@ -216,24 +218,33 @@ const app = getApps().length ? getApp() : initializeApp({ apiKey: "AIzaSyAhlN_gx
   authDomain: "benz-teach.firebaseapp.com", projectId: "benz-teach", appId: "1:930459546902:web:3efdc3deb25698ca1d8c37" });
 const auth = getAuth(app), db = getFirestore(app);
 const KEY = "benzteach-arrays1-java", FKEY = "benzteach-arrays1-java-finish", OLDKEY = "benzteach-arrays1-code";
+// C# / Java switch (Benzi TG 21.12 06:57Z): each language's code is kept under its own key; a part counts once,
+// as solved if the code of EITHER language passes when re-graded in that language.
+const LKEYS = { cs: "benzteach-arrays1-cs", java: KEY };
+const tried = (ex, pi, lg, s, code) => s.ok || code.replace(/\s+/g, "") !== skeleton(ex, pi, lg).replace(/\s+/g, "");
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const msg = (t) => { $("tMsg").textContent = t; $("tMsg").style.display = ""; };
 const pj = (s) => { try { return JSON.parse(s); } catch (e) { return null; } };
-const TOTAL = EX.reduce((a, e) => a + e.parts.length, 0);
+const TOTAL = EX.filter((e) => !e.optional).reduce((a, e) => a + e.parts.length, 0);   // an optional exercise is shown but not counted
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
 // grade one student: per part {code, claimed, ok}; re-run, never trust the stored "ok"
-async function gradeStudent(st) {
+async function gradeStudent(sts) {
   const parts = []; let ok = 0, claimed = 0; const t0 = performance.now();
   for (const ex of EX) for (const pi of ex.parts) {
-    const s = st[pkey(ex, pi)] || {}; const code = typeof s.code === "string" ? s.code : "";
-    let g = { ok: false }, note = "";
-    if (code.length > 20000) note = "הקוד ארוך מדי לבדיקה";
-    else if (performance.now() - t0 > 8000) note = "הבדיקה ארכה יותר מדי";
-    else if (s.ok || code.replace(/\s+/g, "") !== skeleton(ex, pi).replace(/\s+/g, "")) { try { g = grade(ex, pi, code); } catch (e) { g = { ok: false }; } await tick(); }
-    if (g.ok) ok++; if (s.ok) claimed++;
-    parts.push({ ex, pi, code: code.slice(0, 20000), ok: g.ok, claimed: !!s.ok, note });
+    let pOk = false, pClaimed = false, note = ""; const codes = [];
+    for (const lg of ["cs", "java"]) {
+      const s = (sts[lg] || {})[pkey(ex, pi)] || {}; const code = typeof s.code === "string" ? s.code : "";
+      let g = { ok: false };
+      if (code.length > 20000) note = "הקוד ארוך מדי לבדיקה";
+      else if (performance.now() - t0 > 8000) note = "הבדיקה ארכה יותר מדי";
+      else if (!pOk && tried(ex, pi, lg, s, code)) { try { g = grade(ex, pi, code, lg); } catch (e) { g = { ok: false }; } await tick(); }
+      if (g.ok) pOk = true; if (s.ok) pClaimed = true;
+      if (code.trim()) codes.push({ lg, code: code.slice(0, 20000), ok: g.ok });
+    }
+    if (pOk && !ex.optional) ok++; if (pClaimed && !ex.optional) claimed++;
+    parts.push({ ex, pi, codes, ok: pOk, claimed: pClaimed, note });
   }
   return { ok, claimed, parts };
 }
@@ -259,8 +270,11 @@ function detail(i) {
   if (r.g.claimed > r.g.ok) box.append(el("div", "say wrong", `⚠️ בדפדפן של התלמיד מסומנים ${r.g.claimed} חלקים כפתורים, אבל בבדיקה מחדש רק ${r.g.ok} עוברים.`));
   for (const p of r.g.parts) {
     const card = el("div", "task");
-    card.append(el("div", "tt", `${p.ex.title} · ${PARTS[p.pi][1]} ${p.ok ? "✓" : p.code.trim() ? "✗" : "— לא התחיל"}${p.note ? " (" + p.note + ")" : ""}`));
-    if (p.code.trim()) { const pre = el("pre", "ltr", p.code); pre.style.cssText = "white-space:pre-wrap;margin:6px 0 0;font-size:13px"; card.append(pre); }
+    card.append(el("div", "tt", `${p.ex.title} · ${PARTS[p.pi][1]} ${p.ok ? "✓" : p.codes.length ? "✗" : "— לא התחיל"}${p.note ? " (" + p.note + ")" : ""}`));
+    for (const c of p.codes) {
+      const lab = el("div", "muted", (c.ok ? "✓ " : "") + LANGS[c.lg]); lab.dir = "ltr"; lab.style.cssText = "margin:6px 0 0;text-align:left"; card.append(lab);
+      const pre = el("pre", "ltr", c.code); pre.style.cssText = "white-space:pre-wrap;margin:2px 0 0;font-size:13px"; card.append(pre);
+    }
     box.append(card);
   }
   box.scrollIntoView({ behavior: "smooth" });
@@ -277,17 +291,18 @@ async function teacher() {
   let other = 0, oldCs = []; rows = [];
   snap.forEach((d) => {
     const x = d.data() || {}, keys = x.keys || {};
-    if (!(KEY in keys)) { if (OLDKEY in keys) oldCs.push(String(x.name || "(בלי שם)").slice(0, 80)); else other++; return; }
+    if (!Object.values(LKEYS).some((k) => k in keys)) { if (OLDKEY in keys) oldCs.push(String(x.name || "(בלי שם)").slice(0, 80)); else other++; return; }
     const f = pj(keys[FKEY]);
-    rows.push({ name: String(x.name || "(בלי שם)").slice(0, 80), email: x.email ? String(x.email).slice(0, 120) : "⚠️ לא מאומת", st: pj(keys[KEY]) || {},
+    const sts = {}; for (const lg in LKEYS) { const v = pj(keys[LKEYS[lg]]); sts[lg] = v && typeof v === "object" && !Array.isArray(v) ? v : {}; }
+    rows.push({ name: String(x.name || "(בלי שם)").slice(0, 80), email: x.email ? String(x.email).slice(0, 120) : "⚠️ לא מאומת", sts,
       finish: f && f.name ? String(f.name).slice(0, 80) : "", when: x.updated ? stamp(x.updated) : "", g: null });
   });
-  const oldNote = oldCs.length ? ` ⚠️ ${oldCs.length} התחילו את הגרסה הקודמת ב-C# (לפני המעבר ל-Java), והקוד שלהם שם לא נבדק כאן: ${oldCs.join(", ")}.` : "";
+  const oldNote = oldCs.length ? ` ⚠️ ${oldCs.length} התחילו את טיוטת ה-C# הראשונה, מלפני המעבר ל-Java, והקוד שלהם שם לא נבדק כאן: ${oldCs.join(", ")}.` : "";
   if (!rows.length) { msg(`עוד אף תלמיד לא התחיל את התרגיל כשהוא מחובר עם Google.${other ? ` (${other} מחוברים בתרגולים אחרים.)` : ""}` + oldNote); return; }
   rows.sort((a, b) => a.name.localeCompare(b.name, "he"));
   $("tTable").style.display = ""; $("tTools").style.display = ""; drawTable();
   msg(`${rows.length} תלמידים התחילו את התרגיל. לחיצה על שורה מראה את הקוד של התלמיד.` + (other ? ` (${other} נוספים מחוברים רק בתרגולים אחרים.)` : "") + oldNote);
-  for (const r of rows) { r.g = await gradeStudent(r.st); drawTable(); }
+  for (const r of rows) { r.g = await gradeStudent(r.sts); drawTable(); }
   rows.sort((a, b) => b.g.ok - a.g.ok || a.name.localeCompare(b.name, "he")); drawTable();
 }
 onAuthStateChanged(auth, async (u) => {

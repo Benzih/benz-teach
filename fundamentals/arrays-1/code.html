@@ -174,6 +174,8 @@ pre.cfill select{background:#0b0e20;border:1px solid var(--go);color:var(--text)
 .cpanel{max-width:900px;margin:0 auto}
 .cpanel .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
 .cpanel .parts{display:flex;gap:8px;justify-content:center;margin:10px 0}
+.cpanel .langsw{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin:10px 0 4px}
+.cpanel .langsw .tab{min-width:64px;font-family:"JetBrains Mono",monospace}
 .cpanel .sigline{margin:8px 0;line-height:1.6} .cpanel .sigline code{background:#0b0e20;padding:2px 6px;border-radius:6px}
 .cpanel .ltr{direction:ltr;unicode-bidi:isolate;font-family:"JetBrains Mono",monospace}
 .cpanel textarea.editor{width:100%;box-sizing:border-box;min-height:260px;background:#0b0e20;color:var(--text);border:1px solid var(--go);border-radius:12px;padding:12px;font-family:"JetBrains Mono",Consolas,monospace;font-size:15px;line-height:1.55;direction:ltr;text-align:left;tab-size:4;resize:vertical;font-variant-ligatures:none}
@@ -194,7 +196,7 @@ body.bt-full{overflow:hidden}
 <header>
   <div class="crumbs"><a href="../../">Benz Teach</a> › <a href="../">יסודות</a> › מערכים › כתיבת קוד</div>
   <h1><span>מערכים</span> — כתיבת קוד</h1>
-  <div class="sub">כותבים את הפעולה ב-Java, לוחצים «בדוק», ורואים אם היא עובדת. אם לא, תקבלו רמז. בכל תרגיל כתוב אם פותרים אותו בלולאה, ברקורסיה, או בשתי הדרכים. הקוד רץ רק בדפדפן שלכם.</div>
+  <div class="sub">כותבים את הפעולה ב-<span class="ltr" dir="ltr" id="langName">Java</span>, לוחצים «בדוק», ורואים אם היא עובדת. אם לא, תקבלו רמז. בכל תרגיל כתוב אם פותרים אותו בלולאה, ברקורסיה, או בשתי הדרכים. הקוד רץ רק בדפדפן שלכם.</div>
 </header>
 <main class="cpanel">
   <div class="tabs" id="exTabs"></div>
@@ -203,6 +205,7 @@ body.bt-full{overflow:hidden}
   <section class="card" id="exCard">
     <div class="task"><div class="tt" id="exTitle"></div><div id="exText"></div></div>
     <div class="parts" id="partTabs"></div>
+    <div class="langsw" id="langSw" role="group" aria-label="שפת התכנות"><span class="muted">שפת התכנות:</span><button class="tab" type="button" data-lang="cs" dir="ltr" aria-pressed="false">C#</button><button class="tab" type="button" data-lang="java" dir="ltr" aria-pressed="false">Java</button></div>
     <div class="sigline">כתבו את הפעולה <code class="ltr" dir="ltr" id="sig" style="display:inline-block"></code> <span class="muted" id="rule"></span></div>
     <textarea id="code" class="editor" spellcheck="false" autocomplete="off" autocapitalize="off" dir="ltr"></textarea>
     <div class="row">
@@ -227,13 +230,21 @@ body.bt-full{overflow:hidden}
 <script src="arr1_tasks.js"></script>
 <script>
 "use strict";
-const KEY = "benzteach-arrays1-java";   // Java since 20.12 (the C# draft used benzteach-arrays1-code)
-let st = {}; try { st = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { st = {}; }
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+// Java keeps benzteach-arrays1-java (20.12); C# is the new benzteach-arrays1-cs (NOT the 2-hour C# draft key benzteach-arrays1-code, left as it was).
+// Progress is kept PER LANGUAGE (Benzi TG 21.12 06:57Z: a C# / Java switch): switching never overwrites the other
+// language's code, and a part counts as solved in whichever language solved it. Additive keys only.
+const KEYS = { cs: "benzteach-arrays1-cs", java: "benzteach-arrays1-java" };
+const LKEY = "benzteach-arrays1-lang";   // the student's chosen language (a benzteach- key, so it follows the account)
+const load = (k) => { try { const v = JSON.parse(localStorage.getItem(k) || "{}"); return v && typeof v === "object" && !Array.isArray(v) ? v : {}; } catch (e) { return {}; } };
+const ST = { cs: load(KEYS.cs), java: load(KEYS.java) };
+let lang = (() => { try { return langOf(localStorage.getItem(LKEY)); } catch (e) { return DEFAULT_LANG; } })();
+let st = ST[lang];
+const saveTo = (l) => { try { localStorage.setItem(KEYS[l], JSON.stringify(ST[l])); } catch (e) {} };
+const save = () => saveTo(lang);
 let cur = 0, part = 0;
 const $ = (id) => document.getElementById(id);
 
-const partOk = (e, pi) => !!(st[pkey(e, pi)] && st[pkey(e, pi)].ok);
+const partOk = (e, pi) => ["cs", "java"].some((l) => !!(ST[l][pkey(e, pi)] && ST[l][pkey(e, pi)].ok));
 const exDone = (e) => e.parts.every((pi) => partOk(e, pi));
 const unlocked = (i) => i === 0 || exDone(EX[i - 1]) || EX[i].parts.some((pi) => partOk(EX[i], pi));
 const kind = (e) => e.parts.length > 1 ? "שתי הדרכים" : PARTS[e.parts[0]][1];
@@ -250,23 +261,39 @@ function drawTabs() {
 function draw() {
   const ex = EX[cur];
   if (!ex.parts.includes(part)) part = ex.parts[0];
-  $("exTitle").textContent = ex.title; $("exText").innerHTML = ex.text;
+  $("exTitle").textContent = ex.title; $("exText").innerHTML = LX(ex.text, lang); drawLang();
   $("partTabs").innerHTML = ex.parts.map((pi) => `<button class="tab${pi === part ? " on" : ""}${partOk(ex, pi) ? " solved" : ""}" data-p="${pi}">${PARTS[pi][1]}${partOk(ex, pi) ? " ✓" : ""}</button>`).join("");
-  $("sig").textContent = `${ex.rt} ${fname(ex, part)}(${ex.ps})`;
+  $("sig").textContent = sigOf(ex, part, lang);
   $("rule").textContent = "· " + PARTS[part][2];
   const s = st[pkey(ex, part)];
-  $("code").value = s && typeof s.code === "string" ? s.code : skeleton(ex, part);
-  $("res").innerHTML = s && s.ok ? `<div class="say go">✓ פתרתם את ${ex.parts.length > 1 ? "החלק הזה" : "התרגיל הזה"}. אפשר להמשיך.</div>` : "";
+  $("code").value = s && typeof s.code === "string" ? s.code : skeleton(ex, part, lang);
+  $("res").innerHTML = solvedNote(ex, s);
   drawTabs();
 }
 $("exTabs").onclick = (e) => { const b = e.target.closest("[data-i]"); if (!b || !unlocked(+b.dataset.i)) return; keep(); cur = +b.dataset.i; part = EX[cur].parts[0]; draw(); };
 $("partTabs").onclick = (e) => { const b = e.target.closest("[data-p]"); if (!b) return; keep(); part = +b.dataset.p; draw(); };
 function keep() { const ex = EX[cur], k = pkey(ex, part); st[k] = Object.assign(st[k] || {}, { code: $("code").value }); save(); }
 $("code").addEventListener("input", keep);
-$("code").addEventListener("keydown", (e) => {
-  if (e.key === "Tab") { e.preventDefault(); const t = e.target, a = t.selectionStart; t.setRangeText("    ", a, t.selectionEnd, "end"); keep(); }
-});
-$("reset").onclick = () => { const ex = EX[cur]; st[pkey(ex, part)] = { code: skeleton(ex, part) }; save(); draw(); };
+// Tab / Shift+Tab / Enter / "}" are handled by editor_extras.html (added by build.py). This page used to insert 4 spaces on
+// Tab too, and with both listeners one Tab gave 8 spaces and Shift+Tab did nothing (measured on the live page 21.12).
+$("reset").onclick = () => { const ex = EX[cur]; st[pkey(ex, part)] = { code: skeleton(ex, part, lang) }; save(); draw(); };
+function drawLang() {
+  document.querySelectorAll("#langSw [data-lang]").forEach((b) => { const on = b.dataset.lang === lang; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); });
+  $("langName").textContent = LANGS[lang];
+}
+function solvedNote(ex, s) {
+  const other = lang === "cs" ? "java" : "cs";
+  if (s && s.ok) return `<div class="say go">✓ פתרתם את ${ex.parts.length > 1 ? "החלק הזה" : "התרגיל הזה"}. אפשר להמשיך.</div>`;
+  const o = ST[other][pkey(ex, part)];
+  return o && o.ok ? `<div class="say go">✓ את החלק הזה כבר פתרתם ב-<span class="ltr" dir="ltr">${LANGS[other]}</span>, והוא נספר. אפשר לפתור אותו גם ב-<span class="ltr" dir="ltr">${LANGS[lang]}</span>, או להמשיך.</div>` : "";
+}
+$("langSw").onclick = (e) => {
+  const b = e.target.closest("[data-lang]"); if (!b || b.dataset.lang === lang) return;
+  keep(); lang = langOf(b.dataset.lang); st = ST[lang];
+  try { localStorage.setItem(LKEY, lang); } catch (e2) {}
+  draw();
+};
+
 
 const FKEY = "benzteach-arrays1-java-finish";
 const CODE_ALPHA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -304,18 +331,73 @@ function renderFinish(all) {
   };
 }
 $("check").onclick = () => {
-  const ex = EX[cur], k = pkey(ex, part); keep();
+  const ex = EX[cur], k = pkey(ex, part), L = lang, S = st; keep();
   $("check").disabled = true;
   setTimeout(() => {
-    let g; try { g = grade(ex, part, $("code").value); } catch (e) { g = { ok: false, html: '<div class="say wrong">שגיאה פנימית בבודק: ' + esc(e.message) + "</div>" }; }
+    let g; try { g = grade(ex, part, $("code").value, L); } catch (e) { g = { ok: false, html: '<div class="say wrong">שגיאה פנימית בבודק: ' + esc(e.message) + "</div>" }; }
     $("res").innerHTML = g.html; $("check").disabled = false;
-    if (g.ok) { st[k].ok = true; save(); draw(); $("res").innerHTML = g.html; }
+    if (g.ok) { S[k].ok = true; saveTo(L); draw(); $("res").innerHTML = g.html; }
   }, 30);
 };
-window.__grade = grade; window.__EX = EX; window.finishCode = finishCode;
+window.__grade = grade; window.__lang = () => lang; window.__EX = EX; window.finishCode = finishCode;
 cur = (() => { for (let i = 0; i < EX.length; i++) if (unlocked(i) && !exDone(EX[i])) return i; return 0; })();
 part = EX[cur].parts.find((pi) => !partOk(EX[cur], pi)) ?? EX[cur].parts[0];
 draw();
+</script>
+<style>
+.cpanel .edwrap{display:flex;direction:ltr;align-items:stretch;background:#0b0e20;border:1px solid var(--go);border-radius:12px;overflow:hidden}
+.cpanel .edwrap textarea.editor{border:0;border-radius:0;flex:1 1 auto;min-width:0;white-space:pre;overflow-x:auto;overflow-wrap:normal}
+.cpanel .edwrap .gutter{flex:0 0 auto;min-width:2.4em;box-sizing:border-box;padding:12px 8px 12px 10px;text-align:right;color:#6b74a3;border-right:1px solid #252b52;font-family:"JetBrains Mono",Consolas,monospace;white-space:pre;overflow:hidden;user-select:none;-webkit-user-select:none}
+.cpanel .card.full .edwrap{flex:1 1 auto;min-height:55vh}
+.cpanel .card.full .edwrap textarea.editor{min-height:0}
+</style>
+<script>
+/* Editor extras (Benzi, class 21.12.2026): line numbers beside the code + auto-indent (Enter keeps the line's indent,
+   one more level after "{", "}" on an empty line steps back, Tab = 4 spaces, Shift+Tab removes up to 4). */
+(function () {
+  var ta = document.getElementById("code"); if (!ta || ta.dataset.extras) return; ta.dataset.extras = "1";
+  var IND = "    ";
+  ta.setAttribute("wrap", "off");
+  var wrap = document.createElement("div"); wrap.className = "edwrap";
+  var gut = document.createElement("div"); gut.className = "gutter"; gut.setAttribute("aria-hidden", "true");
+  ta.parentNode.insertBefore(wrap, ta); wrap.appendChild(gut); wrap.appendChild(ta);
+  function syncStyle() { var cs = getComputedStyle(ta); gut.style.fontSize = cs.fontSize; gut.style.lineHeight = cs.lineHeight;
+    gut.style.paddingTop = cs.paddingTop; gut.style.paddingBottom = cs.paddingBottom; }
+  var last = -1;
+  function nums() { var n = ta.value.split("\n").length; if (n !== last) { var s = ""; for (var i = 1; i <= n; i++) s += i + (i < n ? "\n" : ""); gut.textContent = s + "\n\n"; last = n; } gut.scrollTop = ta.scrollTop; }
+  function refresh() { syncStyle(); nums(); }
+  ta.addEventListener("input", nums); ta.addEventListener("scroll", function () { gut.scrollTop = ta.scrollTop; });
+  window.addEventListener("resize", refresh);
+  var fb = document.getElementById("fullBtn"); if (fb) fb.addEventListener("click", function () { setTimeout(refresh, 0); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") setTimeout(refresh, 0); });
+  new MutationObserver(function () { setTimeout(refresh, 0); }).observe(ta.closest(".card") || document.body, { attributes: true, attributeFilter: ["class"] });
+  // the page sets ta.value from code (exercise/part switch, reset) without an input event: poll cheaply
+  setInterval(nums, 400);
+  function put(text, from, to) {   // replace [from,to) and keep Ctrl+Z working where the browser allows it
+    ta.focus(); ta.setSelectionRange(from, to);
+    var ok = false; try { ok = document.execCommand("insertText", false, text); } catch (err) { ok = false; }
+    if (!ok) { ta.setRangeText(text, from, to, "end"); ta.dispatchEvent(new Event("input", { bubbles: true })); }
+  }
+  ta.addEventListener("keydown", function (e) {
+    if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
+    var v = ta.value, s = ta.selectionStart, en = ta.selectionEnd;
+    var ls = v.lastIndexOf("\n", s - 1) + 1, line = v.slice(ls, s), lead = (line.match(/^[ \t]*/) || [""])[0];
+    if (e.key === "Enter") {
+      e.preventDefault();
+      var extra = /\{\s*$/.test(line) ? IND : "";
+      var after = v.slice(en, (v.indexOf("\n", en) + 1 || v.length + 1) - 1);
+      if (extra && /^\s*\}/.test(after)) { put("\n" + lead + extra + "\n" + lead, s, en); var p = s + 1 + lead.length + extra.length; ta.setSelectionRange(p, p); }
+      else put("\n" + lead + extra, s, en);
+    } else if (e.key === "}" && s === en && /^[ \t]+$/.test(line)) {
+      e.preventDefault(); var cut = Math.min(4, line.length); put(line.slice(0, line.length - cut) + "}", ls, s);
+    } else if (e.key === "Tab") {
+      e.preventDefault();
+      if (e.shiftKey) { var le = v.slice(ls).match(/^ {1,4}|^\t/); if (le) { put("", ls, ls + le[0].length); } }
+      else put(IND, s, en);
+    }
+  });
+  refresh();
+})();
 </script>
 <script type="module">
 // Benz Teach account: Google sign-in + progress sync. Every page's progress lives in localStorage under
@@ -521,61 +603,5 @@ if (isSignInWithEmailLink(auth, location.href)) {
 setInterval(push, 5000);
 addEventListener("pagehide", push);
 </script>
-<style>
-.cpanel .edwrap{display:flex;direction:ltr;align-items:stretch;background:#0b0e20;border:1px solid var(--go);border-radius:12px;overflow:hidden}
-.cpanel .edwrap textarea.editor{border:0;border-radius:0;flex:1 1 auto;min-width:0;white-space:pre;overflow-x:auto;overflow-wrap:normal}
-.cpanel .edwrap .gutter{flex:0 0 auto;min-width:2.4em;box-sizing:border-box;padding:12px 8px 12px 10px;text-align:right;color:#6b74a3;border-right:1px solid #252b52;font-family:"JetBrains Mono",Consolas,monospace;white-space:pre;overflow:hidden;user-select:none;-webkit-user-select:none}
-.cpanel .card.full .edwrap{flex:1 1 auto;min-height:55vh}
-.cpanel .card.full .edwrap textarea.editor{min-height:0}
-</style>
-<script>
-/* Editor extras (Benzi, class 21.12.2026): line numbers beside the code + auto-indent (Enter keeps the line's indent,
-   one more level after "{", "}" on an empty line steps back, Tab = 4 spaces, Shift+Tab removes up to 4). */
-(function () {
-  var ta = document.getElementById("code"); if (!ta || ta.dataset.extras) return; ta.dataset.extras = "1";
-  var IND = "    ";
-  ta.setAttribute("wrap", "off");
-  var wrap = document.createElement("div"); wrap.className = "edwrap";
-  var gut = document.createElement("div"); gut.className = "gutter"; gut.setAttribute("aria-hidden", "true");
-  ta.parentNode.insertBefore(wrap, ta); wrap.appendChild(gut); wrap.appendChild(ta);
-  function syncStyle() { var cs = getComputedStyle(ta); gut.style.fontSize = cs.fontSize; gut.style.lineHeight = cs.lineHeight;
-    gut.style.paddingTop = cs.paddingTop; gut.style.paddingBottom = cs.paddingBottom; }
-  var last = -1;
-  function nums() { var n = ta.value.split("\n").length; if (n !== last) { var s = ""; for (var i = 1; i <= n; i++) s += i + (i < n ? "\n" : ""); gut.textContent = s + "\n\n"; last = n; } gut.scrollTop = ta.scrollTop; }
-  function refresh() { syncStyle(); nums(); }
-  ta.addEventListener("input", nums); ta.addEventListener("scroll", function () { gut.scrollTop = ta.scrollTop; });
-  window.addEventListener("resize", refresh);
-  var fb = document.getElementById("fullBtn"); if (fb) fb.addEventListener("click", function () { setTimeout(refresh, 0); });
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape") setTimeout(refresh, 0); });
-  new MutationObserver(function () { setTimeout(refresh, 0); }).observe(ta.closest(".card") || document.body, { attributes: true, attributeFilter: ["class"] });
-  // the page sets ta.value from code (exercise/part switch, reset) without an input event: poll cheaply
-  setInterval(nums, 400);
-  function put(text, from, to) {   // replace [from,to) and keep Ctrl+Z working where the browser allows it
-    ta.focus(); ta.setSelectionRange(from, to);
-    var ok = false; try { ok = document.execCommand("insertText", false, text); } catch (err) { ok = false; }
-    if (!ok) { ta.setRangeText(text, from, to, "end"); ta.dispatchEvent(new Event("input", { bubbles: true })); }
-  }
-  ta.addEventListener("keydown", function (e) {
-    if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
-    var v = ta.value, s = ta.selectionStart, en = ta.selectionEnd;
-    var ls = v.lastIndexOf("\n", s - 1) + 1, line = v.slice(ls, s), lead = (line.match(/^[ \t]*/) || [""])[0];
-    if (e.key === "Enter") {
-      e.preventDefault();
-      var extra = /\{\s*$/.test(line) ? IND : "";
-      var after = v.slice(en, (v.indexOf("\n", en) + 1 || v.length + 1) - 1);
-      if (extra && /^\s*\}/.test(after)) { put("\n" + lead + extra + "\n" + lead, s, en); var p = s + 1 + lead.length + extra.length; ta.setSelectionRange(p, p); }
-      else put("\n" + lead + extra, s, en);
-    } else if (e.key === "}" && s === en && /^[ \t]+$/.test(line)) {
-      e.preventDefault(); var cut = Math.min(4, line.length); put(line.slice(0, line.length - cut) + "}", ls, s);
-    } else if (e.key === "Tab") {
-      e.preventDefault();
-      if (e.shiftKey) { var le = v.slice(ls).match(/^ {1,4}|^\t/); if (le) { put("", ls, ls + le[0].length); } }
-      else put(IND, s, en);
-    }
-  });
-  refresh();
-})();
-</script>
-
 </body>
 </html>
