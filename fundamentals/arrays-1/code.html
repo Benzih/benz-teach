@@ -179,6 +179,10 @@ pre.cfill select{background:#0b0e20;border:1px solid var(--go);color:var(--text)
 .cpanel textarea.editor{width:100%;box-sizing:border-box;min-height:260px;background:#0b0e20;color:var(--text);border:1px solid var(--go);border-radius:12px;padding:12px;font-family:"JetBrains Mono",Consolas,monospace;font-size:15px;line-height:1.55;direction:ltr;text-align:left;tab-size:4;resize:vertical;font-variant-ligatures:none}
 .cpanel .row{display:flex;gap:14px;align-items:center;margin-top:10px}
 .cpanel .res table.trace td{direction:ltr}
+.cpanel .card.full{position:fixed;inset:0;z-index:9000;border-radius:0;margin:0;overflow:auto;display:flex;flex-direction:column;padding:14px 18px}
+.cpanel .card.full textarea.editor{flex:1 1 auto;min-height:55vh;font-size:19px;resize:none}
+.cpanel .card.full .res{max-height:30vh;overflow:auto}
+body.bt-full{overflow:hidden}
 .cpanel .exl{direction:ltr;unicode-bidi:isolate;text-align:left;font-family:"JetBrains Mono",monospace;font-size:14px;background:#0b0e20;border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin:6px 0 2px;overflow-wrap:anywhere}
 .cpanel .task code.ltr{background:#0b0e20;padding:1px 5px;border-radius:5px;font-size:.92em}
 .cpanel #sig,.cpanel .say .ltr{display:inline-block!important;max-width:100%;box-sizing:border-box;white-space:normal;overflow-wrap:anywhere;vertical-align:bottom}
@@ -204,11 +208,21 @@ pre.cfill select{background:#0b0e20;border:1px solid var(--go);color:var(--text)
     <div class="row">
       <button class="btn main" id="check">▶ בדוק</button>
       <button class="linkbtn" id="reset">התחל מחדש</button>
+      <button class="linkbtn" id="fullBtn" type="button" aria-pressed="false">⛶ מסך מלא</button>
     </div>
     <div id="res" class="res"></div>
   </section>
   <footer><a href="../">← יסודות</a> · <a href="../for-loops/practice.html">תרגול לולאות for</a></footer>
 </main>
+<script>
+(function(){ var c=document.getElementById("exCard"), b=document.getElementById("fullBtn"), ed=document.getElementById("code");
+  if(!c||!b) return;
+  function set(on){ c.classList.toggle("full",on); document.body.classList.toggle("bt-full",on);
+    b.textContent=on?"✕ יציאה ממסך מלא":"⛶ מסך מלא"; b.setAttribute("aria-pressed",on?"true":"false"); if(ed) ed.focus(); }
+  b.addEventListener("click",function(){ set(!c.classList.contains("full")); });
+  document.addEventListener("keydown",function(e){ if(e.key==="Escape"&&c.classList.contains("full")) set(false); });
+})();
+</script>
 <script src="csmini.js"></script>
 <script src="arr1_tasks.js"></script>
 <script>

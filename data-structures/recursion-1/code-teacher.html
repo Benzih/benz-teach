@@ -179,6 +179,10 @@ pre.cfill select{background:#0b0e20;border:1px solid var(--go);color:var(--text)
 .cpanel textarea.editor{width:100%;box-sizing:border-box;min-height:260px;background:#0b0e20;color:var(--text);border:1px solid var(--go);border-radius:12px;padding:12px;font-family:"JetBrains Mono",Consolas,monospace;font-size:15px;line-height:1.55;direction:ltr;text-align:left;tab-size:4;resize:vertical;font-variant-ligatures:none}
 .cpanel .row{display:flex;gap:14px;align-items:center;margin-top:10px}
 .cpanel .res table.trace td{direction:ltr}
+.cpanel .card.full{position:fixed;inset:0;z-index:9000;border-radius:0;margin:0;overflow:auto;display:flex;flex-direction:column;padding:14px 18px}
+.cpanel .card.full textarea.editor{flex:1 1 auto;min-height:55vh;font-size:19px;resize:none}
+.cpanel .card.full .res{max-height:30vh;overflow:auto}
+body.bt-full{overflow:hidden}
 </style>
 </head>
 <body>
