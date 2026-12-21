@@ -304,7 +304,8 @@ draw();
 // keys that start with "benzteach-"; this mirrors those keys into Firestore progress/{uid}, so a student who
 // signs in on another computer continues where they stopped. Pages themselves are untouched.
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-import { getAuth, onAuthStateChanged, signInWithPopup, signInWithRedirect, signOut, GoogleAuthProvider }
+import { getAuth, onAuthStateChanged, signInWithPopup, signInWithRedirect, signOut, GoogleAuthProvider,
+  sendSignInLinkToEmail, isSignInWithEmailLink, signInWithEmailLink }
   from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, serverTimestamp }
   from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
@@ -315,6 +316,7 @@ const PRE = "benzteach-";
 const box = document.getElementById("btAcct");
 const snap = () => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i);
   if (k && k.startsWith(PRE)) o[k] = localStorage.getItem(k); } return o; };
+const wipeLocal = () => Object.keys(snap()).forEach(k => localStorage.removeItem(k));
 const parse = s => { try { return JSON.parse(s); } catch (e) { return undefined; } };
 // Two copies of one key: lists are joined (a solved exercise stays solved), anything else keeps this computer's.
 function mergeVal(local, cloud) {
@@ -325,9 +327,13 @@ function mergeVal(local, cloud) {
     return JSON.stringify(out); }
   return local;
 }
-let user = null, pushed = "";
+// merged: this account's cloud copy has been read and merged in. Until then nothing is pushed: an early push
+// (the 5 s timer, pagehide) would overwrite the cloud with whatever this computer happens to hold.
+let user = null, pushed = "", merged = false, authGen = 0, lastUid = null, syncing = Promise.resolve();
+let linkPending = false, reloadWanted = false, authKnown;
+const firstAuth = new Promise(r => { authKnown = r; });   // resolved by the first auth callback: who is signed in here is known
 async function push() {
-  if (!user) return; const s = snap(), j = JSON.stringify(s); if (j === pushed) return;
+  if (!user || !merged) return; const s = snap(), j = JSON.stringify(s); if (j === pushed) return;
   try { await setDoc(doc(db, "progress", user.uid), Object.assign({ keys: s, updated: serverTimestamp(), name: user.displayName || "" }, user.email ? { email: user.email } : {}));
         pushed = j; } catch (e) { console.warn("benzteach sync", e); }
 }
@@ -343,10 +349,16 @@ function draw() {
   const b = document.createElement("button"); b.className = "acctbtn";
   if (user) {
     const n = document.createElement("span"); n.className = "acctname";
-    n.textContent = "👤 " + ((user.displayName || user.email || "").split(" ")[0]) + " · ההתקדמות נשמרת";
+    const who = document.createElement("span"); who.className = "acctwho";
+    if (user.displayName) who.textContent = user.displayName.split(" ")[0];
+    else {   // an email-link account has no name: the address, left-to-right, cut with … on a phone
+      who.textContent = user.email || ""; who.dir = "ltr";
+      who.style.cssText = "display:inline-block;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom;unicode-bidi:isolate";
+    }
+    n.append("👤 ", who, " · ההתקדמות נשמרת");
     b.textContent = "התנתקות";
     b.onclick = async () => { await push(); await signOut(auth);
-      Object.keys(snap()).forEach(k => localStorage.removeItem(k));   // shared computer: the next student starts clean
+      wipeLocal(); localStorage.removeItem(MAILKEY);   // shared computer: the next student starts clean
       location.reload(); };
     box.append(n, b);
   } else {
@@ -358,23 +370,136 @@ function draw() {
         if (c.includes("popup-blocked")) return signInWithRedirect(auth, p);
         if (c.includes("popup-closed") || c.includes("cancelled-popup")) return;
         console.warn(e); showErr(); } };
-    box.append(b);
+    const mb = document.createElement("button"); mb.className = "acctbtn acctmailbtn";
+    mb.textContent = "התחברות עם מייל";
+    mb.title = "בלי סיסמה: שולחים לכם קישור למייל";
+    mb.onclick = () => { mail.mode = mail.mode === "ask" ? null : "ask"; mail.msg = ""; draw(); };
+    box.append(b, mb);
   }
+  drawMail();   // also when someone is signed in: a link for another student asks for its address here
 }
-onAuthStateChanged(auth, async u => {
-  user = u; draw(); if (!u) return;
+// Email-link sign-in (21.12.2026): Ministry of Education accounts block Google sign-in for outside sites
+// (admin_policy_enforced), so a student can ask for a one-time link by email instead. No password anywhere.
+// MAILKEY holds {email, ts} for an hour; it does NOT start with PRE, so it is never synced to the cloud.
+const MAILKEY = "bt-signin-email", MAIL_TTL = 3600 * 1000;
+const LINK_PARAMS = ["apiKey", "oobCode", "mode", "lang", "continueUrl", "tenantId", "link", "deep_link_id"];
+const mail = { mode: null, msg: "", err: false, to: "", draft: "", link: "" };   // mode: null | ask | sent | confirm
+function cleanUrl(withHash) {
+  const u = new URL(location.href); LINK_PARAMS.forEach(p => u.searchParams.delete(p));
+  return u.pathname + u.search + (withHash ? u.hash : "");
+}
+function savedMail() {   // the address this computer asked a link for, if that was within the hour
+  const v = parse(localStorage.getItem(MAILKEY) || "");
+  const age = v && typeof v.ts === "number" ? Date.now() - v.ts : -1;
+  if (v && typeof v.email === "string" && v.email && age >= 0 && age < MAIL_TTL) return v.email;
+  localStorage.removeItem(MAILKEY); return null;
+}
+function mailErr(e, finishing) {
+  const c = String(e && e.code || "");
+  if (c.includes("invalid-action-code") || c.includes("expired-action-code")) return "הקישור כבר שומש או פג תוקפו — שלחו קישור חדש.";
+  if (c.includes("invalid-email") || c.includes("missing-email"))
+    return finishing ? "המייל לא תואם לקישור. כתבו את אותו המייל שאליו נשלח הקישור." : "כתובת המייל לא תקינה. בדקו ונסו שוב.";
+  if (c.includes("operation-not-allowed") || c.includes("unauthorized-continue-uri") || c.includes("unauthorized-domain"))
+    return "ההתחברות במייל עוד לא הופעלה באתר. ספרו למורה.";
+  if (c.includes("quota-exceeded") || c.includes("too-many-requests")) return "נשלחו יותר מדי קישורים. נסו שוב מאוחר יותר.";
+  if (c.includes("network-request-failed")) return "אין חיבור לאינטרנט. בדקו את החיבור ונסו שוב.";
+  return "משהו השתבש. נסו שוב, ואם זה חוזר ספרו למורה.";
+}
+const line = (t, cls) => { const s = document.createElement("span"); s.className = cls || "acctmsg";
+  s.style.cssText = "display:block;font-size:12px;max-width:300px"; s.textContent = t; return s; };
+function drawMail() {
+  if (!box || !mail.mode || (user && mail.mode !== "confirm")) return;
+  const w = document.createElement("span"); w.className = "acctmail";
+  w.style.cssText = "display:block;margin-top:4px";
+  if (mail.mode === "sent") {
+    w.append(line("שלחנו קישור למייל הזה"));
+    const a = line(mail.to); a.className = "acctmailto"; a.dir = "ltr";
+    a.style.direction = "ltr"; a.style.unicodeBidi = "isolate"; a.style.textAlign = "right";
+    w.append(a, line("פתחו את המייל במחשב הזה ולחצו על הקישור. לא הגיע? בדקו בספאם."));
+  } else {
+    if (mail.mode === "confirm") w.append(line("פתחתם את הקישור במכשיר אחר. כתבו שוב את המייל שאליו נשלח הקישור."));
+    const f = document.createElement("form"); f.className = "acctmailform"; f.style.cssText = "display:flex;gap:6px;flex-wrap:wrap";
+    const i = document.createElement("input"); i.type = "email"; i.id = "btMail"; i.dir = "ltr"; i.autocomplete = "email";
+    i.placeholder = "name@example.com"; i.value = mail.draft; i.required = true;
+    i.style.cssText = "font:inherit;padding:4px 8px;border-radius:8px;border:1px solid #556;min-width:200px";
+    i.oninput = () => { mail.draft = i.value; };
+    const s = document.createElement("button"); s.type = "submit"; s.className = "acctbtn";
+    s.textContent = mail.mode === "confirm" ? "כניסה" : "שלחו לי קישור";
+    f.onsubmit = ev => { ev.preventDefault(); s.disabled = true;
+      (mail.mode === "confirm" ? finishLink(i.value) : sendLink(i.value)); };
+    f.append(i, s); w.append(f);
+  }
+  if (mail.msg) w.append(line(mail.msg, mail.err ? "accterr" : "acctmsg"));
+  box.append(w);
+}
+async function sendLink(email) {
+  email = String(email || "").trim(); mail.draft = email;
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { mail.msg = "כתובת המייל לא תקינה. בדקו ונסו שוב."; mail.err = true; return draw(); }
+  try {
+    auth.languageCode = "he";
+    await sendSignInLinkToEmail(auth, email, { url: location.origin + cleanUrl(false), handleCodeInApp: true });
+    localStorage.setItem(MAILKEY, JSON.stringify({ email, ts: Date.now() }));
+    mail.mode = "sent"; mail.to = email; mail.msg = ""; mail.err = false;
+  } catch (e) { console.warn("benzteach mail link", e && e.code); mail.msg = mailErr(e, false); mail.err = true; }
+  draw();
+}
+async function finishLink(email) {
+  email = String(email || "").trim(); mail.draft = email;
+  if (!mail.link) return draw();
+  if (!email) { mail.mode = "confirm"; mail.msg = ""; return draw(); }
+  try {
+    const cur = auth.currentUser;
+    if (cur && String(cur.email || "").toLowerCase() !== email.toLowerCase()) {
+      // another student is still signed in here: save their progress, sign them out, and start this one clean,
+      // so nothing of theirs is merged into the new account
+      await syncing; await push(); await signOut(auth); wipeLocal(); reloadWanted = false;
+    }
+    await signInWithEmailLink(auth, email, mail.link);
+    localStorage.removeItem(MAILKEY); mail.mode = null; mail.msg = ""; mail.link = ""; mail.draft = "";
+    linkPending = false;
+    if (reloadWanted && !sessionStorage.getItem("bt-merged")) { sessionStorage.setItem("bt-merged", "1"); location.reload(); return; }
+  } catch (e) {
+    const c = String(e && e.code || ""); console.warn("benzteach mail link", c);
+    mail.msg = mailErr(e, true); mail.err = true;
+    if (c.includes("action-code")) { localStorage.removeItem(MAILKEY); mail.mode = "ask"; mail.link = ""; mail.draft = ""; linkPending = false; }
+    else if (c.includes("invalid-email") || c.includes("missing-email")) { localStorage.removeItem(MAILKEY); mail.mode = "confirm"; mail.draft = ""; }
+    else mail.mode = "confirm";
+  }
+  draw();
+}
+async function sync(u, gen) {
   try {
     const d = await getDoc(doc(db, "progress", u.uid));
+    if (gen !== authGen) return;   // the account changed while this was read: it is someone else's now
     const cloud = (d.exists() && d.data().keys) || {}, local = snap(); let changed = false;
     for (const k of new Set([...Object.keys(local), ...Object.keys(cloud)])) {
       const v = mergeVal(local[k], cloud[k]);
       if (v != null && v !== local[k]) { localStorage.setItem(k, v); changed = true; }
     }
+    merged = true;
     await push();
+    if (changed && linkPending) { reloadWanted = true; return; }   // a reload now would lose the sign-in link
     if (changed && !sessionStorage.getItem("bt-merged")) { sessionStorage.setItem("bt-merged", "1"); location.reload(); return; }
     sessionStorage.removeItem("bt-merged");
-  } catch (e) { console.warn("benzteach sync", e); }
+  } catch (e) { console.warn("benzteach sync", e); }   // merged stays false: nothing is pushed over the cloud copy
+}
+onAuthStateChanged(auth, u => {
+  const gen = ++authGen;
+  if (!u || u.uid !== lastUid) { pushed = ""; merged = false; }
+  lastUid = u ? u.uid : null;
+  user = u; draw();
+  if (u) syncing = sync(u, gen);   // set before firstAuth resolves, so a link waits for THIS merge
+  authKnown();
 });
+if (isSignInWithEmailLink(auth, location.href)) {
+  mail.link = location.href; linkPending = true;
+  history.replaceState(history.state, "", cleanUrl(true));   // always: the code never stays in the address bar
+  (async () => {
+    await firstAuth;   // who is signed in on this computer must be known (and their merge started) before deciding
+    const saved = savedMail();
+    if (saved) finishLink(saved); else { mail.mode = "confirm"; draw(); }
+  })();
+}
 setInterval(push, 5000);
 addEventListener("pagehide", push);
 </script>
