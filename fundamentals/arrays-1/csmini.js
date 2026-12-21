@@ -559,16 +559,17 @@
     function __noret(n) { throw new __RtErr("noret", n); }
   `;
 
-  // Build a runner: returns call(name, args) -> {ok, value} | {ok:false, kind, msg}
+  // Build a runner: returns call(name, args) -> {ok, value} | {ok:false, kind, msg}; both carry ticks = loop iterations +
+  // method entries + allocated array cells of THIS call (complexity unit, 21.12: the grader compares it to a budget).
   function makeRunner(compiled) {
     const body = RUNTIME + compiled.js + `
       return function (name, args) {
         __depth = 0; __ticks = 0; __out = "";
-        try { const v = eval("m_" + name).apply(null, args); return { ok: true, value: v, out: __out }; }
+        try { const v = eval("m_" + name).apply(null, args); return { ok: true, value: v, out: __out, ticks: __ticks }; }
         catch (e) {
-          if (e instanceof __RtErr) return { ok: false, kind: e.kind, msg: e.message, out: __out };
-          if (e instanceof RangeError) return { ok: false, kind: "stack", msg: "StackOverflow", out: __out };
-          return { ok: false, kind: "crash", msg: String(e && e.message || e), out: __out };
+          if (e instanceof __RtErr) return { ok: false, kind: e.kind, msg: e.message, out: __out, ticks: __ticks };
+          if (e instanceof RangeError) return { ok: false, kind: "stack", msg: "StackOverflow", out: __out, ticks: __ticks };
+          return { ok: false, kind: "crash", msg: String(e && e.message || e), out: __out, ticks: __ticks };
         }
       };`;
     return new Function(body)();
