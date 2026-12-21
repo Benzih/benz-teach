@@ -296,10 +296,12 @@ function mergeVal(local, cloud) {
 // merged: this account's cloud copy has been read and merged in. Until then nothing is pushed: an early push
 // (the 5 s timer, pagehide) would overwrite the cloud with whatever this computer happens to hold.
 let user = null, pushed = "", merged = false, authGen = 0, lastUid = null, syncing = Promise.resolve();
-let linkPending = false, reloadWanted = false, authKnown;
+let linkPending = false, reloadWanted = false, authKnown, busy = false;
 const firstAuth = new Promise(r => { authKnown = r; });   // resolved by the first auth callback: who is signed in here is known
 async function push() {
-  if (!user || !merged) return; const s = snap(), j = JSON.stringify(s); if (j === pushed) return;
+  if (!user || !merged) return;
+  if (stale()) { refresh(); return; }   // this tab sat hidden: re-read the cloud before writing over it
+  const s = snap(), j = JSON.stringify(s); if (j === pushed) return;
   try { await setDoc(doc(db, "progress", user.uid), Object.assign({ keys: s, updated: serverTimestamp(), name: user.displayName || "" }, user.email ? { email: user.email } : {}));
         pushed = j; } catch (e) { console.warn("benzteach sync", e); }
 }
@@ -323,7 +325,9 @@ function draw() {
     }
     n.append("👤 ", who, " · ההתקדמות נשמרת");
     b.textContent = "התנתקות";
-    b.onclick = async () => { await push(); await signOut(auth);
+    b.onclick = async () => { await syncing; if (!merged) { syncing = sync(user, authGen); await syncing; }
+      if (!merged) { box.append(line("אין חיבור כרגע, ולכן ההתקדמות עוד לא נשמרה. נסו להתנתק שוב בעוד רגע.", "accterr")); return; }
+      await push(); await signOut(auth);
       wipeLocal(); localStorage.removeItem(MAILKEY);   // shared computer: the next student starts clean
       location.reload(); };
     box.append(n, b);
@@ -434,6 +438,7 @@ async function finishLink(email) {
   draw();
 }
 async function sync(u, gen) {
+  busy = true;
   try {
     const d = await getDoc(doc(db, "progress", u.uid));
     if (gen !== authGen) return;   // the account changed while this was read: it is someone else's now
@@ -450,6 +455,7 @@ async function sync(u, gen) {
     if (changed && linkPending) { reloadWanted = true; return; }   // a reload now would lose the sign-in link
     sessionStorage.removeItem("bt-merged");
   } catch (e) { console.warn("benzteach sync", e); }   // merged stays false: nothing is pushed over the cloud copy
+  finally { busy = false; }
 }
 onAuthStateChanged(auth, u => {
   const gen = ++authGen;
@@ -468,7 +474,25 @@ if (isSignInWithEmailLink(auth, location.href)) {
     if (saved) finishLink(saved); else { mail.mode = "confirm"; draw(); }
   })();
 }
-setInterval(push, 5000);
+// 21.12 (Benzi): a tab left open (home, overnight) must not push its old copy over work done elsewhere meanwhile.
+// After 10 min hidden, or 60 min open with no typing, the cloud is read and merged again before the next push
+// (merged=false holds every push until then); if the cloud brought something new the page reloads once.
+let hiddenAt = document.visibilityState === "hidden" ? Date.now() : 0, lastInput = Date.now();
+const STALE_HIDDEN = 10 * 60e3, STALE_IDLE = 60 * 60e3;
+function stale() { return hiddenAt > 0 && Date.now() - hiddenAt >= STALE_HIDDEN; }
+function refresh() {
+  if (!user || !merged) return;
+  merged = false; pushed = ""; hiddenAt = document.visibilityState === "hidden" ? Date.now() : 0; lastInput = Date.now();
+  sessionStorage.removeItem("bt-merged");
+  syncing = sync(user, authGen);
+}
+["keydown", "pointerdown", "input"].forEach(n => addEventListener(n, () => { lastInput = Date.now(); }, true));
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") { if (!hiddenAt) hiddenAt = Date.now(); return; }
+  if (stale()) refresh(); else hiddenAt = 0;
+});
+setInterval(() => { if (document.visibilityState !== "hidden" && Date.now() - lastInput >= STALE_IDLE) refresh(); }, 60e3);
+setInterval(() => { if (user && !merged && !busy) syncing = sync(user, authGen); else push(); }, 5000);   // a failed read is tried again
 addEventListener("pagehide", push);
 </script>
 </body>
