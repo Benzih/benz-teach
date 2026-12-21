@@ -183,6 +183,7 @@ pre.cfill select{background:#0b0e20;border:1px solid var(--go);color:var(--text)
 <main>
   <nav class="tabs" id="tabs"></nav>
   <div class="steps" id="steps"></div>
+  <div id="finish"></div>
   <section class="stage">
     <div class="panel">
       <div class="task" id="task"></div>
@@ -291,6 +292,45 @@ const $ = id => document.getElementById(id);
 const call = a => `Mystery(${a.join(", ")})`;
 
 const KEY = "benzteach-recursion1-p3-solved";
+const FKEY = "benzteach-recursion1-p3-finish";
+const CODE_ALPHA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+function normName(n) {
+  return (n || "").normalize("NFC").replace(/[^\p{L}\p{N} ]/gu, " ").toLowerCase().split(/\s+/).filter(Boolean).sort().join(" ");
+}
+function finishCode(name) {
+  const s = normName(name) + "|recursion-practice3|benz-teach";
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+  let out = "";
+  for (let i = 0; i < 6; i++) { out += CODE_ALPHA[h & 31]; h = h >>> 5; }
+  return out.slice(0, 3) + "-" + out.slice(3);
+}
+function escH(t) { return String(t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function renderFinish(all) {
+  const box = $("finish");
+  if (!box) return;
+  if (!all) { box.innerHTML = ""; return; }
+  let saved = null; try { saved = JSON.parse(localStorage.getItem(FKEY) || "null"); } catch (e) {}
+  if (saved && saved.name) {
+    box.innerHTML = `<div class="finish"><div>🏆 פתרתם את כל ${EX.length} התרגילים. קוד ההגשה של <b>${escH(saved.name)}</b>:</div>
+      <div class="fcode" dir="ltr" id="fCode">${finishCode(saved.name)}</div>
+      <div class="fnote">הגישו במטלה בקלאסרום את <b>השם המלא</b> ואת <b>הקוד</b>, בדיוק כמו שהם כאן.</div>
+      <button class="linkbtn" id="fChange">זה לא השם שלי</button></div>`;
+    $("fChange").onclick = () => { try { localStorage.removeItem(FKEY); } catch (e) {} renderFinish(true); };
+    return;
+  }
+  box.innerHTML = `<div class="finish"><div>🏆 פתרתם את כל ${EX.length} התרגילים! כתבו את השם המלא שלכם (כמו בקלאסרום) כדי לקבל קוד הגשה:</div>
+    <input class="outin" id="fName" placeholder="שם פרטי ושם משפחה" autocomplete="name">
+    <button class="btn main" id="fGo">קבלת קוד הגשה</button><div class="fnote" id="fMsg"></div></div>`;
+  $("fGo").onclick = () => {
+    const n = $("fName").value.trim().replace(/\s+/g, " ");
+    if (normName(n).split(" ").length < 2) { $("fMsg").textContent = "כתבו שם פרטי ושם משפחה."; return; }
+    try { localStorage.setItem(FKEY, JSON.stringify({ name: n })); } catch (e) {}
+    renderFinish(true);
+  };
+}
+window.finishCode = finishCode;
+
 let solved = new Set();
 try { solved = new Set(JSON.parse(localStorage.getItem(KEY) || "[]")); } catch (e) {}
 function saveSolved(){ try { localStorage.setItem(KEY, JSON.stringify([...solved])); } catch (e) {} }
@@ -308,6 +348,7 @@ function buildTabs(){
   });
   const done = solved.size;
   $("steps").innerHTML = `התקדמות: ${done} מתוך ${EX.length} תרגילים` + (done === EX.length ? " 🏆 כל הכבוד, סיימתם את כל התרגול!" : "");
+  renderFinish(done === EX.length);
 }
 function start(){
   document.querySelectorAll(".tab").forEach(b => b.classList.toggle("on", EX[+b.dataset.i] === ex));
@@ -389,7 +430,7 @@ function finishTrace(){
     const i = +b.dataset.i;
     if (i === ex.correct){ whatDone = true; b.classList.add("right");
       const idx = EX.indexOf(ex), wasNew = !solved.has(idx); solved.add(idx); saveSolved(); buildTabs();
-      const nxt = idx + 1 < EX.length ? `<button class="btn main" id="nextEx" style="margin-top:10px">${wasNew ? "נפתח! " : ""}ל${EX[idx+1].tab} ◀</button>` : `<div style="margin-top:8px">🏆 סיימתם את כל התרגילים! כל הכבוד!</div>`;
+      const nxt = idx + 1 < EX.length ? `<button class="btn main" id="nextEx" style="margin-top:10px">${wasNew ? "נפתח! " : ""}ל${EX[idx+1].tab} ◀</button>` : `<div style="margin-top:8px">🏆 סיימתם את כל התרגילים! קוד ההגשה מחכה לכם בראש העמוד ⬆</div>`;
       $("whatfb").innerHTML = `<div class="fb ok">✓ נכון!<br><b>טענת כניסה:</b> ${ex.pre}<br><b>טענת יציאה:</b> ${ex.post}<br><span class="muted">נסו גם «קלט אחר» כדי לראות שזה נכון לכל קלט.</span></div>` + nxt;
       const nb = $("nextEx"); if (nb) nb.onclick = () => { ex = EX[idx+1]; inputIdx = 0; start(); window.scrollTo({top:0, behavior:"smooth"}); }; }
     else { b.classList.add("bad"); b.disabled = true;
