@@ -518,5 +518,61 @@ if (isSignInWithEmailLink(auth, location.href)) {
 setInterval(push, 5000);
 addEventListener("pagehide", push);
 </script>
+<style>
+.cpanel .edwrap{display:flex;direction:ltr;align-items:stretch;background:#0b0e20;border:1px solid var(--go);border-radius:12px;overflow:hidden}
+.cpanel .edwrap textarea.editor{border:0;border-radius:0;flex:1 1 auto;min-width:0;white-space:pre;overflow-x:auto;overflow-wrap:normal}
+.cpanel .edwrap .gutter{flex:0 0 auto;min-width:2.4em;box-sizing:border-box;padding:12px 8px 12px 10px;text-align:right;color:#6b74a3;border-right:1px solid #252b52;font-family:"JetBrains Mono",Consolas,monospace;white-space:pre;overflow:hidden;user-select:none;-webkit-user-select:none}
+.cpanel .card.full .edwrap{flex:1 1 auto;min-height:55vh}
+.cpanel .card.full .edwrap textarea.editor{min-height:0}
+</style>
+<script>
+/* Editor extras (Benzi, class 21.12.2026): line numbers beside the code + auto-indent (Enter keeps the line's indent,
+   one more level after "{", "}" on an empty line steps back, Tab = 4 spaces, Shift+Tab removes up to 4). */
+(function () {
+  var ta = document.getElementById("code"); if (!ta || ta.dataset.extras) return; ta.dataset.extras = "1";
+  var IND = "    ";
+  ta.setAttribute("wrap", "off");
+  var wrap = document.createElement("div"); wrap.className = "edwrap";
+  var gut = document.createElement("div"); gut.className = "gutter"; gut.setAttribute("aria-hidden", "true");
+  ta.parentNode.insertBefore(wrap, ta); wrap.appendChild(gut); wrap.appendChild(ta);
+  function syncStyle() { var cs = getComputedStyle(ta); gut.style.fontSize = cs.fontSize; gut.style.lineHeight = cs.lineHeight;
+    gut.style.paddingTop = cs.paddingTop; gut.style.paddingBottom = cs.paddingBottom; }
+  var last = -1;
+  function nums() { var n = ta.value.split("\n").length; if (n !== last) { var s = ""; for (var i = 1; i <= n; i++) s += i + (i < n ? "\n" : ""); gut.textContent = s + "\n\n"; last = n; } gut.scrollTop = ta.scrollTop; }
+  function refresh() { syncStyle(); nums(); }
+  ta.addEventListener("input", nums); ta.addEventListener("scroll", function () { gut.scrollTop = ta.scrollTop; });
+  window.addEventListener("resize", refresh);
+  var fb = document.getElementById("fullBtn"); if (fb) fb.addEventListener("click", function () { setTimeout(refresh, 0); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") setTimeout(refresh, 0); });
+  new MutationObserver(function () { setTimeout(refresh, 0); }).observe(ta.closest(".card") || document.body, { attributes: true, attributeFilter: ["class"] });
+  // the page sets ta.value from code (exercise/part switch, reset) without an input event: poll cheaply
+  setInterval(nums, 400);
+  function put(text, from, to) {   // replace [from,to) and keep Ctrl+Z working where the browser allows it
+    ta.focus(); ta.setSelectionRange(from, to);
+    var ok = false; try { ok = document.execCommand("insertText", false, text); } catch (err) { ok = false; }
+    if (!ok) { ta.setRangeText(text, from, to, "end"); ta.dispatchEvent(new Event("input", { bubbles: true })); }
+  }
+  ta.addEventListener("keydown", function (e) {
+    if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
+    var v = ta.value, s = ta.selectionStart, en = ta.selectionEnd;
+    var ls = v.lastIndexOf("\n", s - 1) + 1, line = v.slice(ls, s), lead = (line.match(/^[ \t]*/) || [""])[0];
+    if (e.key === "Enter") {
+      e.preventDefault();
+      var extra = /\{\s*$/.test(line) ? IND : "";
+      var after = v.slice(en, (v.indexOf("\n", en) + 1 || v.length + 1) - 1);
+      if (extra && /^\s*\}/.test(after)) { put("\n" + lead + extra + "\n" + lead, s, en); var p = s + 1 + lead.length + extra.length; ta.setSelectionRange(p, p); }
+      else put("\n" + lead + extra, s, en);
+    } else if (e.key === "}" && s === en && /^[ \t]+$/.test(line)) {
+      e.preventDefault(); var cut = Math.min(4, line.length); put(line.slice(0, line.length - cut) + "}", ls, s);
+    } else if (e.key === "Tab") {
+      e.preventDefault();
+      if (e.shiftKey) { var le = v.slice(ls).match(/^ {1,4}|^\t/); if (le) { put("", ls, ls + le[0].length); } }
+      else put(IND, s, en);
+    }
+  });
+  refresh();
+})();
+</script>
+
 </body>
 </html>
