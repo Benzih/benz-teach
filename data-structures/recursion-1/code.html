@@ -239,9 +239,10 @@ function drawTabs() {
     const half = !done && PARTS.some((_, pi) => st[pkey(e, pi)] && st[pkey(e, pi)].ok);
     return `<button class="tab${i === cur ? " on" : ""}${done ? " solved" : ""}" data-i="${i}">${i + 1}${done ? " ✓" : half ? " ½" : ""}</button>`;
   }).join("");
-  const solved = EX.reduce((a, e) => a + PARTS.filter((_, pi) => st[pkey(e, pi)] && st[pkey(e, pi)].ok).length, 0);
-  $("prog").textContent = `פתרתם ${solved} מתוך ${EX.length * 2} חלקים` + (solved === EX.length * 2 ? " 🏆" : " · ½ = חלק אחד מתוך שניים (רקורסיה / לולאה), ✓ = שניהם. תרגיל נפתח כשפותרים את שני החלקים של התרגיל שלפניו 🔒");
-  renderFinish(solved === EX.length * 2);
+  const REQ = EX.filter((e) => !e.optional);   // an optional exercise (רשות) is never required to finish
+  const solved = REQ.reduce((a, e) => a + PARTS.filter((_, pi) => st[pkey(e, pi)] && st[pkey(e, pi)].ok).length, 0);
+  $("prog").textContent = `פתרתם ${solved} מתוך ${REQ.length * 2} חלקים` + (EX.length > REQ.length ? " (בלי תרגיל הרשות)" : "") + (solved === REQ.length * 2 ? " 🏆" : " · ½ = חלק אחד מתוך שניים (רקורסיה / לולאה), ✓ = שניהם. תרגיל נפתח כשפותרים את שני החלקים של התרגיל שלפניו 🔒");
+  renderFinish(solved === REQ.length * 2);
 }
 function draw() {
   const ex = EX[cur];

@@ -216,7 +216,7 @@ const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const msg = (t) => { $("tMsg").textContent = t; $("tMsg").style.display = ""; };
 const pj = (s) => { try { return JSON.parse(s); } catch (e) { return null; } };
-const TOTAL = EX.length * PARTS.length;
+const TOTAL = EX.filter((e) => !e.optional).length * PARTS.length;   // an optional exercise is shown but not counted
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
 // grade one student: per part {code, claimed, ok}; re-run, never trust the stored "ok"
@@ -228,7 +228,7 @@ async function gradeStudent(st) {
     if (code.length > 20000) note = "הקוד ארוך מדי לבדיקה";
     else if (performance.now() - t0 > 8000) note = "הבדיקה ארכה יותר מדי";
     else if (s.ok || code.includes("return")) { try { g = grade(ex, pi, code); } catch (e) { g = { ok: false }; } await tick(); }
-    if (g.ok) ok++; if (s.ok) claimed++;
+    if (g.ok && !ex.optional) ok++; if (s.ok && !ex.optional) claimed++;
     parts.push({ ex, pi, code: code.slice(0, 20000), ok: g.ok, claimed: !!s.ok, note });
   }
   return { ok, claimed, parts };
