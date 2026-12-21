@@ -647,8 +647,8 @@ async function teacher(u, note0) {
   let openId = null;
   const openDetails = async (p, det, card) => {
     if (openId === p.id) { det.textContent = ""; det.hidden = true; card.classList.remove("on"); openId = null; return; }
-    list.querySelectorAll(".tdet").forEach(d => { d.textContent = ""; d.hidden = true; });
-    list.querySelectorAll(".trow.on").forEach(c => c.classList.remove("on"));
+    root.querySelectorAll(".tdet").forEach(d => { d.textContent = ""; d.hidden = true; });
+    root.querySelectorAll(".trow.on").forEach(c => c.classList.remove("on"));
     openId = p.id; card.classList.add("on"); det.hidden = false; det.textContent = "";
     det.append(el("div", "soon", "טוען…"));
     const f = await getDoc(doc(db, "projects", p.id));   // always the fresh doc, never the copy from when the list loaded
@@ -686,10 +686,19 @@ async function teacher(u, note0) {
   };
   const mine = projects.filter(p => linkedNow.has(p.id));
   const loose = projects.filter(p => !linkedNow.has(p.id));       // not a student's list (yet): teachers, test accounts
-  const sorted = mine.map(p => ({ p, v: pct(clean(p.stages)) })).sort((a, b) => a.v - b.v).map(x => x.p);
-  for (const p of sorted) { try { studentCard(p, list); } catch (e) { console.warn("row", p.id, e); } }
+  const sortedAll = mine.map(p => ({ p, v: pct(clean(p.stages)) })).sort((a, b) => a.v - b.v).map(x => x.p);
+  // one section per class: a student's class is the cls of the draft linked to them (no cls = יב אורט)
+  const DEF_CLS = "יב אורט", ORDER = ["יב הרצוג", "יב אורט"];
+  const clsOf = p => { const d = drafts.find(x => x.assigned_uid === p.id && mineD(x)); return (d && str(d.cls, 40)) || DEF_CLS; };
+  const classes = [...new Set(ORDER.concat(sortedAll.map(clsOf), freeNow.map(x => str(x.cls, 40) || DEF_CLS)))]
+    .filter(c => sortedAll.some(p => clsOf(p) === c) || freeNow.some(x => (str(x.cls, 40) || DEF_CLS) === c));
   const tc = el("div", "pcard");
-  tc.append(el("h2", null, `הכיתה (${sorted.length})`));
+  if (!classes.length) classes.push(DEF_CLS);
+  for (const cname of classes) {
+  const sorted = sortedAll.filter(p => clsOf(p) === cname), list = el("div", "tlist");
+  for (const p of sorted) { try { studentCard(p, list); } catch (e) { console.warn("row", p.id, e); } }
+  const waiting = freeNow.filter(x => (str(x.cls, 40) || DEF_CLS) === cname).length;
+  tc.append(el("h2", null, `${cname} (${sorted.length}${waiting ? " מתוך " + (sorted.length + waiting) : ""})`));
   if (sorted.length) {   // the class at a glance
     const avg = a => a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length) : 0;
     const pv = sorted.filter(p => clean(p.stages).length).map(p => pct(clean(p.stages)));
@@ -701,8 +710,10 @@ async function teacher(u, note0) {
                chip("עוד בלי ספר", String(sorted.length - bv.length), sorted.length - bv.length ? "lo" : "hi"));
     tc.append(sum);
   }
-  tc.append(el("div", "muted", "לחיצה על תלמיד פותחת את הפירוט שלו."));
-  tc.append(sorted.length ? list : el("div", "muted", "עוד אף תלמיד לא שויך. כשתלמיד ייכנס לדף «מעקב פרויקט» עם גוגל, הוא יופיע כאן."), note);
+  if (sorted.length) tc.append(el("div", "muted", "לחיצה על תלמיד פותחת את הפירוט שלו."));
+  tc.append(sorted.length ? list : el("div", "muted", "עוד אף תלמיד לא שויך. כשתלמיד ייכנס לדף «מעקב פרויקט» עם גוגל, הוא יופיע כאן."));
+  }
+  tc.append(note);
   if (loose.length) {   // accounts not linked to a student's list: link by hand, or delete
     const dd = el("details", "tloose"); dd.append(el("summary", null, `חשבונות שלא שויכו לתלמיד (${loose.length})`));
     for (const p of loose) {
