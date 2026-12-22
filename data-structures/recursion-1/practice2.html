@@ -177,7 +177,7 @@ pre.cfill select{background:#0b0e20;border:1px solid var(--go);color:var(--text)
 <nav class="topnav"><a class="brand" href="../../">Benz Teach</a><a class="sec" href="../../android/">אנדרואיד</a><a class="sec" href="../../fundamentals/">יסודות</a><a class="sec on" href="../../data-structures/">מבני נתונים</a><span class="acct" id="btAcct"></span></nav>
 <header>
   <div class="crumbs"><a href="../../">Benz Teach</a> › <a href="../">מבני נתונים</a> › <a href="./">רקורסיה חלק א</a> › תרגול 2</div>
-  <h1><span>תרגול 2</span> — Mystery, רמה בינונית</h1>
+  <h1><span>תרגול 2</span> — Mystery ⭐</h1>
   <div class="sub">עקבו אחר הזימונים כמו שלמדנו: מרובע לכל זימון, עם הפרמטר, תנאי העצירה והערך המוחזר</div>
 </header>
 <main>
@@ -351,7 +351,7 @@ function finishTrace(){
     const i = +b.dataset.i;
     if (i === ex.correct){ whatDone = true; b.classList.add("right");
       const idx = EX.indexOf(ex), wasNew = !solved.has(idx); solved.add(idx); saveSolved(); buildTabs();
-      const nxt = idx + 1 < EX.length ? `<button class="btn main" id="nextEx" style="margin-top:10px">${wasNew ? "נפתח! " : ""}ל${EX[idx+1].tab} ◀</button>` : `<div style="margin-top:8px">🏆 סיימתם את כל התרגילים! <a class="btn main" href="practice3.html" style="text-decoration:none;display:inline-block;margin-top:8px">לתרגול 3 — רמה גבוהה ◀</a></div>`;
+      const nxt = idx + 1 < EX.length ? `<button class="btn main" id="nextEx" style="margin-top:10px">${wasNew ? "נפתח! " : ""}ל${EX[idx+1].tab} ◀</button>` : `<div style="margin-top:8px">🏆 סיימתם את כל התרגילים! <a class="btn main" href="practice3.html" style="text-decoration:none;display:inline-block;margin-top:8px">לתרגול 3 — ⭐⭐ ◀</a></div>`;
       $("whatfb").innerHTML = `<div class="fb ok">✓ נכון!<br><b>טענת כניסה:</b> ${ex.pre}<br><b>טענת יציאה:</b> ${ex.post}<br><span class="muted">נסו גם «קלט אחר» כדי לראות שזה נכון לכל קלט.</span></div>` + nxt;
       const nb = $("nextEx"); if (nb) nb.onclick = () => { ex = EX[idx+1]; inputIdx = 0; start(); window.scrollTo({top:0, behavior:"smooth"}); }; }
     else { b.classList.add("bad"); b.disabled = true;
