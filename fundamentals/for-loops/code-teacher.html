@@ -217,10 +217,10 @@ import { getFirestore, doc, getDoc, getDocs, collection } from "https://www.gsta
 const app = getApps().length ? getApp() : initializeApp({ apiKey: "AIzaSyAhlN_gxG5UiALcEYsE35eAC-FMO8VEKK0",
   authDomain: "benz-teach.firebaseapp.com", projectId: "benz-teach", appId: "1:930459546902:web:3efdc3deb25698ca1d8c37" });
 const auth = getAuth(app), db = getFirestore(app);
-const KEY = "benzteach-forloops1-java", FKEY = "benzteach-forloops1-finish";
+const KEY = "benzteach-forloops2-java", FKEY = "benzteach-forloops2-finish";
 // C# / Java switch (Benzi TG 21.12 06:57Z): each language's code is kept under its own key; a part counts once,
 // as solved if the code of EITHER language passes when re-graded in that language.
-const LKEYS = { cs: "benzteach-forloops1-cs", java: KEY };
+const LKEYS = { cs: "benzteach-forloops2-cs", java: KEY };
 const tried = (ex, pi, lg, s, code) => s.ok || code.replace(/\s+/g, "") !== skeleton(ex, pi, lg).replace(/\s+/g, "");
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };

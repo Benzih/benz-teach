@@ -189,6 +189,9 @@ body.bt-full{overflow:hidden}
 .cpanel .task code.ltr{background:#0b0e20;padding:1px 5px;border-radius:5px;font-size:.92em}
 .cpanel #sig,.cpanel .say .ltr{display:inline-block!important;max-width:100%;box-sizing:border-box;white-space:normal;overflow-wrap:anywhere;vertical-align:bottom}
 .cpanel .res table.trace td.ltr{white-space:normal}
+.cpanel .given{direction:ltr;text-align:left;font-family:"JetBrains Mono",Consolas,monospace;font-size:15px;line-height:1.55;background:#141936;border:1px dashed var(--line);border-bottom:none;border-radius:12px 12px 0 0;padding:8px 12px;user-select:none;-webkit-user-select:none;cursor:not-allowed;font-variant-ligatures:none}
+.cpanel .given .gcm{color:#8fa0c8} .cpanel .given .gl{color:var(--text);white-space:pre}
+.cpanel .given + * textarea.editor,.cpanel .given + textarea.editor{border-top-left-radius:0;border-top-right-radius:0}
 </style>
 </head>
 <body>
@@ -196,7 +199,7 @@ body.bt-full{overflow:hidden}
 <header>
   <div class="crumbs"><a href="../../">Benz Teach</a> › <a href="../">יסודות</a> › לולאות for › כתיבת קוד</div>
   <h1><span>לולאות for</span> — כתיבת קוד</h1>
-  <div class="sub">כותבים את הפעולה ב-<span class="ltr" dir="ltr" id="langName">Java</span>, לוחצים «בדוק», ורואים אם היא עובדת. אם לא, תקבלו רמז. כל תרגיל נפתר בלולאת for אחת, בלי לולאה בתוך לולאה. התרגילים מסודרים מהקל לקשה. הקוד רץ רק בדפדפן שלכם.</div>
+  <div class="sub">כותבים קוד ב-<span class="ltr" dir="ltr" id="langName">Java</span> מתחת לנתונים, מדפיסים את התשובה, לוחצים «בדוק», ורואים אם הוא עובד. אם לא, תקבלו רמז. כל תרגיל נפתר בלולאת for אחת, בלי לולאה בתוך לולאה. התרגילים מסודרים מהקל לקשה. הקוד רץ רק בדפדפן שלכם.</div>
 </header>
 <main class="cpanel">
   <div class="tabs" id="exTabs"></div>
@@ -206,7 +209,8 @@ body.bt-full{overflow:hidden}
     <div class="task"><div class="tt" id="exTitle"></div><div id="exText"></div></div>
     <div class="parts" id="partTabs"></div>
     <div class="langsw" id="langSw" role="group" aria-label="שפת התכנות"><span class="muted">שפת התכנות:</span><button class="tab" type="button" data-lang="cs" dir="ltr" aria-pressed="false">C#</button><button class="tab" type="button" data-lang="java" dir="ltr" aria-pressed="false">Java</button></div>
-    <div class="sigline">כתבו את הפעולה <code class="ltr" dir="ltr" id="sig" style="display:inline-block"></code> <span class="muted" id="rule"></span></div>
+    <div class="sigline">כתבו מתחת לנתונים קוד שמדפיס את התשובה <span class="muted" id="rule"></span></div>
+    <div class="given" id="given" dir="ltr" title="השורות האלה נעולות"></div>
     <textarea id="code" class="editor" spellcheck="false" autocomplete="off" autocapitalize="off" dir="ltr"></textarea>
     <div class="row">
       <button class="btn main" id="check">▶ בדוק</button>
@@ -230,11 +234,13 @@ body.bt-full{overflow:hidden}
 <script src="forc_tasks.js"></script>
 <script>
 "use strict";
-// For loops, write the code (Benzi TG 22.12.2026 08:09Z). Built from the body of the fundamentals code page of the earlier unit, with its own keys: benzteach-forloops1-*.
+// For loops, write the code (Benzi TG 22.12.2026 08:09Z). Built from the body of the fundamentals code page of the earlier unit, with its own keys: benzteach-forloops2-*.
+// No methods (Benzi TG 22.12 08:44Z): the input variables are LOCKED lines (#given, not part of the textarea); the student
+// writes statements and prints. Keys and salt are forloops2: code saved in the first (method) shape is never re-graded as this one.
 // Progress is kept PER LANGUAGE (Benzi TG 21.12 06:57Z: a C# / Java switch): switching never overwrites the other
 // language's code, and a part counts as solved in whichever language solved it. Additive keys only.
-const KEYS = { cs: "benzteach-forloops1-cs", java: "benzteach-forloops1-java" };
-const LKEY = "benzteach-forloops1-lang";   // the student's chosen language (a benzteach- key, so it follows the account)
+const KEYS = { cs: "benzteach-forloops2-cs", java: "benzteach-forloops2-java" };
+const LKEY = "benzteach-forloops2-lang";   // the student's chosen language (a benzteach- key, so it follows the account)
 const load = (k) => { try { const v = JSON.parse(localStorage.getItem(k) || "{}"); return v && typeof v === "object" && !Array.isArray(v) ? v : {}; } catch (e) { return {}; } };
 const ST = { cs: load(KEYS.cs), java: load(KEYS.java) };
 let lang = (() => { try { return langOf(localStorage.getItem(LKEY)); } catch (e) { return DEFAULT_LANG; } })();
@@ -263,7 +269,7 @@ function draw() {
   if (!ex.parts.includes(part)) part = ex.parts[0];
   $("exTitle").textContent = LX(ex.title, lang); $("exText").innerHTML = LX(ex.text, lang); drawLang();
   $("partTabs").innerHTML = ex.parts.map((pi) => `<button class="tab${pi === part ? " on" : ""}${partOk(ex, pi) ? " solved" : ""}" data-p="${pi}">${PARTS[pi][1]}${partOk(ex, pi) ? " ✓" : ""}</button>`).join("");
-  $("sig").textContent = sigOf(ex, part, lang);
+  $("given").innerHTML = `<div class="gcm">${esc(NOTE)}</div>` + givenLines(ex).map((l) => `<div class="gl">${esc(l)}</div>`).join("");
   $("rule").textContent = "· " + PARTS[part][2];
   const s = st[pkey(ex, part)];
   $("code").value = s && typeof s.code === "string" ? s.code : skeleton(ex, part, lang);
@@ -295,13 +301,13 @@ $("langSw").onclick = (e) => {
 };
 
 
-const FKEY = "benzteach-forloops1-finish";
+const FKEY = "benzteach-forloops2-finish";
 const CODE_ALPHA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 function normName(n) {
   return (n || "").normalize("NFC").replace(/[^\p{L}\p{N} ]/gu, " ").toLowerCase().split(/\s+/).filter(Boolean).sort().join(" ");
 }
 function finishCode(name) {
-  const s = normName(name) + "|forloops-code-1|benz-teach";
+  const s = normName(name) + "|forloops-code-2|benz-teach";
   let h = 0x811c9dc5;
   for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
   let out = "";
