@@ -365,7 +365,10 @@ function rubricBox(card, st, onAdd) {
   const add = el("div", "padd"), sel = el("select"), b = el("button", "btn mini ok", "הוספה מהמחוון");
   const o0 = el("option", null, "בחרו דרישה מהמחוון…"); o0.value = ""; sel.append(o0);
   RUBRIC.forEach(([k, head, items]) => { const g = document.createElement("optgroup"); g.label = head;
-    items.forEach(([label]) => { const o = el("option", null, label); o.value = k + "|" + label; g.append(o); }); sel.append(g); });
+    // Benzi TG 23.12 09:57Z: a requirement already in the project shows green with ✓ «כבר קיים בפרויקט», and cannot be added
+    items.forEach(([label]) => { const has = st.some(x => x.t === label);
+      const o = el("option", null, has ? "✓ " + label + " — כבר קיים בפרויקט" : label); o.value = k + "|" + label;
+      if (has) { o.disabled = true; o.style.color = "#16a34a"; o.style.fontWeight = "bold"; } g.append(o); }); sel.append(g); });
   b.onclick = () => { if (!sel.value) return; const i = sel.value.indexOf("|"); onAdd(sel.value.slice(i + 1), sel.value.slice(0, i) === "book" ? "book" : ""); };
   add.append(sel, b); box.append(add); card.append(box);
 }
