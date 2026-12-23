@@ -343,7 +343,9 @@ function rubric(st) {
   const s9 = n("s9"), s10 = n("s10") + (remote ? 2 : 0), screens = ts.filter(t => /^מסך: /.test(t)).length, book = n("book");
   const c8 = Math.max(Math.min(s9, 3) / 3, (Math.min(s9, 2) + Math.min(s10, 2)) / 4);
   const rows = [
-    ["כמה מסכים (דרישת חובה 3)", Math.min(screens, 2) / 2, screens + " מסכים בתכנון"],
+    // 23.12 audit vs the 5-unit PDF (and the 3-unit one): requirement no. 3 says «מספר מסכים / Fragment לפי הצורך» with
+    // NO number in either level, so «more than one» (≥2) is the floor; the old label «(דרישת חובה 3)» read as «3 screens».
+    ["מסכים לפי צורך הפרויקט (דרישת חובה מס׳ 3, בלי מספר מינימלי)", Math.min(screens, 2) / 2, screens + " מסכים בתכנון"],
     ["סעיף 6: לפחות שני נושאים", Math.min(s6, 2) / 2, s6 + " מתוך 2" + (ai ? " (כולל בינה מלאכותית)" : "")],
     ["סעיף 7: בסיס נתונים", db ? 1 : 0, db ? (remote ? "מרוחק — נחשב גם כשני נושאים מסעיף 10" : "מקומי") : "חסר"],
     ["סעיף 8: נושאים מתקדמים (3 מסעיף 9, או 2 מסעיף 9 ו-2 מסעיף 10)", c8, `סעיף 9: ${s9} · סעיף 10: ${s10}`],
