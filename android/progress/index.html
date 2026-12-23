@@ -564,7 +564,7 @@ async function student(u) {
   if (!st.length && !cleanL(data.learn).length) {
     // Benzi TG 16.12 09:02Z: show the student that the tasks are being loaded from their Drive project. The link is made
     // on our side within ~2 minutes of signing in; poll quietly and redraw the moment it lands (never while they type).
-    const note = el("div", "pcard notice", "⏳ אם הפרויקט שלך מחובר לדרייב, המסכים ייטענו לכאן לבד תוך 2 דקות. לא צריך לחכות: אפשר כבר לכתוב את שם הפרויקט ולהוסיף שלבים למטה.");
+    const note = el("div", "pcard notice", "⏳ אם הפרויקט שלך מחובר לדרייב, המסכים ייטענו לכאן לבד תוך כ-2 דקות. כדאי לחכות להם לפני שכותבים שלבים, כדי שאותו מסך לא יופיע פעמיים.");
     root.append(note);
     let tries = 0;
     const poll = setInterval(async () => {
