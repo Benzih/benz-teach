@@ -171,6 +171,7 @@ pre.cfill select{background:#0b0e20;border:1px solid var(--go);color:var(--text)
 .acctbtn{background:#0b0e20;border:1px solid var(--go);color:var(--text);border-radius:8px;padding:5px 10px;font:inherit;cursor:pointer}
 .acctname{opacity:.85}
 .accterr{color:#ff9a9a;font-size:12px;max-width:260px}
+.tyear{margin:22px 0 8px;font-size:1.25em;color:#93c5fd;border-bottom:1px solid #334155;padding-bottom:4px}.tcls{margin:6px 0 14px}.tcls>summary{cursor:pointer;list-style:none}.tcls>summary::-webkit-details-marker{display:none}.tcls>summary h2{display:inline-block;margin:6px 0}.tcls>summary h2::before{content:"▸ ";color:#64748b}.tcls[open]>summary h2::before{content:"▾ "}
 </style>
 </head>
 <body>
@@ -699,11 +700,23 @@ async function teacher(u, note0) {
     .filter(c => sortedAll.some(p => clsOf(p) === c) || freeNow.some(x => (str(x.cls, 40) || DEF_CLS) === c));
   const tc = el("div", "pcard");
   if (!classes.length) classes.push(DEF_CLS);
-  for (const cname of classes) {
+  // Benzi TG 23.12 10:03Z: «לפי שנים, כל שנה יש לי אורט ויש לי הרצוג … כרגע זה הכל ביחד, קצת מבולגן».
+  // A year heading, and under it one folding section per class (school). A class's year = the drafts' `yr` field;
+  // none yet = this year, תשפ״ז. Each section's open/closed state is remembered on this device.
+  const DEF_YR = "תשפ״ז";
+  const yrOf = cname => { const d = drafts.find(x => mineD(x) && (str(x.cls, 40) || DEF_CLS) === cname && x.yr); return (d && str(d.yr, 20)) || DEF_YR; };
+  const years = [...new Set(classes.map(yrOf))].sort().reverse();
+  const openKey = c => "bt_cls_open:" + c;
+  let yrNow = "";
+  for (const cname of [...classes].sort((a, b) => years.indexOf(yrOf(a)) - years.indexOf(yrOf(b)))) {
+  if (yrOf(cname) !== yrNow) { yrNow = yrOf(cname); tc.append(el("h2", "tyear", "📅 שנת הלימודים " + yrNow)); }
   const sorted = sortedAll.filter(p => clsOf(p) === cname), list = el("div", "tlist");
   for (const p of sorted) { try { studentCard(p, list); } catch (e) { console.warn("row", p.id, e); } }
   const waiting = freeNow.filter(x => (str(x.cls, 40) || DEF_CLS) === cname).length;
-  tc.append(el("h2", null, `${cname} (${sorted.length}${waiting ? " מתוך " + (sorted.length + waiting) : ""})`));
+  const sec = el("details", "tcls"); try { sec.open = localStorage.getItem(openKey(cname)) !== "0"; } catch (e) { sec.open = true; }
+  sec.ontoggle = () => { try { localStorage.setItem(openKey(cname), sec.open ? "1" : "0"); } catch (e) {} };
+  const sumh = el("summary"); sumh.append(el("h2", null, `${cname} (${sorted.length}${waiting ? " מתוך " + (sorted.length + waiting) : ""})`));
+  sec.append(sumh); tc.append(sec);
   if (sorted.length) {   // the class at a glance
     const avg = a => a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length) : 0;
     const pv = sorted.filter(p => clean(p.stages).length).map(p => pct(clean(p.stages)));
@@ -713,10 +726,10 @@ async function teacher(u, note0) {
     sum.append(chip("ממוצע הפרויקט", pv.length ? avg(pv) + "%" : "—", pv.length ? tone(avg(pv)) : ""),
                chip("ממוצע הספר", bv.length ? avg(bv) + "%" : "—", bv.length ? tone(avg(bv)) : ""),
                chip("עוד בלי ספר", String(sorted.length - bv.length), sorted.length - bv.length ? "lo" : "hi"));
-    tc.append(sum);
+    sec.append(sum);
   }
-  if (sorted.length) tc.append(el("div", "muted", "לחיצה על תלמיד פותחת את הפירוט שלו."));
-  tc.append(sorted.length ? list : el("div", "muted", "עוד אף תלמיד לא שויך. כשתלמיד ייכנס לדף «מעקב פרויקט» עם גוגל, הוא יופיע כאן."));
+  if (sorted.length) sec.append(el("div", "muted", "לחיצה על תלמיד פותחת את הפירוט שלו."));
+  sec.append(sorted.length ? list : el("div", "muted", "עוד אף תלמיד לא שויך. כשתלמיד ייכנס לדף «מעקב פרויקט» עם גוגל, הוא יופיע כאן."));
   }
   tc.append(note);
   if (loose.length) {   // accounts not linked to a student's list: link by hand, or delete
