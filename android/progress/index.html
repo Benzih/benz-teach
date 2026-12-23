@@ -171,7 +171,7 @@ pre.cfill select{background:#0b0e20;border:1px solid var(--go);color:var(--text)
 .acctbtn{background:#0b0e20;border:1px solid var(--go);color:var(--text);border-radius:8px;padding:5px 10px;font:inherit;cursor:pointer}
 .acctname{opacity:.85}
 .accterr{color:#ff9a9a;font-size:12px;max-width:260px}
-.tyear{margin:22px 0 8px;font-size:1.25em;color:#93c5fd;border-bottom:1px solid #334155;padding-bottom:4px}.tcls{margin:6px 0 14px}.tcls>summary{cursor:pointer;list-style:none}.tcls>summary::-webkit-details-marker{display:none}.tcls>summary h2{display:inline-block;margin:6px 0}.tcls>summary h2::before{content:"▸ ";color:#64748b}.tcls[open]>summary h2::before{content:"▾ "}
+.tyear{margin:22px 0 8px;font-size:1.25em;color:#93c5fd;border-bottom:1px solid #334155;padding-bottom:4px}.tbtns{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 14px}.tclsbtn{font-size:1.1em;padding:10px 18px}.tclsbtn.on{outline:3px solid #22d3ee}.tcls{margin:6px 0 14px}
 </style>
 </head>
 <body>
@@ -706,17 +706,24 @@ async function teacher(u, note0) {
   const DEF_YR = "תשפ״ז";
   const yrOf = cname => { const d = drafts.find(x => mineD(x) && (str(x.cls, 40) || DEF_CLS) === cname && x.yr); return (d && str(d.yr, 20)) || DEF_YR; };
   const years = [...new Set(classes.map(yrOf))].sort().reverse();
-  const openKey = c => "bt_cls_open:" + c;
-  let yrNow = "";
+  // Benzi TG 23.12 10:07Z: «סקשן של שנים ובכל שנה … כפתור עם שם הכיתה, ורק כשאלחץ על הכיתה ייפתחו התלמידים».
+  // Per year: a row of class buttons; a class's students show only after its button is pressed (one at a time).
+  // The last class opened is remembered on this device, so a save (which redraws the page) keeps it open.
+  const OPEN_KEY = "bt_cls_open";
+  let openCls = ""; try { openCls = localStorage.getItem(OPEN_KEY) || ""; } catch (e) {}
+  const secs = {}, btns = {};
+  const show = c => { openCls = openCls === c ? "" : c; try { localStorage.setItem(OPEN_KEY, openCls); } catch (e) {}
+    for (const k in secs) { secs[k].hidden = k !== openCls; btns[k].classList.toggle("on", k === openCls); } };
+  let yrNow = "", btnRow = null;
   for (const cname of [...classes].sort((a, b) => years.indexOf(yrOf(a)) - years.indexOf(yrOf(b)))) {
-  if (yrOf(cname) !== yrNow) { yrNow = yrOf(cname); tc.append(el("h2", "tyear", "📅 שנת הלימודים " + yrNow)); }
+  if (yrOf(cname) !== yrNow) { yrNow = yrOf(cname); tc.append(el("h2", "tyear", "📅 שנת הלימודים " + yrNow)); btnRow = el("div", "tbtns"); tc.append(btnRow); }
   const sorted = sortedAll.filter(p => clsOf(p) === cname), list = el("div", "tlist");
   for (const p of sorted) { try { studentCard(p, list); } catch (e) { console.warn("row", p.id, e); } }
   const waiting = freeNow.filter(x => (str(x.cls, 40) || DEF_CLS) === cname).length;
-  const sec = el("details", "tcls"); try { sec.open = localStorage.getItem(openKey(cname)) !== "0"; } catch (e) { sec.open = true; }
-  sec.ontoggle = () => { try { localStorage.setItem(openKey(cname), sec.open ? "1" : "0"); } catch (e) {} };
-  const sumh = el("summary"); sumh.append(el("h2", null, `${cname} (${sorted.length}${waiting ? " מתוך " + (sorted.length + waiting) : ""})`));
-  sec.append(sumh); tc.append(sec);
+  const bt = el("button", "btn tclsbtn", `${cname} (${sorted.length}${waiting ? " מתוך " + (sorted.length + waiting) : ""})`);
+  bt.onclick = () => show(cname); btnRow.append(bt); btns[cname] = bt;
+  const sec = el("div", "tcls"); sec.hidden = cname !== openCls; bt.classList.toggle("on", cname === openCls); secs[cname] = sec;
+  sec.append(el("h2", null, `${cname} (${sorted.length}${waiting ? " מתוך " + (sorted.length + waiting) : ""})`)); tc.append(sec);
   if (sorted.length) {   // the class at a glance
     const avg = a => a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length) : 0;
     const pv = sorted.filter(p => clean(p.stages).length).map(p => pct(clean(p.stages)));
