@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>סיבוכיות — שאלות אמריקאיות · Benz Teach</title>
+<title>סיבוכיות — תרגול רמה 1 · Benz Teach</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -199,32 +199,35 @@ body.bt-full{overflow:hidden}
 .lpanel .qcard .tt{font-weight:700;margin-bottom:6px}
 .lpanel .opt:disabled{cursor:default} .lpanel .opt.bad:disabled{opacity:.6}
 .lpanel .fb{margin-top:8px}
-table.cxt{font-family:inherit;table-layout:auto} table.cxt td{padding:6px}
+table.cxt{font-family:inherit;table-layout:auto} table.cxt td{padding:6px} table.cxt td,table.cxt th{word-break:normal;overflow-wrap:normal}
+.lpanel .order{text-align:center;font-family:"JetBrains Mono",monospace;font-size:15px}
+@media(max-width:480px){.lpanel pre.cfill{font-size:11.5px;padding:10px 8px} .lpanel .lcard{padding:14px 12px} table.cxt{font-size:12.5px} table.cxt td,table.cxt th{padding:5px 3px} table.cxt td.ltr{white-space:nowrap} .lpanel .order{font-size:11.5px}}
 body[data-lang="cs"] pre[data-code="java"],body[data-lang="java"] pre[data-code="cs"]{display:none}
 </style>
 </head>
 <body>
 <nav class="topnav"><a class="brand" href="../../">Benz Teach</a><a class="sec" href="../../android/">אנדרואיד</a><a class="sec" href="../../fundamentals/">יסודות</a><a class="sec on" href="../../data-structures/">מבני נתונים</a><span class="acct" id="btAcct"></span></nav>
 <header>
-  <div class="crumbs"><a href="../../">Benz Teach</a> › <a href="../">מבני נתונים</a> › <a href="./">סיבוכיות</a> › שאלות אמריקאיות</div>
-  <h1><span>סיבוכיות</span> — שאלות אמריקאיות</h1>
+  <div class="crumbs"><a href="../../">Benz Teach</a> › <a href="../">מבני נתונים</a> › <a href="./">סיבוכיות</a> › תרגול רמה 1</div>
+  <h1><span>סיבוכיות</span> — תרגול רמה 1</h1>
   <div class="sub">בכל שאלה בוחרים תשובה אחת מתוך ארבע. אחרי הבחירה רואים אם צדקתם, ומשפט שמסביר למה.</div>
 </header>
 <main class="lpanel">
   <div class="langsw" id="langSw" role="group" aria-label="שפת התכנות"><span class="muted">הקוד בשפה:</span><button class="tab" type="button" data-lang="cs" dir="ltr" aria-pressed="false">C#</button><button class="tab" type="button" data-lang="java" dir="ltr" aria-pressed="false">Java</button></div>
   <div class="steps" id="score"></div>
   <div id="quiz"></div>
-  <div style="text-align:center;margin-top:18px"><a class="btn main" href="code.html" style="text-decoration:none;display:inline-block">לכתיבת קוד ✍️ ◀</a></div>
+  <div style="text-align:center;margin-top:18px"><a class="btn main" href="quiz2.html" style="text-decoration:none;display:inline-block">לתרגול רמה 2 ◀</a></div>
   <footer><button class="linkbtn" id="resetAll">איפוס התשובות</button> · <a href="./">← חזרה לשיעור</a> · <a href="../">מבני נתונים</a></footer>
 </main>
 <script src="cx1_quiz.js"></script>
 <script>
 "use strict";
-const LKEY = "benzteach-complexity1-lang", KEY = "benzteach-complexity1-quiz";
+const LKEY = "benzteach-complexity1-lang", KEY = "benzteach-complexity1-level-1";
+const QUIZ = LEVELS[1 - 1];
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 // O(...) and other code words inside Hebrew text are isolated left-to-right
-const bidi = (s) => esc(s).replace(/O\([^)]*\)|\{[^}]*\}|n % 10|i &lt; j|log₂n/g, (m) => `<span class="ltr" dir="ltr">${m}</span>`);
+const bidi = (s) => esc(s).replace(/(^|\s)([ובלמ]) (?=[A-Za-z0-9])/g, "$1$2\u00a0").replace(/O\([^)]*\)|\{[^}]*\}|log n|n²/g, (m) => `<span class="ltr" dir="ltr">${m}</span>`);
 let lang = "cs"; try { const v = localStorage.getItem(LKEY); if (v === "cs" || v === "java") lang = v; } catch (e) {}
 let ans = (() => { try { const v = JSON.parse(localStorage.getItem(KEY) || "{}"); return v && typeof v === "object" && !Array.isArray(v) ? v : {}; } catch (e) { return {}; } })();
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(ans)); } catch (e) {} };
@@ -235,7 +238,7 @@ function card(q, i) {
     return `<button class="opt${cls}" data-q="${i}" data-k="${k}"${done ? " disabled" : ""}>${String.fromCharCode(1488 + k)}. ${bidi(o)}</button>`;
   }).join("");
   const fb = !done ? "" : `<div class="say ${a === q.ans ? "go" : "wrong"} fb">${a === q.ans ? "✓ נכון!" : "✗ לא נכון. התשובה הנכונה: " + String.fromCharCode(1488 + q.ans) + "."} ${bidi(q.why)}</div>`;
-  return `<section class="lcard qcard" id="q${i}"><div class="tt">שאלה ${i + 1} מתוך ${QUIZ.length}: ${esc(q.q)}</div>
+  return `<section class="lcard qcard" id="q${i}"><div class="tt">שאלה ${i + 1} מתוך ${QUIZ.length}: ${bidi(q.q)}</div>
     <pre class="cfill">${esc(q.code[lang])}</pre>${opts}${fb}</section>`;
 }
 function draw() {
