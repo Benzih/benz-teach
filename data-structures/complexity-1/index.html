@@ -325,6 +325,27 @@ body[data-lang="cs"] pre[data-code="java"],body[data-lang="java"] pre[data-code=
         s += i;
     return s;
 }</pre>
+    <h3>ואם הלולאה הפנימית קטנה פי 2 בכל פעם?</h3>
+<pre class="cfill" data-code="cs">public static int Games(int n)
+{
+    int c = 0;
+    for (int i = n; i >= 1; i = i / 2)
+        for (int j = 0; j &lt; i; j++)
+            c++;
+    return c;
+}</pre>
+<pre class="cfill" data-code="java">public static int games(int n)
+{
+    int c = 0;
+    for (int i = n; i >= 1; i = i / 2)
+        for (int j = 0; j &lt; i; j++)
+            c++;
+    return c;
+}</pre>
+    <p>הפנימית עושה <span class="ltr" dir="ltr">n</span> סיבובים, אחר כך <span class="ltr" dir="ltr">n / 2</span>, אחר כך <span class="ltr" dir="ltr">n / 4</span>, עד <span class="ltr" dir="ltr">1</span>. זו כבר לא סדרה חשבונית: כאן כל איבר הוא חצי מהקודם (סדרה הנדסית).</p>
+    <p class="order" dir="ltr">n + n/2 + n/4 + … + 1 &lt; 2n</p>
+    <p><b>למה פחות מ-<span class="ltr" dir="ltr">2n</span>?</b> אחרי <span class="ltr" dir="ltr">n</span> הראשון, כל איבר ממלא רק חצי ממה שחסר כדי להגיע ל-<span class="ltr" dir="ltr">2n</span>, ולכן אף פעם לא מגיעים לשם.</p>
+    <p><b>דוגמה:</b> כאשר <span class="ltr" dir="ltr">n</span> הוא 8, מספר הסיבובים הוא <span class="ltr" dir="ltr">8 + 4 + 2 + 1 = 15</span>, וזה פחות מ-16. לכן הסיבוכיות היא <span class="ltr" dir="ltr">O(n)</span>, אף על פי שיש שתי לולאות אחת בתוך השנייה.</p>
     <p>אותו דבר ברקורסיה. אם כל זימון עושה עבודה קבועה ומזמן פעם אחת עם <span class="ltr" dir="ltr">n - 1</span>, סופרים <span class="ltr" dir="ltr">1 + 1 + … + 1 = n</span> וזה <span class="ltr" dir="ltr">O(n)</span>. אם בכל זימון יש גם לולאה של n סיבובים, סופרים <span class="ltr" dir="ltr">n + (n-1) + … + 1</span> וזה <span class="ltr" dir="ltr">O(n²)</span>.</p>
   </section>
 
