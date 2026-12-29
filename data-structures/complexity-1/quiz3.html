@@ -197,7 +197,7 @@ body.bt-full{overflow:hidden}
 .lpanel .langsw .tab{min-width:64px;font-family:"JetBrains Mono",monospace}
 .lpanel pre.cfill{line-height:1.6;white-space:pre;overflow-x:auto;overflow-wrap:normal}
 .lpanel .qcard .tt{font-weight:700;margin-bottom:6px}
-.say.hint{border-color:#f2b84b} .lpanel .opt:disabled{cursor:default} .lpanel .opt.bad:disabled{opacity:.6}
+.say.hint{border-color:#f2b84b} .chatbtn{display:none;margin-top:10px;font:inherit;font-weight:700;color:var(--text);background:var(--bg2);border:1px solid #f2b84b;border-radius:10px;padding:9px 14px;cursor:pointer} body.chaton .chatbtn{display:inline-block} .chatback{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center} .chatback[hidden]{display:none} .chatbox{background:var(--bg2);border:1px solid var(--line);border-radius:16px 16px 0 0;width:100%;max-width:640px;height:min(80dvh,640px);display:flex;flex-direction:column;padding:14px;box-sizing:border-box} .chathead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px} .chatx{font:inherit;font-size:1.1rem;min-width:44px;min-height:44px;background:none;border:0;color:var(--text);cursor:pointer} .chatlist{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:4px 0} .msg{max-width:85%;padding:9px 12px;border-radius:12px;line-height:1.55;overflow-wrap:anywhere;white-space:pre-wrap} .msg.ai{align-self:flex-start;background:var(--bg);border:1px solid var(--line)} .msg.me{align-self:flex-end;background:var(--base-soft);border:1px solid var(--base)} .msg.wait{opacity:.7} .chatform{display:flex;gap:8px;margin-top:8px;align-items:stretch} .chatform textarea{flex:1;min-width:0;font:inherit;font-size:16px;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px;resize:none} .chatform .btn:disabled{opacity:.5} .chatnote{font-size:.8rem;opacity:.75;margin-top:8px} .lpanel .opt:disabled{cursor:default} .lpanel .opt.bad:disabled{opacity:.6}
 .lpanel .fb{margin-top:8px}
 table.cxt{font-family:inherit;table-layout:auto} table.cxt td{padding:6px} table.cxt td,table.cxt th{word-break:normal;overflow-wrap:normal}
 .lpanel .order{text-align:center;font-family:"JetBrains Mono",monospace;font-size:15px}
@@ -234,13 +234,16 @@ let ans = (() => { try { const v = JSON.parse(localStorage.getItem(KEY) || "{}")
 // ans["t" + i] = the first wrong pick of question i: its hint is on the page and one more try is open
 const hintOf = (i, k) => { try { return HINTS[3 - 1][i].h[k] || ""; } catch (e) { return ""; } };
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(ans)); } catch (e) {} };
+// shown only while the chat is open (body.chaton, set by cx1_chat.js)
+const chatBtn = (i, k) => `<br><button type="button" class="chatbtn" data-chat="${i}" data-pick="${k}">💬 לשוחח על הטעות עם AI</button>`;
+window.__bidi = bidi;
 function card(q, i) {
   const a = ans[i], done = Number.isInteger(a), t = ans["t" + i], tried = Number.isInteger(t);
   const opts = q.opts.map((o, k) => {
     const cls = tried && k === t ? " bad" : !done ? "" : k === q.ans ? " right" : k === a ? " bad" : "";
     return `<button class="opt${cls}" data-q="${i}" data-k="${k}"${done || (tried && k === t) ? " disabled" : ""}>${String.fromCharCode(1488 + k)}. ${bidi(o)}</button>`;
   }).join("");
-  const fb = !done && tried ? `<div class="say hint fb"><b>🤖 עוד לא. רמז מבינה מלאכותית:</b><br>${bidi(hintOf(i, t))}<br><b>נסו שוב.</b></div>` : !done ? "" : `<div class="say ${a === q.ans ? "go" : "wrong"} fb">${a === q.ans ? "✓ נכון!" : "✗ לא נכון. התשובה הנכונה: " + String.fromCharCode(1488 + q.ans) + "."} ${bidi(q.why)}</div>`;
+  const fb = !done && tried ? `<div class="say hint fb"><b>🤖 עוד לא. רמז מבינה מלאכותית:</b><br>${bidi(hintOf(i, t))}<br><b>נסו שוב.</b>${chatBtn(i, t)}</div>` : !done ? "" : `<div class="say ${a === q.ans ? "go" : "wrong"} fb">${a === q.ans ? "✓ נכון!" : "✗ לא נכון. התשובה הנכונה: " + String.fromCharCode(1488 + q.ans) + "."} ${bidi(q.why)}${a === q.ans ? "" : chatBtn(i, a)}</div>`;
   return `<section class="lcard qcard" id="q${i}"><div class="tt">שאלה ${i + 1} מתוך ${QUIZ.length}: ${bidi(q.q)}</div>
     <pre class="cfill">${esc(q.code[lang])}</pre>${opts}${fb}</section>`;
 }
@@ -251,6 +254,8 @@ function draw() {
   $("score").textContent = `עניתם על ${answered} מתוך ${QUIZ.length} שאלות · ${right} נכונות` + (answered === QUIZ.length ? (right === QUIZ.length ? " 🏆 מושלם!" : " · אפשר לאפס ולנסות שוב") : "");
 }
 $("quiz").onclick = (e) => {
+  const c = e.target.closest("[data-chat]");
+  if (c) { const i = +c.dataset.chat; if (window.openChat) window.openChat({ i, quiz: `cx1-3-${i + 1}`, pick: +c.dataset.pick, seen: Number.isInteger(ans[i]), lang }); return; }
   const b = e.target.closest(".opt[data-q]"); if (!b || b.disabled) return;
   const i = +b.dataset.q; if (Number.isInteger(ans[i])) return;
   const k = +b.dataset.k;
@@ -261,6 +266,8 @@ $("quiz").onclick = (e) => {
 $("langSw").onclick = (e) => { const b = e.target.closest("[data-lang]"); if (!b) return; lang = b.dataset.lang; try { localStorage.setItem(LKEY, lang); } catch (e2) {} draw(); };
 $("resetAll").onclick = () => { ans = {}; save(); draw(); window.scrollTo(0, 0); };
 window.__QUIZ = QUIZ;
+// the chat loads last and apart: if it fails, the practice itself is untouched
+addEventListener("load", () => { import("./cx1_chat.js").catch((e) => console.warn("chat", e)); });
 draw();
 </script>
 <script type="module">

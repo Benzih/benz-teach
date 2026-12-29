@@ -1,0 +1,63 @@
+// cx1_chat.js: «לשוחח על הטעות» (Benzi TG 29.12.2026 04:31Z). A sheet over the quiz page. The pupil writes, the page creates
+// asks/{id} in Firestore, and firebase/benz_chat.py on Lucy's PC writes the answer into the same document.
+// The page never talks to the AI itself and holds no key. The account code of the page (account_snippet) made the Firebase app.
+import { getApps } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import { getFirestore, collection, doc, addDoc, onSnapshot, query, where, serverTimestamp }
+  from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+const MAX = 400, WAIT_MS = 40000;
+const app = getApps()[0], auth = getAuth(app), db = getFirestore(app);
+const el = (t, cls, text) => { const e = document.createElement(t); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+let user = null, open = false, cur = null, stop = null, rows = [], waitTimer = 0, late = false, sending = false;
+
+const back = el("div", "chatback"), box = el("div", "chatbox");
+back.hidden = true; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-labelledby", "chatTitle");
+const head = el("div", "chathead"), title = el("b"), x = el("button", "chatx", "✕");
+title.id = "chatTitle"; x.type = "button"; x.setAttribute("aria-label", "סגירת השיחה"); head.append(title, x);
+const list = el("div", "chatlist"); list.setAttribute("aria-live", "polite");
+const form = el("form", "chatform"), inp = el("textarea"), send = el("button", "btn main", "שליחה");
+inp.rows = 2; inp.maxLength = MAX; inp.placeholder = "מה לא ברור לכם בשאלה?"; inp.setAttribute("aria-label", "ההודעה שלכם"); send.type = "submit";
+form.append(inp, send);
+box.append(head, list, form, el("div", "chatnote", "עונה בינה מלאכותית, והיא יכולה לטעות. המורה יכול לקרוא את השיחה. אל תכתבו פרטים אישיים."));
+back.append(box); document.body.append(back);
+
+function paint() {
+  list.textContent = "";
+  const say = (cls, s) => { const m = el("div", "msg " + cls); m.innerHTML = window.__bidi(s); list.append(m); };
+  say("ai", "בואו נבין יחד את שאלה " + (cur.i + 1) + ". כתבו איך חשבתם, או מה לא ברור.");
+  for (const r of rows) { say("me", r.text); if (r.done) say("ai", r.answer || ""); }
+  const waiting = rows.some((r) => !r.done);
+  if (waiting) say("ai wait", late ? "התשובה מתעכבת. אפשר לחכות, או לחזור לרמז ולנסות שוב." : "חושב…");
+  if (!user) say("ai", "כדי לשוחח צריך להתחבר עם חשבון גוגל, בכפתור שבראש הדף.");
+  send.disabled = inp.disabled = !user || sending || (waiting && !late);
+  list.scrollTop = list.scrollHeight;
+}
+function listen() {
+  if (stop) { stop(); stop = null; }
+  rows = []; late = false; clearTimeout(waitTimer);
+  if (!cur || !user) return;
+  stop = onSnapshot(query(collection(db, "asks"), where("uid", "==", user.uid), where("quiz", "==", cur.quiz)), (s) => {
+    const ms = (d) => (d.at && d.at.toMillis ? d.at.toMillis() : Infinity);
+    rows = s.docs.map((d) => d.data()).sort((a, b) => ms(a) - ms(b));
+    clearTimeout(waitTimer); late = false;
+    if (rows.some((r) => !r.done)) waitTimer = setTimeout(() => { late = true; if (cur) paint(); }, WAIT_MS);
+    paint();
+  }, (e) => console.warn("chat read", e.code, e.message));
+}
+window.openChat = (c) => { cur = c; title.textContent = "💬 שיחה על שאלה " + (c.i + 1); back.hidden = false; document.body.style.overflow = "hidden"; listen(); paint(); if (user) inp.focus(); };
+function close() { back.hidden = true; document.body.style.overflow = ""; if (stop) { stop(); stop = null; } clearTimeout(waitTimer); cur = null; }
+x.onclick = close; back.onclick = (e) => { if (e.target === back) close(); };
+addEventListener("keydown", (e) => { if (e.key === "Escape" && cur) close(); });
+inp.onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } };
+form.onsubmit = async (e) => {
+  e.preventDefault(); const text = inp.value.trim(); if (!text || !user || sending || send.disabled) return;
+  sending = true; send.disabled = true;
+  try {
+    await addDoc(collection(db, "asks"), { uid: user.uid, quiz: cur.quiz, pick: cur.pick, seen: cur.seen, lang: cur.lang, text: text.slice(0, MAX), at: serverTimestamp(), done: false });
+    inp.value = "";
+  } catch (err) { console.warn("chat send", err.code, err.message); sending = false; paint(); const m = el("div", "msg ai", err.code === "permission-denied" ? "הצ׳אט סגור כרגע. אפשר להמשיך עם הרמזים." : "ההודעה לא נשלחה. בדקו שיש אינטרנט ונסו שוב."); list.append(m); list.scrollTop = list.scrollHeight; return; }
+  sending = false; if (cur) { paint(); inp.focus(); }
+};
+onAuthStateChanged(auth, (u) => { user = u; if (cur) { listen(); paint(); } });
+// the button is on the page only while the chat is open for the class: settings/chat.open, readable by everyone
+onSnapshot(doc(db, "settings", "chat"), (d) => { open = d.exists() && d.data().open === true; document.body.classList.toggle("chaton", open); }, () => {});
