@@ -11,7 +11,7 @@ const el = (t, cls, text) => { const e = document.createElement(t); if (cls) e.c
 let user = null, open = false, cur = null, stop = null, rows = [], waitTimer = 0, late = false, sending = false;
 
 const back = el("div", "chatback"), box = el("div", "chatbox");
-back.hidden = true; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-labelledby", "chatTitle");
+back.hidden = true; box.setAttribute("role", "dialog"); box.setAttribute("aria-labelledby", "chatTitle");
 const head = el("div", "chathead"), title = el("b"), x = el("button", "chatx", "✕");
 title.id = "chatTitle"; x.type = "button"; x.setAttribute("aria-label", "סגירת השיחה"); head.append(title, x);
 const list = el("div", "chatlist"); list.setAttribute("aria-live", "polite");
@@ -24,7 +24,7 @@ back.append(box); document.body.append(back);
 function paint() {
   list.textContent = "";
   const say = (cls, s) => { const m = el("div", "msg " + cls); m.innerHTML = window.__bidi(s); list.append(m); };
-  say("ai", "בואו נבין יחד את שאלה " + (cur.i + 1) + ". כתבו איך חשבתם, או מה לא ברור.");
+  say("ai", "בואו נבין יחד " + (cur.about || "את שאלה " + (cur.i + 1)) + ". כתבו איך חשבתם, או מה לא ברור.");
   for (const r of rows) { say("me", r.text); if (r.done) say("ai", r.answer || ""); }
   const waiting = rows.some((r) => !r.done);
   if (waiting) say("ai wait", late ? "התשובה מתעכבת. אפשר לחכות, או לחזור לרמז ולנסות שוב." : "חושב…");
@@ -44,16 +44,26 @@ function listen() {
     paint();
   }, (e) => console.warn("chat read", e.code, e.message));
 }
-window.openChat = (c) => { cur = c; title.textContent = "💬 שיחה על שאלה " + (c.i + 1); back.hidden = false; document.body.style.overflow = "hidden"; listen(); paint(); if (user) inp.focus(); };
-function close() { back.hidden = true; document.body.style.overflow = ""; if (stop) { stop(); stop = null; } clearTimeout(waitTimer); cur = null; }
-x.onclick = close; back.onclick = (e) => { if (e.target === back) close(); };
+window.openChat = (c) => { cur = c; title.textContent = "💬 " + (c.title || "שיחה על שאלה " + (c.i + 1)); back.hidden = false; document.body.classList.add("chatopen"); mark(); listen(); paint(); if (user && matchMedia("(min-width:900px)").matches) inp.focus({ preventScroll: true }); };
+// the question the talk is about stays on the page, marked and in view, and the pupil can go on using it
+function mark() {
+  document.querySelectorAll(".chatcur").forEach((e) => e.classList.remove("chatcur"));
+  if (!cur) return;
+  const c = cur.card || document.getElementById("q" + cur.i); if (!c) return;
+  c.classList.add("chatcur"); const bar = document.querySelector(".topnav"), top = bar && /sticky|fixed/.test(getComputedStyle(bar).position) ? bar.offsetHeight : 0;
+  scrollTo({ top: Math.max(0, c.getBoundingClientRect().top + scrollY - top - 8), behavior: "smooth" });
+}
+// an answer or a language switch draws the cards again: mark the new one, without moving the page
+new MutationObserver(() => { if (!cur || cur.card || document.querySelector(".chatcur")) return; const c = document.getElementById("q" + cur.i); if (c) c.classList.add("chatcur"); }).observe(document.querySelector("main") || document.body, { childList: true, subtree: true });
+function close() { back.hidden = true; document.body.classList.remove("chatopen"); if (stop) { stop(); stop = null; } clearTimeout(waitTimer); cur = null; mark(); }
+x.onclick = close;
 addEventListener("keydown", (e) => { if (e.key === "Escape" && cur) close(); });
 inp.onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } };
 form.onsubmit = async (e) => {
   e.preventDefault(); const text = inp.value.trim(); if (!text || !user || sending || send.disabled) return;
   sending = true; send.disabled = true;
   try {
-    await addDoc(collection(db, "asks"), { uid: user.uid, quiz: cur.quiz, pick: cur.pick, seen: cur.seen, lang: cur.lang, text: text.slice(0, MAX), at: serverTimestamp(), done: false });
+    await addDoc(collection(db, "asks"), { uid: user.uid, quiz: cur.quiz, pick: cur.pick, seen: cur.seen, lang: cur.lang, text: text.slice(0, MAX), at: serverTimestamp(), done: false, ...(cur.ctx ? { ctx: cur.ctx } : {}) });
     inp.value = "";
   } catch (err) { console.warn("chat send", err.code, err.message); sending = false; paint(); const m = el("div", "msg ai", err.code === "permission-denied" ? "הצ׳אט סגור כרגע. אפשר להמשיך עם הרמזים." : "ההודעה לא נשלחה. בדקו שיש אינטרנט ונסו שוב."); list.append(m); list.scrollTop = list.scrollHeight; return; }
   sending = false; if (cur) { paint(); inp.focus(); }

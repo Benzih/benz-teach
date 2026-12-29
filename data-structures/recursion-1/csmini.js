@@ -84,11 +84,13 @@
     // ---- classes and generics (C# only) ----
     const BUILTIN = {
       Node: { GetValue: [[], "T"], GetNext: [[], "Node<T>"], SetValue: [["T"], "void"], SetNext: [["Node<T>"], "void"], HasNext: [[], "bool"] },
+      BinNode: { GetValue: [[], "T"], GetLeft: [[], "BinNode<T>"], GetRight: [[], "BinNode<T>"], SetValue: [["T"], "void"], SetLeft: [["BinNode<T>"], "void"], SetRight: [["BinNode<T>"], "void"], HasLeft: [[], "bool"], HasRight: [[], "bool"] },
       Queue: { Insert: [["T"], "void"], Remove: [[], "T"], Head: [[], "T"], IsEmpty: [[], "bool"] },
       Stack: { Push: [["T"], "void"], Pop: [[], "T"], Top: [[], "T"], IsEmpty: [[], "bool"] },
     };
     const ALIAS = {
       Node: { value: "GetValue()", info: "GetValue()", next: "GetNext()", GetInfo: "GetValue()", SetInfo: "SetValue(x)", Value: "GetValue()", Next: "GetNext()" },
+      BinNode: { value: "GetValue()", info: "GetValue()", left: "GetLeft()", right: "GetRight()", GetInfo: "GetValue()", SetInfo: "SetValue(x)", Value: "GetValue()", Left: "GetLeft()", Right: "GetRight()" },
       Queue: { Enqueue: "Insert(x)", Dequeue: "Remove()", Peek: "Head()", Push: "Insert(x)", Pop: "Remove()", Top: "Head()", Add: "Insert(x)" },
       Stack: { Peek: "Top()", Insert: "Push(x)", Remove: "Pop()", Head: "Top()", Add: "Push(x)" },
     };
@@ -124,11 +126,12 @@
       if (classNames.has(n)) throw new CsError(`למחלקה ${n} אין תכונות ואין בנאי, ולכן אי אפשר ליצור ממנה עצם כאן`, tk.line);
       throw new CsError(`ציפיתי לטיפוס (כמו int) ונמצא '${n}'`, tk.line);
     }
+    const bases = new Set(); if (!JAVA) for (let i = 0; i + 3 < T.length; i++) if (T[i].v === "class" && T[i].k === "kw" && T[i + 2].v === ":" && T[i + 3].k === "id") bases.add(T[i + 3].v);
     if (!JAVA) for (let i = 0; i < T.length; i++) {   // which classes describe objects
       if (!(T[i].k === "kw" && T[i].v === "class" && T[i + 1].k === "id")) continue;
       const cn = T[i + 1].v; classNames.add(cn);
       let q = i + 2; while (T[q].k !== "eof" && T[q].v !== "{") q++;
-      let d = 0, start = false, obj = false;
+      let d = 0, start = false, obj = bases.has(cn) || T[i + 2].v === ":" || (i > 0 && T[i - 1].v === "abstract") || (i > 1 && T[i - 2].v === "abstract");
       for (; T[q].k !== "eof"; q++) {
         if (start && d === 1) {
           let j = q; while ((T[j].k === "kw" && ["public", "private", "protected", "internal", "static"].includes(T[j].v)) || (T[j].k === "id" && MODS.has(T[j].v) && T[j + 1].k !== "op")) j++;
@@ -171,8 +174,14 @@
           const ct = T[p++];
           if (!JAVA) {
             if (has(BUILTIN, ct.v)) throw new CsError(`המחלקה ${ct.v} כבר מוכנה כאן. מוחקים אותה מהקוד ומשתמשים בה ישר`, ct.line);
-            if (at("<")) throw new CsError("כאן אי אפשר לכתוב מחלקה גנרית משלכם. המחלקות Node, Queue ו-Stack כבר מוכנות", ct.line);
-            if (at(":")) throw new CsError("ירושה לא נתמכת כאן", ct.line);
+            if (at("<")) throw new CsError("כאן אי אפשר לכתוב מחלקה גנרית משלכם. המחלקות Node, BinNode, Queue ו-Stack כבר מוכנות", ct.line);
+            if (eat(":")) {
+              const bt = T[p]; if (bt.k !== "id") throw new CsError("אחרי : צריך את שם המחלקה שממנה יורשים", ct.line);
+              if (!classes[bt.v]) throw new CsError(has(BUILTIN, bt.v) || /^I[A-Z]/.test(bt.v) ? `ירושה מ-${bt.v} לא נתמכת כאן` : `המחלקה ${bt.v} לא קיימת, ואי אפשר לרשת ממנה`, bt.line);
+              p++; if (at(",")) throw new CsError("מחלקה יורשת ממחלקה אחת בלבד", bt.line);
+              classes[ct.v].base = classes[bt.v];
+            }
+            if (classes[ct.v]) classes[ct.v].abs = T.slice(save, p).some((x) => x.v === "abstract");
           }
           const outer = curCls; curCls = JAVA ? null : classes[ct.v] || null;
           if (curCls) { if (curCls.seen) throw new CsError(`המחלקה ${ct.v} מוגדרת פעמיים`, ct.line); curCls.seen = true; }
@@ -181,7 +190,7 @@
         const line = T[p].line;
         const hadStatic = T.slice(save, p).some((x) => x.v === "static");
         const mods = T.slice(save, p).map((x) => x.v);
-        const access = mods.includes("public") || mods.includes("internal") ? "public" : "private";
+        const access = mods.includes("public") || mods.includes("internal") ? "public" : mods.includes("protected") ? "protected" : "private";
         tps = new Set();
         let ctor = false;
         if (curCls && T[p].k === "id" && peek(1).v === "(") {
@@ -202,7 +211,7 @@
           p--;
           do {
             if (T[p].k !== "id") throw new CsError("חסר שם לתכונה", T[p].line);
-            const fn = T[p].v, f = { name: fn, type: rt, access, line: T[p].line, init: -1 }; p++;
+            const fn = T[p].v, f = { cls: curCls, js: "f_" + fn, name: fn, type: rt, access, line: T[p].line, init: -1 }; p++;
             if (curCls.fields[fn]) throw new CsError(`התכונה ${fn} מוגדרת פעמיים`, f.line);
             if (eat("=")) { f.init = p; let d = 0; while (T[p].k !== "eof" && !(d === 0 && (at(";") || at(",")))) { if (at("(") || at("{") || at("[")) d++; else if (at(")") || at("}") || at("]")) d--; p++; } }
             curCls.fields[fn] = f;
@@ -221,16 +230,28 @@
           } while (eat(","));
         }
         expect(")", "בסוף רשימת הפרמטרים");
-        if (ctor && at(":")) throw new CsError("בנאי שקורא לבנאי אחר לא נתמך כאן", T[p].line);
-        const bodyStart = p; skipBlock();
+        let baseAt = -1;
+        if (ctor && at(":")) {
+          if (peek(1).v !== "base") throw new CsError("בנאי שקורא לבנאי אחר של אותה מחלקה לא נתמך כאן", T[p].line);
+          if (!curCls.base) throw new CsError(`למחלקה ${curCls.name} אין מחלקת בסיס, ולכן אין למי לקרוא עם base`, T[p].line);
+          p += 2; baseAt = p; expect("(", "אחרי base"); let d = 1;
+          while (d > 0) { if (T[p].k === "eof") throw new CsError("חסר ')' אחרי base", line); if (at("(")) d++; else if (at(")")) d--; p++; }
+        }
+        const isAbs = !JAVA && mods.includes("abstract");
+        if (isAbs) {
+          if (!curCls || !curCls.abs) throw new CsError(`פעולה abstract יכולה להיות רק במחלקה abstract`, line);
+          if (at("{")) throw new CsError(`לפעולה abstract אין גוף. כותבים נקודה-פסיק אחרי הסוגריים: ${name}(...);`, line);
+          expect(";", "אחרי פעולה abstract");
+        }
+        const bodyStart = p; if (!isAbs) skipBlock();
         if (curCls && !hadStatic) {
-          const m = { name, rt, params, bodyStart, line, hadStatic, cls: curCls, ctor, access, tps, key: curCls.name + "." + (ctor ? "new" + curCls.ctors.length : name) };
+          const m = { name, rt, params, bodyStart, line, hadStatic, cls: curCls, ctor, access, tps, baseAt, abs: isAbs, virt: isAbs || mods.includes("virtual"), ovr: mods.includes("override"), key: curCls.name + "." + (ctor ? "new" + curCls.ctors.length : name) };
           if (ctor) { m.js = "k_" + curCls.name + "_" + curCls.ctors.length; curCls.ctors.push(m); }
           else {
             if (curCls.meths[name]) throw new CsError(`הפעולה ${name} מוגדרת פעמיים`, line);
             m.js = "c_" + curCls.name + "_" + name; curCls.meths[name] = m;
           }
-          decls.push(m); continue;
+          if (!isAbs) decls.push(m); continue;
         }
         if (methods[name]) throw new CsError(`הפעולה ${name} מוגדרת פעמיים`, line);
         methods[name] = { name, rt, params, bodyStart, line, hadStatic, tps, key: name, js: "m_" + name, inCls: curCls };
@@ -239,6 +260,26 @@
     }
     topLevel(false);
     if (!decls.length && !Object.keys(classes).length) throw new CsError("לא מצאתי אף פעולה בקוד", 1);
+    // ---- inheritance: the fields and methods of a class see those of its base ----
+    const isSub = (a, b) => { for (let c = classes[a]; c; c = c.base) if (c.name === b) return true; return false; };
+    const FREE = new Set(["ToString", "Equals", "GetHashCode"]), vt = [];
+    for (const c of Object.values(classes)) { let k = c, n = 0; while ((k = k.base)) if (k === c || ++n > 50) throw new CsError(`המחלקה ${c.name} לא יכולה לרשת מעצמה`, c.line); }
+    for (const c of Object.values(classes)) if (c.base) { c.fam = c.base.fam = true; Object.setPrototypeOf(c.fields, c.base.fields); Object.setPrototypeOf(c.meths, c.base.meths); }
+    for (const c of Object.values(classes)) {
+      const up = c.base;
+      for (const f of Object.values(c.fields)) if (up && f.name in up.fields) f.js = "f_" + f.name + "_" + c.name;
+      for (const m of Object.values(c.meths)) {
+        const o = up && m.name in up.meths ? up.meths[m.name] : null, dn = up ? up.name : "";
+        if (!o || o.access === "private") { if (m.ovr && !FREE.has(m.name)) throw new CsError(`${m.name} כתובה עם override, אבל אין פעולה כזו במחלקת הבסיס${up ? " " + dn : ""}`, m.line); continue; }
+        if (!m.ovr) throw new CsError(`הפעולה ${m.name} כבר קיימת ב-${o.cls.name}. כדי לשנות אותה כותבים public override`, m.line);
+        if (!o.virt && !o.ovr) throw new CsError(`אי אפשר לדרוס את ${m.name}: ב-${o.cls.name} היא לא מוגדרת virtual`, m.line);
+        if (m.rt !== o.rt || m.params.map((q) => q.type).join() !== o.params.map((q) => q.type).join()) throw new CsError(`${m.name} צריכה לקבל ולהחזיר אותם טיפוסים כמו ב-${o.cls.name}`, m.line);
+      }
+      const row = []; for (const n in c.meths) { const m = c.meths[n]; if (m.abs && !c.abs) throw new CsError(`המחלקה ${c.name} צריכה לכתוב את הפעולה ${n} עם override, כי ב-${m.cls.name} היא abstract`, c.line); if ((m.virt || m.ovr) && !m.abs) row.push(n + ": " + m.js); }
+      if (c.fam && row.length) vt.push(c.name + ": { " + row.join(", ") + " }");
+    }
+    const may = (x) => { if (x.access === "public") return true; const me = cur && (cur.cls || cur.inCls); return !!me && (me === x.cls || (x.access === "protected" && isSub(me.name, x.cls.name))); };
+    const hidden = (x, what) => { const me = cur && (cur.cls || cur.inCls); return x.access === "private" && me && me !== x.cls && isSub(me.name, x.cls.name) ? `${what} ${x.name} היא private ב-${x.cls.name}, וגם מחלקה יורשת לא יכולה לגשת אליה` : null; };
 
     // ---- pass 2: bodies ----
     let scopes, cur;
@@ -257,6 +298,10 @@
       if (to === "long" && e.type === "int") return e.c;
       if (to === "string" && e.type === "null") return e.c;
       if (e.type === "null" && isRef(to)) return e.c;
+      if (e.type in classes && to in classes) {
+        if (isSub(e.type, to)) return e.c;
+        if (isSub(to, e.type)) throw new CsError(`לא כל ${e.type} הוא ${to}, ולכן צריך המרה: (${to})`, line);
+      }
       if ((to === "int" || to === "long") && e.type === "double")
         throw new CsError(`אי אפשר לשים double ב-${to} בלי המרה (${what || "השמה"}). אפשר להשתמש ב-(int)`, line);
       throw new CsError(`סוג לא מתאים: ציפיתי ל-${to} וקיבלתי ${e.type}${what ? " (" + what + ")" : ""}`, line);
@@ -411,6 +456,7 @@
         let ty = a.type === b.type ? a.type : (isNum(a.type) && isNum(b.type) ? (a.type === "double" || b.type === "double" ? "double" : "int") : null);
         if (!ty && a.type === "null" && isRef(b.type)) ty = b.type;
         if (!ty && b.type === "null" && isRef(a.type)) ty = a.type;
+        if (!ty && a.type in classes && b.type in classes) ty = isSub(a.type, b.type) ? b.type : isSub(b.type, a.type) ? a.type : null;
         if (!ty) throw new CsError("שני הצדדים של ?: צריכים להיות מאותו סוג", line);
         return { c: "(" + c.c + " ? " + a.c + " : " + b.c + ")", type: ty };
       }
@@ -431,7 +477,7 @@
       let l = relE();
       while (at("==") || at("!=")) {
         const line = T[p].line, op = T[p++].v; const r = relE();
-        const ok = (isNum(l.type) && isNum(r.type)) || l.type === r.type || r.type === "null" || l.type === "null";
+        const ok = (isNum(l.type) && isNum(r.type)) || l.type === r.type || r.type === "null" || l.type === "null" || (l.type in classes && r.type in classes && (isSub(l.type, r.type) || isSub(r.type, l.type)));
         if (ok && tps.has(l.type) && tps.has(r.type)) throw new CsError(`ערכים מטיפוס ${l.type} לא משווים עם ${op}. כותבים x.Equals(y)`, line);
         if (!ok) throw new CsError(`אי אפשר להשוות ${l.type} ל-${r.type}`, line);
         l = { c: "(" + l.c + (op === "==" ? " === " : " !== ") + r.c + ")", type: "bool" };
@@ -440,6 +486,14 @@
     }
     function relE() {
       let l = addE();
+      if (!JAVA && T[p].k === "id" && T[p].v === "is") {   // x is Dog
+        const line = T[p++].line, ct = T[p];
+        if (!(l.type in classes)) throw new CsError("is בודק עצם: למשל a is Dog", line);
+        const ty = classBase(); if (!(ty in classes)) throw new CsError("אחרי is צריך שם של מחלקה", ct.line);
+        if (T[p].k === "id") throw new CsError(`כאן כותבים רק x is ${ty}, ואחר כך משתמשים בהמרה: ((${ty})x)`, line);
+        if (!isSub(ty, l.type) && !isSub(l.type, ty)) throw new CsError(`${l.type} אף פעם לא יכול להיות ${ty}`, line);
+        l = { c: "__is(" + l.c + ", " + JSON.stringify(ty) + ")", type: "bool" };
+      }
       while (["<", ">", "<=", ">="].includes(T[p].v) && T[p].k === "op") {
         const line = T[p].line, op = T[p++].v; const r = addE();
         if (!isNum(l.type) || !isNum(r.type)) throw new CsError(`${op} עובד רק על מספרים`, line);
@@ -493,6 +547,11 @@
         if (to === "double") { if (!isNum(e.type)) throw new CsError("המרה ל-double רק ממספר", tk.line); return { c: e.c, type: "double" }; }
         if (to === "char") return { c: "__toInt(" + e.c + ")", type: "char" };
         return coerce(e, to, tk.line) && { c: e.c, type: to };
+      }
+      if (!JAVA && tk.k === "op" && tk.v === "(" && peek(1).k === "id" && peek(1).v in classes && !lookup(peek(1).v) && peek(2).v === ")" && (peek(3).k === "id" || peek(3).v === "(" || peek(3).v === "new" || peek(3).v === "null")) {   // (Dog)a
+        const to = peek(1).v; p += 3; const e = unary();
+        if (e.type !== "null" && !(e.type in classes && (isSub(e.type, to) || isSub(to, e.type)))) throw new CsError(`אי אפשר להמיר ${e.type} ל-${to}`, tk.line);
+        return { c: "__cast(" + e.c + ", " + JSON.stringify(to) + ")", type: to, sidefx: true };
       }
       return postfix();
     }
@@ -548,11 +607,12 @@
     const inst = () => (cur && cur.cls && !cur.hadStatic ? cur.cls : null);   // the class of «this», or null
     function field(cls, objc, nm, line) {
       const f = cls.fields[nm];
-      if (f.access !== "public" && (!cur || (cur.cls || cur.inCls) !== cls)) {
-        const g = Object.keys(cls.meths).find((x) => x.toLowerCase() === "get" + nm.toLowerCase());
-        throw new CsError(`התכונה ${nm} של ${cls.name} היא private, ואי אפשר לגשת אליה מבחוץ` + (g ? `. משתמשים ב-${g}()` : ""), line);
+      if (!may(f)) {
+        const h = hidden(f, "התכונה"), g = Object.keys(cls.meths).find((x) => x.toLowerCase() === "get" + nm.toLowerCase());
+        if (h) throw new CsError(h + (g ? `. משתמשים ב-${g}()` : ". אפשר להגדיר אותה protected"), line);
+        throw new CsError(`התכונה ${nm} של ${cls.name} היא ${f.access}, ואי אפשר לגשת אליה מבחוץ` + (g ? `. משתמשים ב-${g}()` : ""), line);
       }
-      return { c: objc + ".f_" + nm, type: f.type, lv: true, ref: { ps: "__o", as: objc, c: "__o.f_" + nm } };
+      return { c: objc + "." + f.js, type: f.type, lv: true, ref: { ps: "__o", as: objc, c: "__o." + f.js } };
     }
     function callArgs(m, a, line, map) {   // argument count, T from the arguments, conversions
       const nm = m.ctor ? "הבנאי של " + m.name : "הפעולה " + m.name;
@@ -571,10 +631,12 @@
       if (cur) { if (m === cur) cur.selfCall = true; cur.calls.add(m.key); }
       return { cs, rt: m.tps && m.tps.size ? subst(m.rt, map) : m.rt };
     }
-    function method(cls, objc, nm, line) {
+    function method(cls, objc, nm, line, fixed) {   // fixed: base.M(), the method of that class and no other
       const m = cls.meths[nm];
-      if (m.access !== "public" && (!cur || (cur.cls || cur.inCls) !== cls)) throw new CsError(`הפעולה ${nm} של ${cls.name} היא private. כדי לקרוא לה מבחוץ כותבים לפניה public`, line);
+      if (!may(m)) throw new CsError(hidden(m, "הפעולה") || `הפעולה ${nm} של ${cls.name} היא ${m.access}. כדי לקרוא לה מבחוץ כותבים לפניה public`, line);
       const r = callArgs(m, args(), line);
+      if (fixed && m.abs) throw new CsError(`הפעולה ${nm} היא abstract ב-${m.cls.name}, ואין לה קוד שאפשר לקרוא לו`, line);
+      if (cls.fam && (m.virt || m.ovr) && !fixed) return { c: "__vc(" + [objc, JSON.stringify(nm), ...r.cs].join(", ") + ")", type: r.rt, sidefx: true };
       return { c: m.js + "(" + [objc, ...r.cs].join(", ") + ")", type: r.rt, sidefx: true };
     }
     function member(e, nm, line) {
@@ -607,6 +669,8 @@
       if (call) {
         if (cls.meths[nm]) return method(cls, objc, nm, line);
         if (methods[nm] && methods[nm].inCls === cls) throw new CsError(`${nm} היא פעולה static. קוראים לה כך: ${cls.name}.${nm}()`, line);
+        const sub = Object.values(classes).find((k) => k !== cls && isSub(k.name, cls.name) && nm in k.meths);
+        if (sub) throw new CsError(`${nm} קיימת רק ב-${sub.name}, והמשתנה הוא מטיפוס ${cls.name}. צריך המרה: ((${sub.name})x).${nm}()`, line);
         const low = Object.keys(cls.meths).find((k) => k.toLowerCase() === nm.toLowerCase());
         throw new CsError(`במחלקה ${cls.name} אין פעולה ${nm}` + (low ? `. אולי ${low}?` : ""), line);
       }
@@ -618,20 +682,29 @@
       const a = args(), g = genOf(ty);
       if (g) {
         const tag = JSON.stringify(g.inner);
+        if (g.base === "BinNode") {
+          if (a.length !== 1 && a.length !== 3) throw new CsError(`לבנאי של BinNode יש ערך: new ${ty}(x), או שמאל, ערך וימין: new ${ty}(left, x, right)`, line);
+          const v = a.length === 1 ? a[0] : a[1], kid = (k, w) => (k ? coerce(k, ty, line, w) : "null");
+          return { c: "(new __BinNode(" + [tag, kid(a.length === 3 && a[0], "הבן השמאלי"), coerce(v, g.inner, line, "הערך של BinNode"), kid(a.length === 3 && a[2], "הבן הימני")].join(", ") + "))", type: ty, sidefx: true };
+        }
         if (g.base !== "Node") { if (a.length) throw new CsError(`new ${ty}() בלי כלום בסוגריים. מכניסים ערכים עם ${g.base === "Queue" ? "Insert" : "Push"}`, line); return { c: "(new __" + g.base + "(" + tag + "))", type: ty, sidefx: true }; }
         if (a.length < 1 || a.length > 2) throw new CsError(`לבנאי של Node יש ערך, ואפשר גם את החוליה הבאה: new ${ty}(x) או new ${ty}(x, next)`, line);
         return { c: "(new __Node(" + [tag, coerce(a[0], g.inner, line, "הערך של Node"), a[1] ? coerce(a[1], ty, line, "החוליה הבאה") : "null"].join(", ") + "))", type: ty, sidefx: true };
       }
       const cls = classes[ty];
       if (!cls) throw new CsError(`אי אפשר ליצור new ${ty}()`, line);
+      if (cls.abs) throw new CsError(`המחלקה ${ty} היא abstract, ולכן אי אפשר ליצור ממנה עצם. יוצרים עצם של מחלקה שיורשת ממנה`, line);
       if (!cls.ctors.length) {
         if (a.length) throw new CsError(`למחלקה ${ty} אין בנאי שמקבל ${a.length} ערכים. צריך לכתוב בנאי: public ${ty}(...)`, line);
         return { c: "k_" + ty + "_0()", type: ty, sidefx: true };
       }
-      const fit = cls.ctors.filter((k) => k.params.length === a.length);
+      const w = pickCtor(cls, a, line); return { c: w.k.js + "(" + w.cs.join(", ") + ")", type: ty, sidefx: true };
+    }
+    function pickCtor(cls, a, line) {
+      const ty = cls.name, fit = cls.ctors.filter((k) => k.params.length === a.length);
       if (!fit.length) throw new CsError(`הבנאי של ${ty} מקבל ${cls.ctors.map((k) => k.params.length).join(" או ")} ערכים, ונשלחו ${a.length}`, line);
       let first = null;
-      for (const k of fit) { try { return { c: k.js + "(" + callArgs(k, a, line).cs.join(", ") + ")", type: ty, sidefx: true }; } catch (e) { if (!e.cs) throw e; first = first || e; } }
+      for (const k of fit) { try { return { k, cs: callArgs(k, a, line).cs }; } catch (e) { if (!e.cs) throw e; first = first || e; } }
       throw first;
     }
     const MATH = {
@@ -718,6 +791,14 @@
         if (!inst()) throw new CsError("this קיים רק בפעולה של עצם, ולא בפעולה static", tk.line);
         p++; return { c: "__this", type: inst().name };
       }
+      if (!JAVA && tk.k === "id" && tk.v === "base" && !lookup("base")) {   // base.Show()
+        const I = inst(), nm = peek(2).v;
+        if (!I || !I.base) throw new CsError("base קיים רק בפעולה של מחלקה שיורשת ממחלקה אחרת", tk.line);
+        if (peek(1).v !== ".") throw new CsError("אחרי base צריך נקודה ושם של פעולה. את הבנאי של הבסיס קוראים ליד הבנאי: public X(...) : base(...)", tk.line);
+        p += 3; if (at("(")) { if (nm in I.base.meths) return method(I.base, "__this", nm, tk.line, true); throw new CsError(`במחלקת הבסיס ${I.base.name} אין פעולה ${nm}`, tk.line); }
+        if (nm in I.base.fields) return field(I.base, "__this", nm, tk.line);
+        throw new CsError(`במחלקת הבסיס ${I.base.name} אין תכונה ${nm}`, tk.line);
+      }
       if (!JAVA && tk.k === "id" && classNames.has(tk.v) && peek(1).k === "op" && peek(1).v === "." && !lookup(tk.v)) {   // Program.Sum(...)
         const nm = peek(2);
         if (methods[nm.v] && peek(3).v === "(") p += 2;   // falls into the plain call below
@@ -756,19 +837,38 @@
     }
     const orE = boolBin(boolBin(eqE, ["&&"]), ["||"]);
 
+    function baseCall(c, m) {   // the call to the constructor of the base, written with : base(...) or not
+      const b = c.base; if (!b) return "";
+      const line = m ? m.line : c.line; let a = [];
+      if (m && m.baseAt >= 0) { p = m.baseAt; const h = m.hadStatic; m.hadStatic = true; a = args(); m.hadStatic = h; }
+      else if (b.ctors.length && !b.ctors.some((k) => !k.params.length)) throw new CsError(`הבנאי של ${b.name} צריך ערכים. ${m ? "כותבים ליד הבנאי את הקריאה" : `כותבים ל-${c.name} בנאי, ולידו את הקריאה`} base(...), אחרי נקודתיים`, line);
+      if (!b.ctors.length) { if (a.length) throw new CsError(`למחלקה ${b.name} אין בנאי שמקבל ${a.length} ערכים`, line); return " i_" + b.name + "_0(__this);"; }
+      const w = pickCtor(b, a, line); return " " + w.k.js.replace(/^k_/, "i_") + "(" + ["__this", ...w.cs].join(", ") + ");";
+    }
     const out = [], inits = Object.create(null);
     for (const c of Object.values(classes)) {   // a new object: defaults, then «= value» of the fields
       const fs = Object.values(c.fields), d = (t) => (isNum(t) ? "0" : t === "bool" ? "false" : "null");
       cur = { name: c.name, rt: "void", calls: new Set(), inCls: c }; tps = new Set(); scopes = [scope()];
-      inits[c.name] = "const __this = { __c: " + JSON.stringify(c.name) + fs.map((f) => ", f_" + f.name + ": " + d(f.type)).join("") + " };" +
-        fs.filter((f) => f.init >= 0).map((f) => { p = f.init; const v = coerce(expr(), f.type, f.line, "אתחול " + f.name); if (!at(";") && !at(",")) expect(";", "בסוף התכונה"); return " __this.f_" + f.name + " = " + v + ";"; }).join("");
+      inits[c.name] = "const __this = { __c: " + JSON.stringify(c.name) + (c.fam ? "" : fs.map((f) => ", " + f.js + ": " + d(f.type)).join("")) + " };";
+      const seti = fs.filter((f) => f.init >= 0).map((f) => { p = f.init; const v = coerce(expr(), f.type, f.line, "אתחול " + f.name); if (!at(";") && !at(",")) expect(";", "בסוף התכונה"); return " __this." + f.js + " = " + v + ";"; }).join("");
+      if (c.fam) {   // i_X_k fills an object that already exists: own fields, then the base, then the body
+        c.fill = fs.map((f) => " __this." + f.js + " = " + d(f.type) + ";").join("") + seti;
+        if (!c.ctors.length) { out.push("function i_" + c.name + "_0(__this) {" + c.fill + baseCall(c, null) + " }", "function k_" + c.name + "_0() { __enter(); try { " + inits[c.name] + " i_" + c.name + "_0(__this); return __this; } finally { __depth--; } }"); }
+        continue;
+      }
+      inits[c.name] += seti;
       if (!c.ctors.length) out.push("function k_" + c.name + "_0() { __enter(); try { " + inits[c.name] + " return __this; } finally { __depth--; } }");
     }
     for (const m of decls) {
       tps = m.tps || new Set();
       cur = m; m.selfCall = false; m.hasLoop = false; m.hasReturn = false; m.calls = new Set();
       scopes = [scope()]; m.params.forEach((q) => declare(q.name, q.type, m.line));
+      const bc = m.ctor && m.cls.fam ? baseCall(m.cls, m) : "";
       p = m.bodyStart; const body = block();
+      if (m.ctor && m.cls.fam) {
+        const ps = m.params.map((q) => J(q.name)), ij = m.js.replace(/^k_/, "i_");
+        out.push("function " + ij + "(" + ["__this", ...ps].join(", ") + ") {" + m.cls.fill + bc + " (() => " + body + ")(); }", "function " + m.js + "(" + ps.join(", ") + ") { __enter(); try { " + inits[m.cls.name] + " " + ij + "(" + ["__this", ...ps].join(", ") + "); return __this; } finally { __depth--; } }"); continue;
+      }
       if (m.ctor) { out.push("function " + m.js + "(" + m.params.map((q) => J(q.name)).join(", ") + ") { __enter(); try { " + inits[m.cls.name] + " (() => " + body + ")(); return __this; } finally { __depth--; } }"); continue; }
       if (m.rt !== "void" && !term && JAVA) throw new CsError(`חסר return: לא בכל המסלולים בפעולה ${m.name} יש return (בשפת Java: «missing return statement»). מה הפעולה מחזירה אם אף if לא מתקיים?`, T[p - 1].line);
       if (m.rt !== "void" && !term) throw new CsError(`לא בכל המסלולים בפעולה ${m.name} יש return (בשפת C#: «not all code paths return a value»). מה הפעולה מחזירה אם אף if לא מתקיים?`, T[p - 1].line);
@@ -782,7 +882,9 @@
       fields: Object.values(c.fields).map((f) => ({ name: f.name, type: f.type, access: f.access })),
       ctors: c.ctors.map((k) => k.params.map((q) => q.type)),
       methods: Object.values(c.meths).map((m) => ({ name: m.name, rt: m.rt, params: m.params, access: m.access, hasLoop: m.hasLoop })) };
-    const ts = Object.values(classes).filter((c) => c.meths.ToString && !c.meths.ToString.params.length).map((c) => c.name + ": c_" + c.name + "_ToString");
+    const ts = Object.values(classes).filter((c) => c.meths.ToString && !c.meths.ToString.abs && !c.meths.ToString.params.length).map((c) => c.name + ": " + c.meths.ToString.js);
+    if (vt.length) out.push("__vt = { " + vt.join(", ") + " };");
+    const ups = Object.values(classes).filter((c) => c.base); if (ups.length) out.push("__up = { " + ups.map((c) => c.name + ": " + JSON.stringify(c.base.name)).join(", ") + " };");
     if (ts.length) out.push("__ts = { " + ts.join(", ") + " };");
     for (const m of stat) info[m.name] = { rt: m.rt, params: m.params, selfCall: m.selfCall, hasLoop: m.hasLoop, calls: [...m.calls], line: m.line, isStatic: m.hadStatic };
     // a method is recursive if it reaches itself through the call graph (direct or through helpers)
@@ -813,10 +915,16 @@
     function __chr(s, i) { __ix(s, i); return s.charCodeAt(i); }
     function __newArr(n, f) { if (n < 0) throw new __RtErr("index", "OverflowException"); if (n > 1000000) throw new __RtErr("mem", "OutOfMemory"); __ticks += n; if (__ticks > __MAXTICKS) throw new __RtErr("loop", "loop"); return new Array(n).fill(f); }
     function __at(a, i) { return a[__ix(a, i)]; }
-    let __ts = {};
+    let __ts = {}, __vt = {}, __up = {};
+    function __vc(o, n) { return __vt[__nn(o).__c][n](o, ...Array.prototype.slice.call(arguments, 2)); }
+    function __is(o, n) { if (o === null || o === undefined) return false; for (let c = o.__c; c; c = __up[c]) if (c === n) return true; return false; }
+    function __cast(o, n) { if (o === null || __is(o, n)) return o; throw new __RtErr("cast", "InvalidCastException"); }
     class __Node { constructor(t, v, n) { this.t = t; this.v = v; this.n = n; }
       GetValue() { return this.v; } GetNext() { return this.n; } SetValue(v) { this.v = v; } SetNext(n) { this.n = n; } HasNext() { return this.n !== null; }
       __s() { return __str(this.v, this.t); } }
+    class __BinNode { constructor(t, l, v, r) { this.t = t; this.l = l; this.v = v; this.r = r; }
+      GetValue() { return this.v; } GetLeft() { return this.l; } GetRight() { return this.r; } SetValue(v) { this.v = v; } SetLeft(n) { this.l = n; } SetRight(n) { this.r = n; }
+      HasLeft() { return this.l !== null; } HasRight() { return this.r !== null; } __s() { return __str(this.v, this.t); } }
     class __Queue { constructor(t) { this.t = t; this.a = []; this.h = 0; }
       Insert(v) { __tick0(); this.a.push(v); } IsEmpty() { return this.h >= this.a.length; }
       Remove() { if (this.IsEmpty()) throw new __RtErr("empty", "Remove"); const v = this.a[this.h++]; if (this.h > 1000) { this.a = this.a.slice(this.h); this.h = 0; } return v; }

@@ -174,7 +174,7 @@ pre.cfill select{background:#0b0e20;border:1px solid var(--go);color:var(--text)
 </style>
 </head>
 <body>
-<nav class="topnav"><a class="brand" href="../../">Benz Teach</a><a class="sec" href="../../android/">אנדרואיד</a><a class="sec" href="../../fundamentals/">יסודות</a><a class="sec on" href="../../data-structures/">מבני נתונים</a><span class="acct" id="btAcct"></span></nav>
+<nav class="topnav"><a class="brand" href="../../">Benz Teach</a><a class="sec" href="../../android/">אנדרואיד</a><a class="sec" href="../../fundamentals/">יסודות</a><a class="sec on" href="../../data-structures/">מבני נתונים</a><a class="sec" href="../../oop/">מונחה עצמים</a><span class="acct" id="btAcct"></span></nav>
 <header>
   <div class="crumbs"><a href="../../">Benz Teach</a> › <a href="../">מבני נתונים</a> › <a href="./">רקורסיה חלק א</a> › תרגול</div>
   <h1><span>תרגול</span> — מה עושה Mystery?</h1>
@@ -665,5 +665,9 @@ setInterval(() => { if (document.visibilityState !== "hidden" && Date.now() - la
 setInterval(() => { if (user && !merged && !busy) syncing = sync(user, authGen); else push(); }, 5000);   // a failed read is tried again
 addEventListener("pagehide", push);
 </script>
+
+<style>.say.hint{border-color:#f2b84b} .chatbtn{display:none;margin-top:10px;font:inherit;font-weight:700;color:var(--text);background:var(--bg2);border:1px solid #f2b84b;border-radius:10px;padding:9px 14px;cursor:pointer} body.chaton .chatbtn{display:inline-block} .chatback{position:fixed;left:0;right:0;bottom:0;height:min(52dvh,460px);z-index:50;display:flex} .chatback[hidden]{display:none} .chatbox{background:var(--bg2);border:1px solid var(--line);border-top:2px solid var(--back);border-radius:16px 16px 0 0;width:100%;height:100%;display:flex;flex-direction:column;padding:8px 14px 10px;box-sizing:border-box;box-shadow:0 -8px 30px rgba(0,0,0,.5)} body.chatopen{padding-bottom:min(52dvh,460px)} .chatcur{outline:2px solid #f2b84b;outline-offset:2px} @media(min-width:900px){.chatback{top:0;right:auto;width:380px;height:auto} .chatbox{border-radius:0;border-top:0;border-right:2px solid var(--back);padding:14px;box-shadow:8px 0 30px rgba(0,0,0,.5)} body.chatopen{padding-bottom:0;padding-left:380px}} .chathead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px} .chatx{font:inherit;font-size:1.1rem;min-width:44px;min-height:44px;background:none;border:0;color:var(--text);cursor:pointer} .chatlist{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:4px 0} .msg{max-width:85%;padding:9px 12px;border-radius:12px;line-height:1.55;overflow-wrap:anywhere;white-space:pre-wrap} .msg.ai{align-self:flex-start;background:var(--bg);border:1px solid var(--line)} .msg.me{align-self:flex-end;background:var(--base-soft);border:1px solid var(--base)} .msg.wait{opacity:.7} .chatform{display:flex;gap:8px;margin-top:8px;align-items:stretch} .chatform textarea{flex:1;min-width:0;font:inherit;font-size:16px;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px;resize:none} .chatform .btn:disabled{opacity:.5} .chatnote{font-size:.8rem;opacity:.75;margin-top:8px} .lpanel .opt:disabled{cursor:default} .lpanel .opt.bad:disabled{opacity:.6}
+.chatback{z-index:9500}</style>
+<script src="chat_any.js" data-unit="rc1" data-lang="cs"></script>
 </body>
 </html>
