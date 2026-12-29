@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>הכיתות שלי — Benz Teach</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0f1226; --bg2:#171b38; --card:#1f2448; --line:#2e3566; --text:#eef0ff; --muted:#a5abd6;
+  --go:#3fa9ff; --go-soft:rgba(63,169,255,.16);
+  --back:#ff9f1c; --back-soft:rgba(255,159,28,.16);
+  --base:#2ee6a6; --base-soft:rgba(46,230,166,.15);
+  --wait:#c084fc;
+}
+*{box-sizing:border-box}
+.ltr{unicode-bidi:isolate;direction:ltr;white-space:nowrap;font-family:'JetBrains Mono',monospace}
+.code,.fname,.chip,.ltr,table.vars td{font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}
+body{margin:0;font-family:Rubik,system-ui,sans-serif;background:radial-gradient(1200px 600px at 80% -10%,#2a2f6b 0%,transparent 60%),var(--bg);color:var(--text);min-height:100vh}
+header{padding:28px 20px 10px;text-align:center}
+h1{margin:0;font-size:clamp(26px,4vw,42px);font-weight:800;letter-spacing:.5px}
+h1 span{background:linear-gradient(90deg,var(--go),var(--base),var(--back));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--muted);margin-top:6px;font-size:16px}
+main{max-width:1100px;margin:0 auto;padding:10px 16px 60px}
+.intro{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin:18px 0 24px}
+.rule{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;position:relative;overflow:hidden}
+.rule b{display:block;font-size:18px;margin-bottom:6px}
+.rule .n{position:absolute;left:14px;top:10px;font-size:40px;font-weight:800;opacity:.12}
+.rule:nth-child(1) b{color:var(--base)} .rule:nth-child(2) b{color:var(--go)} .rule:nth-child(3) b{color:var(--back)}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:14px}
+.tab{background:var(--bg2);border:1px solid var(--line);color:var(--text);padding:10px 16px;border-radius:999px;cursor:pointer;font:inherit;font-weight:500;transition:.2s}
+.tab:hover{border-color:var(--go)}
+.tab.on{background:linear-gradient(90deg,#3a3fb0,#6c3fc0);border-color:transparent}
+.stage{display:grid;grid-template-columns:440px 1fr;gap:18px}
+@media(max-width:960px){.stage{grid-template-columns:1fr}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.code{direction:ltr;text-align:left;font-family:"JetBrains Mono",monospace;font-size:13px;line-height:1.7;background:#0b0e20;border-radius:12px;padding:12px 14px;white-space:pre;overflow:auto}
+.code .ln{display:block;padding:0 6px;border-radius:6px;transition:background .3s}
+.code .ln.hl-go{background:var(--go-soft);box-shadow:inset 3px 0 0 var(--go)}
+.code .ln.hl-base{background:var(--base-soft);box-shadow:inset 3px 0 0 var(--base)}
+.code .ln.hl-back{background:var(--back-soft);box-shadow:inset 3px 0 0 var(--back)}
+.what{background:#0b0e20;border-radius:12px;padding:12px 14px;margin-bottom:10px;line-height:1.6;border-right:4px solid var(--base)}
+.what .wt{font-weight:700;color:var(--base);margin-bottom:4px}
+.what .io{font-size:14px;color:var(--muted)} .what .io b{color:var(--text)}
+.code.main{margin-top:8px;font-size:13px;opacity:.9}
+@media(max-width:420px){.code{font-size:12px}}
+@media(max-width:960px){.code{white-space:pre-wrap;overflow-wrap:anywhere}.code .ln{display:block;padding-left:4ch;text-indent:-4ch}}
+.kw{color:#c792ea}.ty{color:#82aaff}.nu{color:#f78c6c}.fn{color:#ffcb6b}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 6px}
+.ctrl label{color:var(--muted);font-size:14px}
+.ctrl input{width:64px;background:#0b0e20;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:8px;font:inherit;text-align:center}
+.btn{background:var(--bg2);border:1px solid var(--line);color:var(--text);padding:9px 14px;border-radius:12px;cursor:pointer;font:inherit;font-weight:500;transition:.15s}
+.btn:hover{transform:translateY(-1px);border-color:var(--go)}
+.btn.main{background:linear-gradient(90deg,var(--go),#6c7bff);border:none;color:#06102a;font-weight:700}
+.btn:disabled{opacity:.4;cursor:default;transform:none}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--muted);margin-top:10px}
+.legend i{display:inline-block;width:26px;height:4px;border-radius:3px;vertical-align:middle;margin-left:6px}
+.say{min-height:56px;background:#0b0e20;border-radius:12px;padding:12px 14px;font-size:17px;line-height:1.5;margin-top:12px;border-right:4px solid var(--go);transition:border-color .3s}
+.say.base{border-color:var(--base)} .say.back{border-color:var(--back)} .say.done{border-color:#fff}
+.hint{color:var(--muted);font-size:13px;margin-top:8px}
+kbd{background:#0b0e20;border:1px solid var(--line);border-bottom-width:3px;border-radius:6px;padding:1px 7px;font-family:inherit;font-size:13px}
+.stack{display:flex;flex-direction:column;align-items:center;min-height:300px;padding:6px 0 45vh;cursor:pointer}
+.frame{width:min(520px,100%);background:linear-gradient(180deg,#252b58,#1d2249);border:2px solid var(--line);border-radius:16px;padding:12px 14px;position:relative;animation:pop .45s cubic-bezier(.2,1.4,.4,1) both;transition:border-color .3s,box-shadow .3s,opacity .3s}
+.frame.active{border-color:var(--go);box-shadow:0 0 0 4px var(--go-soft),0 10px 30px rgba(0,0,0,.35)}
+.frame.isbase{border-color:var(--base);box-shadow:0 0 0 4px var(--base-soft),0 10px 30px rgba(0,0,0,.35)}
+.frame.returning{border-color:var(--back);box-shadow:0 0 0 4px var(--back-soft),0 10px 30px rgba(0,0,0,.35)}
+.frame.finished{opacity:.55}
+@keyframes pop{from{opacity:0;transform:translateY(-18px) scale(.92)}to{opacity:1;transform:none}}
+.fh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.fname{direction:ltr;font-family:"JetBrains Mono",monospace;font-weight:700;font-size:18px;color:var(--fn,#ffcb6b)}
+.depth{font-size:12px;color:var(--muted);background:#0b0e20;border-radius:999px;padding:3px 10px}
+table.vars{width:100%;border-collapse:separate;border-spacing:0 4px;font-size:15px}
+table.vars td{padding:6px 10px;background:rgba(11,14,32,.6)}
+table.vars td:first-child{border-radius:0 8px 8px 0;color:var(--muted);width:42%}
+table.vars td:last-child{border-radius:8px 0 0 8px;direction:ltr;text-align:right;font-family:"JetBrains Mono",monospace;font-weight:700}
+.yes{color:var(--base)} .no{color:#ff6b8b}
+.pending{color:var(--wait)}
+.ret{color:var(--back)}
+.flash{animation:flash .8s ease}
+@keyframes flash{0%{background:rgba(255,159,28,.55)}100%{background:rgba(11,14,32,.6)}}
+.link{width:min(520px,100%);height:64px;display:flex;direction:ltr;justify-content:space-between;align-items:stretch;padding:0 6%}
+.side{display:flex;align-items:center;gap:10px}
+.stage>*{min-width:0}
+.arrow{position:relative;width:3px;border-radius:3px;margin:6px 0;align-self:stretch}
+.arrow.go{background:var(--go);transform-origin:top;animation:grow .4s ease both}
+.arrow.back{background:var(--back);transform-origin:bottom;animation:grow .5s ease both}
+@keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.arrow.go::after,.arrow.back::after{content:"";position:absolute;left:50%;transform:translateX(-50%);border:8px solid transparent}
+.arrow.go::after{bottom:-10px;border-top:11px solid var(--go)}
+.arrow.back::after{top:-10px;border-bottom:11px solid var(--back)}
+.chip{direction:ltr;font-family:"JetBrains Mono",monospace;font-weight:700;font-size:14px;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.chip.go{background:var(--go-soft);color:var(--go);border:1px solid var(--go)}
+.chip.back{background:var(--back-soft);color:var(--back);border:1px solid var(--back);animation:fly .6s cubic-bezier(.2,1.3,.4,1) both}
+@keyframes fly{from{opacity:0;transform:translateY(40%) scale(.6)}to{opacity:1;transform:none}}
+@media(max-width:420px){.chip{font-size:12px;padding:3px 7px}.link{padding:0 2%}}
+@media(max-width:360px){.chip{font-size:11px;padding:2px 6px}.link{padding:0}.side{gap:6px}}
+.answer{margin:4px 0 14px;font-size:22px;font-weight:800;text-align:center;animation:pop .5s both}
+.answer b{color:var(--back);direction:ltr;display:inline-block}
+.progress{height:6px;background:#0b0e20;border-radius:6px;overflow:hidden;margin-top:10px}
+.progress div{height:100%;background:linear-gradient(90deg,var(--go),var(--base),var(--back));transition:width .3s}
+footer{text-align:center;color:var(--muted);font-size:13px;margin-top:30px}
+
+a{color:var(--go)}
+.topnav{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:10px 16px;background:rgba(15,18,38,.88);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.topnav .brand{font-weight:800;font-size:20px;text-decoration:none;margin-left:12px;background:linear-gradient(90deg,var(--go),var(--base),var(--back));-webkit-background-clip:text;background-clip:text;color:transparent;direction:ltr}
+.topnav a.sec{color:var(--text);text-decoration:none;padding:7px 12px;border-radius:999px;border:1px solid transparent;font-weight:500}
+.topnav a.sec:hover{border-color:var(--line)} .topnav a.sec.on{background:linear-gradient(90deg,#3a3fb0,#6c3fc0)}
+@media(max-width:420px){.topnav{padding:8px 10px;gap:2px}.topnav .brand{font-size:17px;margin-left:6px}.topnav a.sec{padding:6px 8px;font-size:14px}}
+.crumbs{font-size:13px;color:var(--muted);margin-bottom:10px} .crumbs a{color:var(--muted);text-decoration:none;border-bottom:1px dotted var(--muted)}
+.task{background:#0b0e20;border-radius:12px;padding:12px 14px;margin-bottom:10px;line-height:1.65;border-right:4px solid var(--go)}
+.task .tt,.whatq .tt{font-weight:700;margin-bottom:4px}
+.task b{color:var(--go)}
+.tab:disabled{opacity:.45;cursor:not-allowed}
+.tab.solved{border-color:var(--base)}
+.tmeter{margin:4px 0 12px} .tmeter .mtxt{font-size:14px;color:var(--muted);margin-bottom:5px} .tmeter .mbar{height:10px;border-radius:6px;background:#0b0e20;border:1px solid var(--line);overflow:hidden} .tmeter .mbar>i{display:block;height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,#f2b84b,#2ee6a6);transition:width .5s} .tmeter.full .mbar>i{background:#2ee6a6} .tmeter.full .mtxt{color:#7ff0a8;font-weight:700} .tmeter a{color:#7fd1ff}
+.steps{text-align:center;color:var(--muted);font-size:14px;margin:-4px 0 12px}
+.linkbtn{background:none;border:none;color:var(--muted);font:inherit;font-size:13px;cursor:pointer;text-decoration:underline;padding:0}
+.calc{color:var(--muted)}
+.task .how{color:var(--muted);font-size:14px;margin-top:4px}
+.say.go{border-color:var(--go)} .say.wrong{border-color:#ff6b8b}
+.btn.mini{padding:5px 10px;font-size:14px;border-radius:10px}
+.btn.ok{background:var(--base);color:#06281d;border:none;font-weight:700}
+.tf{display:inline-flex;gap:6px}
+.tfb{padding:4px 10px;font-size:14px}
+.tfb:hover{border-color:var(--base)}
+input.num{width:64px;background:#0b0e20;border:1px solid var(--go);color:var(--text);border-radius:8px;padding:5px 6px;font:inherit;font-family:"JetBrains Mono",monospace;text-align:center;direction:ltr}
+.callin{display:inline-flex;align-items:center;gap:2px;flex-wrap:wrap}
+td .btn.mini.ok{margin-right:6px}
+.go-c{color:var(--go)}
+.ffb{margin-top:8px;background:rgba(255,107,139,.12);border:1px solid #ff6b8b;border-radius:10px;padding:8px 10px;line-height:1.55;font-size:15px}
+.shake{animation:shake .4s}
+@keyframes shake{0%,100%{transform:none}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+.whatq{background:#0b0e20;border-radius:12px;padding:12px 14px;margin-top:12px;border-right:4px solid var(--back)}
+.opt{display:block;width:100%;text-align:right;margin:6px 0;background:var(--bg2);border:1px solid var(--line);color:var(--text);padding:10px 12px;border-radius:10px;cursor:pointer;font:inherit}
+.opt:hover{border-color:var(--back)} .opt.right{border-color:var(--base);background:var(--base-soft)} .opt.bad{border-color:#ff6b8b;opacity:.6}
+.fb{margin-top:8px;line-height:1.6} .muted{color:var(--muted);font-size:14px}
+footer a{color:var(--muted)}
+.topics{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:24px}
+.topic{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;text-decoration:none;color:var(--text);display:block}
+a.topic:hover{border-color:var(--go)}
+.topic h2{margin:0 0 6px;font-size:24px} .topic p{color:var(--muted);margin:0 0 14px;line-height:1.5}
+.topic .ico{font-size:34px} .topic a.btn{text-decoration:none;display:inline-block;margin-left:8px}
+.soon{color:var(--muted);text-align:center;margin-top:40px;font-size:18px}
+.fpanel{max-width:900px;margin:0 auto}
+.tgroup{width:100%;text-align:center;color:var(--muted);font-size:13px;margin:6px 0 2px}
+.st{color:#9be7a0}
+.tscroll{overflow-x:auto;margin:10px 0}
+table.trace{border-collapse:collapse;width:100%;table-layout:fixed;font-family:"JetBrains Mono",monospace;font-size:13px;font-variant-ligatures:none}
+.code,pre.cfill,.outin,input.cond{font-variant-ligatures:none}
+table.trace th,table.trace td{border:1px solid var(--line);padding:5px 2px;text-align:center;overflow-wrap:anywhere}
+table.trace th{color:var(--muted);font-weight:600;font-size:11px;line-height:1.3}
+table.trace tr.init td{color:var(--muted)} table.trace tr.ok td{background:rgba(52,211,153,.06)}
+table.trace td.yes{color:var(--base)} table.trace td.no{color:#ff6b8b}
+table.trace input.num{width:100%;max-width:56px;box-sizing:border-box;padding:4px 2px}
+table.trace .bsel{width:100%;max-width:70px;padding:3px 0;font-size:12px}
+.bsel{background:#0b0e20;border:1px solid var(--go);color:var(--text);border-radius:8px;padding:4px;font:inherit;font-size:13px;direction:ltr}
+.badc{border-color:#ff6b8b!important;box-shadow:0 0 0 2px rgba(255,107,139,.35)}
+.outq{margin:10px 0}
+.outin{width:min(100%,320px);background:#0b0e20;border:1px solid var(--go);color:var(--text);border-radius:8px;padding:7px 9px;font-family:"JetBrains Mono",monospace;font-size:15px}
+.alts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.way{margin:4px 0;color:var(--base);font-size:14px;overflow-wrap:anywhere} .way .ltr{display:inline-block;max-width:100%;white-space:normal;overflow-wrap:anywhere;font-family:"JetBrains Mono",monospace;font-size:13px}
+pre.cfill{white-space:pre-wrap;overflow-wrap:anywhere;line-height:2.1;font-size:14px;text-align:left;direction:ltr;background:#0b0e20;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;font-family:"JetBrains Mono",monospace;color:var(--text);max-width:100%;box-sizing:border-box}
+pre.cfill input.num{width:46px}
+.finish{background:#12301f;border:1px solid #2f7a4d;border-radius:14px;padding:12px 14px;margin:0 0 14px;text-align:center;line-height:1.8}
+.finish .outin{display:block;margin:8px auto;width:100%;max-width:260px;box-sizing:border-box}
+.fcode{font-family:"JetBrains Mono",monospace;font-size:28px;letter-spacing:3px;font-weight:700;margin:6px 0;color:#7ff0a8;user-select:all}
+.fnote{color:var(--muted);font-size:14px}
+input.cond{width:min(60vw,190px);background:#0b0e20;border:1px solid var(--go);color:var(--text);border-radius:8px;padding:4px 6px;font-family:"JetBrains Mono",monospace;font-size:14px;direction:ltr}
+pre.cfill select{background:#0b0e20;border:1px solid var(--go);color:var(--text);border-radius:6px;font:inherit}
+.topnav .acct{margin-inline-start:auto;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px} .acctcls{flex:1 0 100%}
+.acctshort{display:none} @media(max-width:600px){.acctlong{display:none} .acctshort{display:inline}}
+.acctbtn{background:#0b0e20;border:1px solid var(--go);color:var(--text);border-radius:8px;padding:5px 10px;font:inherit;cursor:pointer}
+.acctname{opacity:.85}
+.accterr{color:#ff9a9a;font-size:12px;max-width:260px}
+</style>
+</head>
+<body>
+<nav class="topnav"><a class="brand" href="../">Benz Teach</a><a class="sec" href="../android/">אנדרואיד</a><a class="sec" href="../fundamentals/">יסודות</a><a class="sec" href="../data-structures/">מבני נתונים</a><a class="sec" href="../oop/">מונחה עצמים</a><span class="acct" id="btAcct"></span></nav>
+<header>
+  <h1><span>הכיתות שלי</span></h1>
+  <div class="sub">דף למורים: כיתות, תלמידים והתקדמות</div>
+</header>
+<main class="tch">
+  <div id="msg" class="say">טוען…</div>
+  <section id="home" hidden>
+    <div id="classes" class="topics"></div>
+    <form id="newF" class="tcard">
+      <label for="newN">כיתה חדשה</label>
+      <div class="trow"><input id="newN" maxlength="60" placeholder="למשל: י1 יסודות" autocomplete="off"><button class="btn main" id="newB">יצירת כיתה</button></div>
+    </form>
+  </section>
+  <section id="one" hidden>
+    <button class="btn mini" id="back">→ כל הכיתות</button>
+    <div class="tcard" id="head"></div>
+    <div id="pupils"></div>
+  </section>
+  <footer>התלמידים נכנסים מכל דף באתר: «כניסה עם קוד כיתה», קוד הכיתה, שם מלא וקוד סודי שלהם. נשמרים רק השם וההתקדמות.</footer>
+</main>
+<div id="board" hidden><button class="btn mini" id="boardX">סגירה</button><div class="bt1">נכנסים לאתר ולוחצים «כניסה עם קוד כיתה»</div><div class="bt2" dir="ltr">benzih.github.io/benz-teach</div><div class="bcode" dir="ltr"></div><div class="bt1 bname"></div></div>
+<style>
+.tch{max-width:980px} .tcard{background:var(--card,#1b1f3d);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:14px 0}
+.trow{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center} .trow input{flex:1 1 200px;min-width:0;font:inherit;font-size:16px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:#0b0e20;color:var(--text)}
+.ccode{font-family:"JetBrains Mono",monospace;font-size:30px;letter-spacing:4px;font-weight:700;color:#7ff0a8;user-select:all}
+.tscroll2{overflow-x:auto;border:1px solid var(--line);border-radius:14px} .ptab{border-collapse:collapse;width:100%;font-size:14px}
+.ptab th,.ptab td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap} .ptab th:first-child,.ptab td:first-child{text-align:start;position:sticky;inset-inline-start:0;background:#12152e}
+.ptab .z{opacity:.35} .ptab .f{color:#7ff0a8;font-weight:700} .pbtn{background:none;border:0;color:var(--text);font:inherit;cursor:pointer;text-decoration:underline dotted;padding:6px 0;min-height:32px}
+#board{position:fixed;inset:0;background:#0b0e20;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3vh;text-align:center;padding:16px} #board[hidden],.tch [hidden]{display:none}
+#boardX{position:absolute;top:16px;inset-inline-start:16px} .bt1{font-size:clamp(18px,3.4vw,44px)} .bt2{font-size:clamp(18px,3.4vw,44px);color:#8fd0ff} .bcode{font-family:"JetBrains Mono",monospace;font-weight:700;font-size:clamp(48px,15vw,220px);letter-spacing:.08em;color:#7ff0a8}
+</style>
+<script>window.TOPIC_NAMES = {"recursion-1": "רקורסיה חלק א", "complexity-1": "סיבוכיות", "queue": "תור", "linked-list": "רשימה מקושרת", "binary-tree": "עץ בינארי", "conditions": "תנאים — if", "while-loops": "לולאות while", "for-loops": "לולאות for", "nested-loops": "לולאות מקוננות", "arrays-1": "מערכים", "strings": "מחרוזות", "methods": "פעולות", "classes": "מחלקות ועצמים", "class-arrays": "מערך של עצמים ו-static", "inheritance": "ירושה", "polymorphism": "פולימורפיזם"};</script>
+<script src="../topic_meter.js?v=2"></script>
+<script type="module">
+// Teacher page (Benzi TG 29.12.2026 10:32Z). A teacher (teachers/{uid}, written by an admin) makes classes; pupils join with the code.
+// Reads only this teacher's own members and their progress (firestore.rules). Every name goes in with textContent.
+import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import { getFirestore, doc, collection, query, where, getDoc, getDocs, setDoc, updateDoc, deleteDoc, writeBatch, onSnapshot, serverTimestamp }
+  from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+const app = getApps().length ? getApp() : initializeApp({ apiKey: "AIzaSyAhlN_gxG5UiALcEYsE35eAC-FMO8VEKK0", authDomain: "benz-teach.firebaseapp.com",
+  projectId: "benz-teach", appId: "1:930459546902:web:3efdc3deb25698ca1d8c37" });
+const auth = getAuth(app), db = getFirestore(app);
+const $ = (i) => document.getElementById(i), NAMES = window.TOPIC_NAMES, ALPHA = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+const btn = (x, f, c) => { const b = el("button", c || "btn mini", x); b.type = "button"; b.onclick = f; return b; };
+const say = (t) => { $("msg").textContent = t; $("msg").hidden = !t; };
+const wrong = (e) => { console.warn("teach", e && e.code, e && e.message); say(String(e && e.code).includes("permission") ? "אין הרשאה לפעולה הזו." : "משהו השתבש. בדקו את החיבור ונסו שוב."); };
+let me = null, classes = [], members = [], cur = null, gen = 0, off = null;
+
+async function load() {
+  const [c, m] = await Promise.all([getDocs(query(collection(db, "classes"), where("teacher", "==", me.uid))), getDocs(query(collection(db, "members"), where("teacher", "==", me.uid)))]);
+  classes = c.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => String(a.name).localeCompare(String(b.name), "he"));
+  members = m.docs.map((d) => ({ id: d.id, ...d.data() }));
+}
+const of = (c) => members.filter((m) => m.cid === c.id).sort((a, b) => String(a.name).localeCompare(String(b.name), "he"));
+function home() {
+  gen++; cur = null; $("one").hidden = true; $("home").hidden = false; const w = $("classes"); w.textContent = "";
+  classes.forEach((c) => { const d = el("button", "topic"); d.type = "button"; d.style.font = "inherit"; d.style.color = "inherit"; d.style.cursor = "pointer";
+    const k = el("div", "ccode", c.code); k.dir = "ltr"; const n = of(c).length;
+    d.append(el("h2", null, c.name), k, el("p", null, (n === 1 ? "תלמיד אחד" : n + " תלמידים") + (c.open ? "" : " · סגורה להצטרפות"))); d.onclick = () => open1(c); w.append(d); });
+  say(classes.length ? "" : "אין עדיין כיתות. נותנים שם לכיתה, ומקבלים קוד לכתוב על הלוח.");
+}
+const code6 = () => Array.from(crypto.getRandomValues(new Uint32Array(6)), (x) => ALPHA[x % ALPHA.length]).join("");
+$("newF").onsubmit = async (ev) => {
+  ev.preventDefault(); const name = $("newN").value.replace(/\s+/g, " ").trim(); if (name.length < 2) { say("כתבו שם לכיתה."); return; }
+  $("newB").disabled = true;
+  try {
+    for (let i = 0; ; i++) {      // a code that is taken is refused by the rules: try another
+      const code = code6(), ref = doc(collection(db, "classes")), b = writeBatch(db);
+      b.set(ref, { name, teacher: me.uid, code, open: true, made: serverTimestamp() }); b.set(doc(db, "joinCodes", code), { cid: ref.id, name, teacher: me.uid });
+      try { await b.commit(); $("newN").value = ""; await load(); open1(classes.find((c) => c.id === ref.id)); break; } catch (e) { if (i >= 2) throw e; }
+    }
+  } catch (e) { wrong(e); }
+  $("newB").disabled = false;
+};
+function board(c) { $("board").querySelector(".bcode").textContent = c.code; $("board").querySelector(".bname").textContent = c.name; $("board").hidden = false; $("boardX").focus(); }
+$("boardX").onclick = () => { $("board").hidden = true; };
+addEventListener("keydown", (e) => { if (e.key === "Escape") $("board").hidden = true; });
+$("back").onclick = () => { load().then(home, wrong); };
+
+function open1(c) {
+  cur = c; const g = ++gen; say(""); $("home").hidden = true; $("one").hidden = false; const h = $("head"); h.textContent = "";
+  const k = el("div", "ccode", c.code); k.dir = "ltr"; k.style.textAlign = "right"; const r = el("div", "trow");
+  const t = btn(c.open ? "סגירת ההצטרפות" : "פתיחת ההצטרפות", async () => { t.disabled = true; try { await updateDoc(doc(db, "classes", c.id), { open: !c.open }); c.open = !c.open; open1(c); } catch (e) { wrong(e); t.disabled = false; } });
+  r.append(btn("הקוד בגדול, ללוח", () => board(c), "btn main"), t, btn("🔄 רענון", async () => { try { await load(); open1(classes.find((x) => x.id === c.id) || c); } catch (e) { wrong(e); } }));
+  h.append(el("h2", null, c.name), k, el("div", "muted", c.open ? "תלמידים חדשים יכולים להצטרף עם הקוד." : "סגור: מי שכבר בכיתה ממשיך כרגיל, חדשים לא נכנסים."), r);
+  const w = $("pupils"); w.textContent = ""; const ps = of(c);
+  if (!ps.length) { w.append(el("div", "say", "עוד אין תלמידים בכיתה.")); return; }
+  w.append(el("div", "say", "קורא את ההתקדמות…"));
+  Promise.all(ps.map((p) => getDoc(doc(db, "progress", p.id)).then((s) => (s.exists() ? s.data() : {}), () => null))).then((ds) => { if (g === gen) table(c, ps, ds); });
+}
+function table(c, ps, ds) {
+  const w = $("pupils"); w.textContent = "";
+  const cnt = ds.map((d) => { const keys = (d && d.keys) || {}, o = {}; Object.keys(NAMES).forEach((id) => { o[id] = window.btTopic(id, (k) => (typeof keys[k] === "string" ? keys[k] : null)); }); return o; });
+  const cols = Object.keys(NAMES).filter((id) => cnt.some((o) => o[id] && o[id].d > 0));
+  const T = el("table", "ptab"), hr = el("tr"); hr.append(el("th", null, "תלמיד")); cols.forEach((id) => hr.append(el("th", null, NAMES[id]))); hr.append(el("th", null, "עדכון אחרון")); T.append(hr);
+  ps.forEach((p, i) => {
+    const tr = el("tr"), a = el("td"); a.append(btn(p.name, () => pupil(c, p, tr), "pbtn")); tr.append(a);
+    cols.forEach((id) => { const x = cnt[i][id]; const td = el("td", x.pc === 100 ? "f" : x.d ? "" : "z", ds[i] === null ? "?" : x.pc === 100 ? "🏆 100%" : x.pc + "%"); td.title = x.d + " מתוך " + x.n; tr.append(td); });
+    const u = ds[i] && ds[i].updated && ds[i].updated.toDate ? ds[i].updated.toDate() : null;
+    tr.append(el("td", u ? "" : "z", u ? u.toLocaleString("he-IL", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" }) : "עוד לא")); T.append(tr);
+  });
+  const s = el("div", "tscroll2"); s.append(T); w.append(el("div", "muted", (ps.length === 1 ? "תלמיד אחד" : ps.length + " תלמידים") + (cols.length ? ". מוצגים נושאים שמישהו התחיל. לחיצה על שם: קוד חדש, שינוי שם, הסרה." : ". אף אחד עוד לא התחיל לתרגל. לחיצה על שם: קוד חדש, שינוי שם, הסרה.")), s);
+}
+function pupil(c, p, tr) {
+  const was = document.querySelector(".pmenu"); const same = was && was.dataset.id === p.id; if (was) was.remove(); if (off) { off(); off = null; } if (same) return;
+  const row = el("tr", "pmenu"), td = el("td"); row.dataset.id = p.id; td.colSpan = tr.children.length; td.style.whiteSpace = "normal"; row.append(td); tr.after(row);
+  const out = el("div", "muted"); out.setAttribute("role", "status"); const r = el("div", "trow"); td.append(r, out);
+  const n = el("input"); n.value = p.name; n.maxLength = 60; n.setAttribute("aria-label", "שם התלמיד");
+  let sure = false, sureName = false;
+  const rm = btn("הסרה מהכיתה", async () => {
+    if (!sure) { sure = true; rm.textContent = "לחצו שוב כדי להסיר"; out.textContent = "ההתקדמות של התלמיד לא נמחקת, רק לא תראו אותה. כדי שלא יצטרף שוב, סגרו את ההצטרפות."; return; }
+    try { await deleteDoc(doc(db, "members", p.id)); await load(); open1(c); } catch (e) { wrong(e); } });
+  const nc = btn("קוד סודי חדש", async () => {
+    nc.disabled = true; out.textContent = "מכין קוד חדש…"; const ref = doc(db, "resets", p.id);
+    try {
+      await setDoc(ref, { by: me.uid, at: serverTimestamp() });
+      const late = setTimeout(() => { out.textContent = "זה לוקח יותר מהרגיל. אפשר להשאיר את הדף פתוח, הקוד יופיע כאן. אם תסגרו, הקוד הישן ימשיך לעבוד."; }, 45000);
+      off = onSnapshot(ref, (s) => { const d = s.data(); if (!d || !(d.no || (d.code && d.ready))) return; clearTimeout(late); off(); off = null; nc.disabled = false;
+        if (d.no === "failed") out.textContent = "הקוד לא הוחלף, והקוד הישן עדיין עובד. נסו שוב בעוד רגע.";
+        else if (d.no) out.textContent = "התלמיד נכנס עם Google או עם מייל, ואין לו קוד סודי.";
+        else { out.textContent = "הקוד החדש של " + p.name + ": "; const b = el("b", "ccode", d.code); b.dir = "ltr"; b.style.fontSize = "22px"; out.append(b, " (הקוד מוצג פעם אחת. תנו אותו לתלמיד.)"); if (d.sign) out.append(el("div", null, "בכניסה כותבים את השם בדיוק כך: " + d.sign)); }
+        deleteDoc(ref).catch(() => {}); }, (e) => { clearTimeout(late); nc.disabled = false; wrong(e); });
+    } catch (e) { nc.disabled = false; out.textContent = ""; wrong(e); } });
+  r.append(n, btn("שמירת השם", async () => { const v = n.value.replace(/\s+/g, " ").trim(); if (v.length < 2) { out.textContent = "השם קצר מדי."; return; }
+    if (!sureName) { sureName = true; out.textContent = "זה משנה רק את השם שאתם רואים. בכניסה התלמיד ממשיך לכתוב את השם שבו נרשם. לחצו שוב כדי לשמור."; return; }
+    try { await updateDoc(doc(db, "members", p.id), { name: v }); await load(); open1(c); } catch (e) { wrong(e); } }), nc, rm);
+}
+onAuthStateChanged(auth, async (u) => {
+  gen++; me = u; $("home").hidden = $("one").hidden = true;
+  if (!u) { say("הדף למורים. התחברו עם Google בראש הדף."); return; }
+  try {
+    if (!(await getDoc(doc(db, "teachers", u.uid))).exists()) { say("החשבון הזה לא רשום כמורה. תלמידים: נכנסים לנושא ומתרגלים. מורים: בקשו מבנצי להוסיף אתכם."); return; }
+    await load(); home();
+  } catch (e) { wrong(e); }
+});
+</script>
+<script type="module">
+// Benz Teach account: Google sign-in + progress sync. Every page's progress lives in localStorage under
+// keys that start with "benzteach-"; this mirrors those keys into Firestore progress/{uid}, so a student who
+// signs in on another computer continues where they stopped. Pages themselves are untouched.
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInWithPopup, signInWithRedirect, signOut, GoogleAuthProvider,
+  sendSignInLinkToEmail, isSignInWithEmailLink, signInWithEmailLink,
+  createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile }
+  from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, serverTimestamp }
+  from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+const app = initializeApp({ apiKey: "AIzaSyAhlN_gxG5UiALcEYsE35eAC-FMO8VEKK0", authDomain: "benz-teach.firebaseapp.com",
+  projectId: "benz-teach", appId: "1:930459546902:web:3efdc3deb25698ca1d8c37" });
+const auth = getAuth(app), db = getFirestore(app);
+const PRE = "benzteach-";
+const box = document.getElementById("btAcct");
+const snap = () => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i);
+  if (k && k.startsWith(PRE)) o[k] = localStorage.getItem(k); } return o; };
+const wipeLocal = () => Object.keys(snap()).forEach(k => localStorage.removeItem(k));
+const parse = s => { try { return JSON.parse(s); } catch (e) { return undefined; } };
+// Two copies of one key: lists are joined (a solved exercise stays solved); maps of exercises are joined by
+// exercise (21.12 live bug: a whole-map "this computer wins" let the home copy erase 3 exercises done in class),
+// and for one exercise held on both sides a solved copy beats an unsolved one; anything else keeps this computer's.
+const isMap = v => v !== null && typeof v === "object" && !Array.isArray(v);
+const solved = v => isMap(v) && v.ok === true;
+function mergeVal(local, cloud) {
+  if (local == null) return cloud; if (cloud == null) return local;
+  const a = parse(local), b = parse(cloud);
+  if (Array.isArray(a) && Array.isArray(b)) { const seen = new Set(), out = [];
+    for (const x of [...a, ...b]) { const s = JSON.stringify(x); if (!seen.has(s)) { seen.add(s); out.push(x); } }
+    return JSON.stringify(out); }
+  if (isMap(a) && isMap(b)) { const out = Object.assign({}, a);
+    for (const k of Object.keys(b)) {
+      if (!(k in out) || out[k] == null) out[k] = b[k];
+      else if (solved(b[k]) && !solved(out[k])) out[k] = b[k];
+    }
+    return JSON.stringify(out) === JSON.stringify(a) ? local : JSON.stringify(out); }
+  return local;
+}
+// merged: this account's cloud copy has been read and merged in. Until then nothing is pushed: an early push
+// (the 5 s timer, pagehide) would overwrite the cloud with whatever this computer happens to hold.
+let user = null, pushed = "", merged = false, authGen = 0, lastUid = null, syncing = Promise.resolve();
+let linkPending = false, reloadWanted = false, authKnown, busy = false;
+const firstAuth = new Promise(r => { authKnown = r; });   // resolved by the first auth callback: who is signed in here is known
+async function push() {   // true = the cloud holds what this computer holds
+  if (!user || !merged) return false;
+  if (stale()) { refresh(); return false; }   // this tab sat hidden: re-read the cloud before writing over it
+  const s = snap(), j = JSON.stringify(s); if (j === pushed) return true;
+  try { await setDoc(doc(db, "progress", user.uid), Object.assign({ keys: s, updated: serverTimestamp(), name: user.displayName || "" }, user.email && user.emailVerified ? { email: user.email } : {}));
+        pushed = j; return true; } catch (e) { console.warn("benzteach sync", e); return false; }
+}
+async function saved() { await syncing; if (await push()) return true; await syncing; return push(); }   // twice: a stale tab first reads the cloud again
+function showErr() {   // never a silent click: say what to do
+  if (!box || box.querySelector(".accterr")) return;
+  const m = document.createElement("span"); m.className = "accterr";
+  m.textContent = "ההתחברות לא נפתחה. נסו לפתוח את הדף בכרום או בספארי (לא מתוך טלגרם או וואטסאפ).";
+  box.append(m);
+}
+async function googleIn(hint) {
+  const p = new GoogleAuthProvider(); p.setCustomParameters(hint ? { login_hint: hint } : { prompt: "select_account" });
+  try { await signInWithPopup(auth, p); mail.mode = null; }
+  catch (e) { const c = String(e && e.code);
+    if (c.includes("popup-blocked")) return signInWithRedirect(auth, p);
+    if (c.includes("popup-closed") || c.includes("cancelled-popup")) return;
+    console.warn(e); showErr(); }
+}
+// on a phone the three buttons stand in one row: the first words are hidden there (CSS .acctlong)
+function two(b, long, short) { const l = document.createElement("span"); l.className = "acctlong"; l.textContent = long; b.append(l, short); b.setAttribute("aria-label", long + short); }
+function draw() {
+  if (!box) return;
+  box.textContent = "";
+  const b = document.createElement("button"); b.className = "acctbtn";
+  if (user) {
+    const n = document.createElement("span"); n.className = "acctname";
+    const who = document.createElement("span"); who.className = "acctwho";
+    if (user.displayName) who.textContent = user.displayName.split(" ")[0];
+    else {   // an email-link account has no name: the address, left-to-right, cut with … on a phone
+      who.textContent = isPupil(user) ? cls.name : user.email || ""; who.dir = "ltr";
+      who.style.cssText = "display:inline-block;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom;unicode-bidi:isolate";
+    }
+    n.append("👤 ", who, " · ההתקדמות נשמרת");
+    b.textContent = "התנתקות";
+    b.onclick = async () => { await syncing; if (!merged) { syncing = sync(user, authGen); await syncing; }
+      if (!merged || !(await saved())) { box.querySelectorAll(".accterr").forEach(x => x.remove()); box.append(line("אין חיבור כרגע, ולכן ההתקדמות עוד לא נשמרה. נסו להתנתק שוב בעוד רגע.", "accterr")); return; }
+      await signOut(auth);
+      wipeLocal(); localStorage.removeItem(MAILKEY); localStorage.removeItem(CLSKEY);   // shared computer: the next student starts clean
+      location.reload(); };
+    box.append(n, b);
+    if (localStorage.getItem(CLSKEY) !== user.uid) {
+      const j = document.createElement("button"); j.className = "acctbtn acctclsbtn"; j.textContent = "הצטרפות לכיתה";
+      j.onclick = () => { cls.on = !cls.on; cls.msg = ""; draw(); };
+      box.append(j);
+    }
+  } else {
+    two(b, "התחברות עם ", "Google");
+    b.title = "כדי שההתקדמות תישמר ותוכלו להמשיך מכל מחשב";
+    b.onclick = () => googleIn();
+    const mb = document.createElement("button"); mb.className = "acctbtn acctmailbtn";
+    two(mb, "התחברות עם ", "מייל");
+    mb.title = "בלי סיסמה: שולחים לכם קישור למייל";
+    mb.onclick = () => { cls.on = false; mail.mode = mail.mode === "ask" || mail.mode === "google" ? null : "ask"; mail.msg = ""; draw(); };
+    const cb = document.createElement("button"); cb.className = "acctbtn acctclsbtn"; two(cb, "כניסה עם ", "קוד כיתה");
+    cb.title = "בלי מייל ובלי Google: הקוד שהמורה נתן, השם שלכם וקוד סודי";
+    cb.onclick = () => { cls.on = !cls.on; cls.msg = ""; cls.whose = null; if (mail.mode !== "confirm") mail.mode = null; draw(); };
+    const w = document.createElement("span"); w.className = "acctshort"; w.textContent = "כניסה:"; w.setAttribute("aria-hidden", "true");
+    box.append(w, b, mb, cb);
+  }
+  drawCls();
+  drawMail();   // also when someone is signed in: a link for another student asks for its address here
+}
+// Email-link sign-in (21.12.2026): Ministry of Education accounts block Google sign-in for outside sites
+// (admin_policy_enforced), so a student can ask for a one-time link by email instead. No password anywhere.
+// MAILKEY holds {email, ts} for an hour; it does NOT start with PRE, so it is never synced to the cloud.
+const MAILKEY = "bt-signin-email", MAIL_TTL = 3600 * 1000;
+const LINK_PARAMS = ["apiKey", "oobCode", "mode", "lang", "continueUrl", "tenantId", "link", "deep_link_id"];
+const mail = { mode: null, msg: "", err: false, to: "", draft: "", link: "" };   // mode: null | ask | google | sent | confirm
+// 24.12 (Benzi: the link lands in spam): addresses that are Google accounts sign in with the Google button at once, no mail.
+// Ministry addresses are NOT here: Google sign-in is blocked for them.
+const GOOGLE_MAIL = ["gmail.com", "googlemail.com", "holon.ort.org.il"];
+const isGoogleMail = e => GOOGLE_MAIL.includes(e.split("@").pop().toLowerCase());
+function cleanUrl(withHash) {
+  const u = new URL(location.href); LINK_PARAMS.forEach(p => u.searchParams.delete(p));
+  return u.pathname + u.search + (withHash ? u.hash : "");
+}
+function savedMail() {   // the address this computer asked a link for, if that was within the hour
+  const v = parse(localStorage.getItem(MAILKEY) || "");
+  const age = v && typeof v.ts === "number" ? Date.now() - v.ts : -1;
+  if (v && typeof v.email === "string" && v.email && age >= 0 && age < MAIL_TTL) return v.email;
+  localStorage.removeItem(MAILKEY); return null;
+}
+function mailErr(e, finishing) {
+  const c = String(e && e.code || "");
+  if (c.includes("invalid-action-code") || c.includes("expired-action-code")) return "הקישור כבר שומש או פג תוקפו — שלחו קישור חדש.";
+  if (c.includes("invalid-email") || c.includes("missing-email"))
+    return finishing ? "המייל לא תואם לקישור. כתבו את אותו המייל שאליו נשלח הקישור." : "כתובת המייל לא תקינה. בדקו ונסו שוב.";
+  if (c.includes("operation-not-allowed") || c.includes("unauthorized-continue-uri") || c.includes("unauthorized-domain"))
+    return "ההתחברות במייל עוד לא הופעלה באתר. ספרו למורה.";
+  if (c.includes("quota-exceeded") || c.includes("too-many-requests")) return "נשלחו יותר מדי קישורים. נסו שוב מאוחר יותר.";
+  if (c.includes("network-request-failed")) return "אין חיבור לאינטרנט. בדקו את החיבור ונסו שוב.";
+  return "משהו השתבש. נסו שוב, ואם זה חוזר ספרו למורה.";
+}
+// Class sign-in (Benzi TG 29.12.2026 11:01Z): Ministry accounts are blocked for outside sites, so a pupil can come in with
+// the class code from the teacher, a name and a secret code of their own. Behind it is a Firebase password account whose
+// address is made from class + name: nobody's mailbox, never mailed. members/{uid} ties the pupil to the class.
+const CLSKEY = "bt-class", PUPIL = "@pupil.benz-teach.firebaseapp.com";
+const isPupil = u => String(u && u.email || "").endsWith(PUPIL);
+const cls = { on: false, msg: "", err: false, code: "", name: "", pin: "", busy: false, whose: null };   // whose: null | true/false = the button that waits for the answer
+const workHere = () => Object.entries(snap()).some(([k, v]) => !k.endsWith("-lang") && v.length > 6);
+const HEB = Object.fromEntries([..."שנבגקכעיןחלךצמםפ/רדאוהסטזתץ'"].map((h, i) => [h, "ABCDEFGHIJKLMNOPQRSTUVXYZ,.W"[i]]));
+const clsCode = t => [...String(t || "")].map(c => HEB[c] || c).join("").toUpperCase().replace(/[^A-Z0-9]/g, "");
+const clsName = n => String(n || "").normalize("NFC").replace(/\s+/g, " ").trim();
+const nameKey = n => clsName(n).replace(/[^\p{L}\p{N} ]/gu, " ").toLowerCase().split(/\s+/).filter(Boolean).sort().join(" ");
+async function pupilMail(cid, name) {
+  const d = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("benz-teach|" + cid + "|" + nameKey(name))));
+  return Array.from(d.slice(0, 20), x => x.toString(16).padStart(2, "0")).join("") + PUPIL;
+}
+async function joinClass(u, c, code, name) {   // one class for a pupil: an existing membership stays as it is
+  const ref = doc(db, "members", u.uid);
+  if (!(await getDoc(ref)).exists()) await setDoc(ref, { cid: c.cid, code, teacher: c.teacher, name, joined: serverTimestamp() });
+  localStorage.setItem(CLSKEY, u.uid);
+}
+async function clsGo(first, mine) {
+  if (cls.busy) return;
+  const code = clsCode(cls.code), name = clsName(cls.name), pin = cls.pin.trim(), signed = user;
+  const say = (m, err) => { cls.busy = false; cls.msg = m; cls.err = err !== false; draw(); };
+  if (code.length !== 6) return say("קוד הכיתה הוא 6 אותיות ומספרים. המורה כותב אותו על הלוח.");
+  if (nameKey(name).split(" ").length < 2) return say("כתבו שם פרטי ושם משפחה.");
+  if (name.length > 60) return say("השם ארוך מדי.");
+  if (!signed && pin.length < 6) return say("הקוד הסודי צריך להיות לפחות 6 ספרות או אותיות.");
+  if (!signed && mine === undefined && workHere()) { cls.whose = first; return say("", false); }
+  cls.whose = null; const kept = !signed && mine === false ? snap() : null; if (kept) wipeLocal();
+  cls.busy = true; cls.msg = "רגע…"; cls.err = false; draw();
+  let step = "code", done = false;
+  try {
+    const d = await getDoc(doc(db, "joinCodes", code));
+    if (!d.exists()) { if (kept) Object.entries(kept).forEach(([k, v]) => localStorage.setItem(k, v)); return say("אין כיתה עם הקוד הזה. בדקו מול הלוח."); }
+    const c = d.data(); step = "sign";
+    let u = signed;
+    if (!u) {
+      const m = await pupilMail(c.cid, name);
+      if (first) { u = (await createUserWithEmailAndPassword(auth, m, pin)).user; await updateProfile(u, { displayName: name }); }
+      else u = (await signInWithEmailAndPassword(auth, m, pin)).user;
+    }
+    done = true; step = "join"; await joinClass(u, c, code, name);
+    cls.on = false; cls.pin = ""; say("");
+    if (kept) { await syncing; location.reload(); }   // the open page still holds the other one's work in its memory
+  } catch (e) {
+    const k = String(e && e.code || ""); console.warn("benzteach class", step, k);
+    if (kept && !done) Object.entries(kept).forEach(([a, v]) => localStorage.setItem(a, v));
+    if (k.includes("email-already-in-use")) return say("בכיתה הזו כבר יש תלמיד בשם הזה. אם זה אתם, לחצו «כבר נרשמתי». אם לא, הוסיפו שם אמצעי.");
+    if (/invalid-credential|wrong-password|user-not-found|invalid-login/.test(k)) return say("השם או הקוד הסודי לא נכונים. פעם ראשונה כאן? לחצו «פעם ראשונה». שכחתם את הקוד? המורה יכול לתת לכם קוד חדש.");
+    if (k.includes("too-many-requests")) return say("יותר מדי ניסיונות. חכו כמה דקות, או בקשו מהמורה קוד חדש.");
+    if (k.includes("network") || k.includes("unavailable")) return say("אין חיבור לאינטרנט. בדקו ונסו שוב.");
+    if (k.includes("permission-denied") && step === "join") return say("המורה סגר את ההצטרפות לכיתה הזו. בקשו ממנו לפתוח.");
+    say("משהו השתבש. נסו שוב, ואם זה חוזר ספרו למורה.");
+  }
+}
+function drawCls() {
+  if (!box || !cls.on) return;
+  const f = document.createElement("form"); f.className = "acctcls"; f.style.cssText = "display:grid;gap:6px;margin-top:6px;max-width:300px";
+  const field = (id, label, key, o) => {
+    const l = document.createElement("label"); l.style.cssText = "display:grid;gap:2px;font-size:13px"; l.append(label);
+    const i = document.createElement("input"); i.id = id; i.value = cls[key]; Object.assign(i, o); i.required = true;
+    i.style.cssText = "font:inherit;font-size:16px;padding:6px 8px;border-radius:8px;border:1px solid #556;min-width:0;width:100%;box-sizing:border-box";
+    i.oninput = ev => { if (key === "code" && !ev.isComposing && /[א-ת]/.test(i.value)) i.value = clsCode(i.value); cls[key] = i.value; }; l.append(i); f.append(l);
+  };
+  field("btCode", "קוד הכיתה (מהמורה)", "code", { dir: "ltr", maxLength: 8, autocomplete: "off", autocapitalize: "characters", spellcheck: false });
+  if (user && !cls.name) cls.name = user.displayName || "";
+  field("btName", "שם פרטי ושם משפחה", "name", { maxLength: 60, autocomplete: "name" });
+  const btn = (t, first, c) => { const b = document.createElement("button"); b.type = "button"; b.className = "acctbtn " + c; b.textContent = t; b.disabled = cls.busy; b.onclick = () => clsGo(first); return b; };
+  const row = document.createElement("span"); row.style.cssText = "display:flex;gap:6px;flex-wrap:wrap";
+  if (user) { f.prepend(line("מצטרפים עם החשבון של " + (user.displayName || user.email || "") + ". זה לא אתם? לחצו קודם «התנתקות».")); row.append(btn("הצטרפות", false, "acctclsjoin")); }
+  else if (cls.whose !== null) {
+    const go = (t, m, c) => { const b = document.createElement("button"); b.type = "button"; b.className = "acctbtn " + c; b.textContent = t; b.onclick = () => clsGo(cls.whose, m); return b; };
+    f.append(line("במחשב הזה יש תרגול שנעשה בלי כניסה. הוא שלכם?")); row.append(go("כן, לצרף אותו", true, "acctmine"), go("לא, להתחיל נקי", false, "acctnotmine"));
+    f.append(row); box.append(f); f.querySelectorAll("input").forEach(i => { i.disabled = true; }); return;
+  }
+  else {
+    field("btPin", "קוד סודי שלכם, לפחות 6 ספרות", "pin", { dir: "ltr", maxLength: 40, autocomplete: "off", spellcheck: false });
+    row.append(btn("פעם ראשונה", true, "acctclsnew"), btn("כבר נרשמתי", false, "acctclsin"));
+  }
+  f.onsubmit = ev => { ev.preventDefault(); if (cls.whose === null && (user || cls.pin)) row.querySelector(user ? ".acctclsjoin" : ".acctclsin").click(); };
+  f.append(row);
+  if (!user) f.append(line("בפעם הראשונה בוחרים קוד סודי ורושמים אותו בצד. לא את הסיסמה של משרד החינוך. נשמרים רק השם וההתקדמות."));
+  if (cls.msg) f.append(line(cls.msg, cls.err ? "accterr" : "acctmsg"));
+  box.append(f);
+}
+const line = (t, cls) => { const s = document.createElement("span"); s.className = cls || "acctmsg";
+  s.style.cssText = "display:block;font-size:12px;max-width:300px"; s.textContent = t; return s; };
+function drawMail() {
+  if (!box || !mail.mode || (user && mail.mode !== "confirm")) return;
+  const w = document.createElement("span"); w.className = "acctmail";
+  w.style.cssText = "display:block;margin-top:4px";
+  if (mail.mode === "google") {
+    const g = document.createElement("button"); g.type = "button"; g.className = "acctbtn acctgoogle"; g.textContent = "כניסה עם Google";
+    g.onclick = () => googleIn(mail.draft);
+    const l = document.createElement("button"); l.type = "button"; l.className = "acctbtn acctsendany"; l.textContent = "לא עובד? שלחו לי קישור";
+    l.onclick = () => { l.disabled = true; sendLink(mail.draft, true); };
+    w.append(line("עם המייל הזה נכנסים ישר דרך Google, בלי לחכות לקישור."), g, " ", l);
+  } else if (mail.mode === "sent") {
+    w.append(line("שלחנו קישור למייל הזה"));
+    const a = line(mail.to); a.className = "acctmailto"; a.dir = "ltr";
+    a.style.direction = "ltr"; a.style.unicodeBidi = "isolate"; a.style.textAlign = "right";
+    const from = line("noreply@benz-teach.firebaseapp.com"); from.dir = "ltr"; from.style.textAlign = "right"; from.style.unicodeBidi = "isolate";
+    w.append(a, line("פתחו את המייל במחשב הזה ולחצו על הקישור. לא הגיע? בדקו בספאם. השולח:"), from);
+  } else {
+    if (mail.mode === "confirm") w.append(line("פתחתם את הקישור במכשיר אחר. כתבו שוב את המייל שאליו נשלח הקישור."));
+    const f = document.createElement("form"); f.className = "acctmailform"; f.style.cssText = "display:flex;gap:6px;flex-wrap:wrap";
+    const i = document.createElement("input"); i.type = "email"; i.id = "btMail"; i.dir = "ltr"; i.autocomplete = "email";
+    i.placeholder = "name@example.com"; i.value = mail.draft; i.required = true;
+    i.style.cssText = "font:inherit;padding:4px 8px;border-radius:8px;border:1px solid #556;min-width:200px";
+    i.oninput = () => { mail.draft = i.value; };
+    const s = document.createElement("button"); s.type = "submit"; s.className = "acctbtn";
+    s.textContent = mail.mode === "confirm" ? "כניסה" : "שלחו לי קישור";
+    f.onsubmit = ev => { ev.preventDefault(); s.disabled = true;
+      (mail.mode === "confirm" ? finishLink(i.value) : sendLink(i.value)); };
+    f.append(i, s); w.append(f);
+  }
+  if (mail.msg) w.append(line(mail.msg, mail.err ? "accterr" : "acctmsg"));
+  box.append(w);
+}
+async function sendLink(email, force) {
+  email = String(email || "").trim(); mail.draft = email;
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { mail.msg = "כתובת המייל לא תקינה. בדקו ונסו שוב."; mail.err = true; return draw(); }
+  if (!force && isGoogleMail(email)) { mail.mode = "google"; mail.msg = ""; mail.err = false; return draw(); }
+  try {
+    auth.languageCode = "he";
+    await sendSignInLinkToEmail(auth, email, { url: location.origin + cleanUrl(false), handleCodeInApp: true });
+    localStorage.setItem(MAILKEY, JSON.stringify({ email, ts: Date.now() }));
+    mail.mode = "sent"; mail.to = email; mail.msg = ""; mail.err = false;
+  } catch (e) { console.warn("benzteach mail link", e && e.code); mail.msg = mailErr(e, false); mail.err = true; }
+  draw();
+}
+async function finishLink(email) {
+  email = String(email || "").trim(); mail.draft = email;
+  if (!mail.link) return draw();
+  if (!email) { mail.mode = "confirm"; mail.msg = ""; return draw(); }
+  try {
+    const cur = auth.currentUser;
+    if (cur && String(cur.email || "").toLowerCase() !== email.toLowerCase()) {
+      // another student is still signed in here: save their progress, sign them out, and start this one clean,
+      // so nothing of theirs is merged into the new account
+      if (!(await saved())) { mail.msg = "אין חיבור כרגע, ולכן ההתקדמות של מי שמחובר כאן עוד לא נשמרה. נסו שוב בעוד רגע."; mail.err = true; mail.mode = "confirm"; return draw(); }
+      await signOut(auth); wipeLocal(); reloadWanted = false;
+    }
+    await signInWithEmailLink(auth, email, mail.link);
+    localStorage.removeItem(MAILKEY); mail.mode = null; mail.msg = ""; mail.link = ""; mail.draft = "";
+    linkPending = false;
+    if (reloadWanted && !sessionStorage.getItem("bt-merged")) { sessionStorage.setItem("bt-merged", "1"); location.reload(); return; }
+  } catch (e) {
+    const c = String(e && e.code || ""); console.warn("benzteach mail link", c);
+    mail.msg = mailErr(e, true); mail.err = true;
+    if (c.includes("action-code")) { localStorage.removeItem(MAILKEY); mail.mode = "ask"; mail.link = ""; mail.draft = ""; linkPending = false; }
+    else if (c.includes("invalid-email") || c.includes("missing-email")) { localStorage.removeItem(MAILKEY); mail.mode = "confirm"; mail.draft = ""; }
+    else mail.mode = "confirm";
+  }
+  draw();
+}
+async function sync(u, gen) {
+  busy = true;
+  try {
+    const d = await getDoc(doc(db, "progress", u.uid));
+    if (gen !== authGen) return;   // the account changed while this was read: it is someone else's now
+    const cloud = (d.exists() && d.data().keys) || {}, local = snap(); let changed = false;
+    for (const k of new Set([...Object.keys(local), ...Object.keys(cloud)])) {
+      const v = mergeVal(local[k], cloud[k]);
+      if (v != null && v !== local[k]) { localStorage.setItem(k, v); changed = true; }
+    }
+    merged = true;
+    // Reload BEFORE pushing (panel 21.12): the page still holds its pre-merge copy in memory, and a save made while
+    // the push waits on the network would write that stale copy over the merged one. The reloaded page pushes.
+    if (changed && !linkPending && !sessionStorage.getItem("bt-merged")) { sessionStorage.setItem("bt-merged", "1"); location.reload(); return; }
+    await push();
+    if (changed && linkPending) { reloadWanted = true; return; }   // a reload now would lose the sign-in link
+    sessionStorage.removeItem("bt-merged");
+  } catch (e) { console.warn("benzteach sync", e); }   // merged stays false: nothing is pushed over the cloud copy
+  finally { busy = false; }
+}
+onAuthStateChanged(auth, u => {
+  const gen = ++authGen;
+  if (!u || u.uid !== lastUid) { pushed = ""; merged = false; }
+  lastUid = u ? u.uid : null;
+  user = u; draw();
+  if (u) syncing = sync(u, gen);   // set before firstAuth resolves, so a link waits for THIS merge
+  authKnown();
+});
+if (isSignInWithEmailLink(auth, location.href)) {
+  mail.link = location.href; linkPending = true;
+  history.replaceState(history.state, "", cleanUrl(true));   // always: the code never stays in the address bar
+  (async () => {
+    await firstAuth;   // who is signed in on this computer must be known (and their merge started) before deciding
+    const saved = savedMail();
+    if (saved) finishLink(saved); else { mail.mode = "confirm"; draw(); }
+  })();
+}
+// 21.12 (Benzi): a tab left open (home, overnight) must not push its old copy over work done elsewhere meanwhile.
+// After 10 min hidden, or 60 min open with no typing, the cloud is read and merged again before the next push
+// (merged=false holds every push until then); if the cloud brought something new the page reloads once.
+let hiddenAt = document.visibilityState === "hidden" ? Date.now() : 0, lastInput = Date.now();
+const STALE_HIDDEN = 10 * 60e3, STALE_IDLE = 60 * 60e3;
+function stale() { return hiddenAt > 0 && Date.now() - hiddenAt >= STALE_HIDDEN; }
+function refresh() {
+  if (!user || !merged) return;
+  merged = false; pushed = ""; hiddenAt = document.visibilityState === "hidden" ? Date.now() : 0; lastInput = Date.now();
+  sessionStorage.removeItem("bt-merged");
+  syncing = sync(user, authGen);
+}
+["keydown", "pointerdown", "input"].forEach(n => addEventListener(n, () => { lastInput = Date.now(); }, true));
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") { if (!hiddenAt) hiddenAt = Date.now(); return; }
+  if (stale()) refresh(); else hiddenAt = 0;
+});
+setInterval(() => { if (document.visibilityState !== "hidden" && Date.now() - lastInput >= STALE_IDLE) refresh(); }, 60e3);
+setInterval(() => { if (user && !merged && !busy) syncing = sync(user, authGen); else push(); }, 5000);   // a failed read is tried again
+addEventListener("pagehide", push);
+</script>
+</body>
+</html>

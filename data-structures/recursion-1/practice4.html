@@ -168,7 +168,8 @@ pre.cfill input.num{width:46px}
 .fnote{color:var(--muted);font-size:14px}
 input.cond{width:min(60vw,190px);background:#0b0e20;border:1px solid var(--go);color:var(--text);border-radius:8px;padding:4px 6px;font-family:"JetBrains Mono",monospace;font-size:14px;direction:ltr}
 pre.cfill select{background:#0b0e20;border:1px solid var(--go);color:var(--text);border-radius:6px;font:inherit}
-.topnav .acct{margin-inline-start:auto;display:flex;gap:8px;align-items:center;font-size:13px}
+.topnav .acct{margin-inline-start:auto;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px} .acctcls{flex:1 0 100%}
+.acctshort{display:none} @media(max-width:600px){.acctlong{display:none} .acctshort{display:inline}}
 .acctbtn{background:#0b0e20;border:1px solid var(--go);color:var(--text);border-radius:8px;padding:5px 10px;font:inherit;cursor:pointer}
 .acctname{opacity:.85}
 .accterr{color:#ff9a9a;font-size:12px;max-width:260px}
@@ -493,7 +494,8 @@ buildTabs(); ex = EX[firstOpen()]; start();
 // signs in on another computer continues where they stopped. Pages themselves are untouched.
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithPopup, signInWithRedirect, signOut, GoogleAuthProvider,
-  sendSignInLinkToEmail, isSignInWithEmailLink, signInWithEmailLink }
+  sendSignInLinkToEmail, isSignInWithEmailLink, signInWithEmailLink,
+  createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile }
   from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, serverTimestamp }
   from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
@@ -530,13 +532,14 @@ function mergeVal(local, cloud) {
 let user = null, pushed = "", merged = false, authGen = 0, lastUid = null, syncing = Promise.resolve();
 let linkPending = false, reloadWanted = false, authKnown, busy = false;
 const firstAuth = new Promise(r => { authKnown = r; });   // resolved by the first auth callback: who is signed in here is known
-async function push() {
-  if (!user || !merged) return;
-  if (stale()) { refresh(); return; }   // this tab sat hidden: re-read the cloud before writing over it
-  const s = snap(), j = JSON.stringify(s); if (j === pushed) return;
-  try { await setDoc(doc(db, "progress", user.uid), Object.assign({ keys: s, updated: serverTimestamp(), name: user.displayName || "" }, user.email ? { email: user.email } : {}));
-        pushed = j; } catch (e) { console.warn("benzteach sync", e); }
+async function push() {   // true = the cloud holds what this computer holds
+  if (!user || !merged) return false;
+  if (stale()) { refresh(); return false; }   // this tab sat hidden: re-read the cloud before writing over it
+  const s = snap(), j = JSON.stringify(s); if (j === pushed) return true;
+  try { await setDoc(doc(db, "progress", user.uid), Object.assign({ keys: s, updated: serverTimestamp(), name: user.displayName || "" }, user.email && user.emailVerified ? { email: user.email } : {}));
+        pushed = j; return true; } catch (e) { console.warn("benzteach sync", e); return false; }
 }
+async function saved() { await syncing; if (await push()) return true; await syncing; return push(); }   // twice: a stale tab first reads the cloud again
 function showErr() {   // never a silent click: say what to do
   if (!box || box.querySelector(".accterr")) return;
   const m = document.createElement("span"); m.className = "accterr";
@@ -551,6 +554,8 @@ async function googleIn(hint) {
     if (c.includes("popup-closed") || c.includes("cancelled-popup")) return;
     console.warn(e); showErr(); }
 }
+// on a phone the three buttons stand in one row: the first words are hidden there (CSS .acctlong)
+function two(b, long, short) { const l = document.createElement("span"); l.className = "acctlong"; l.textContent = long; b.append(l, short); b.setAttribute("aria-label", long + short); }
 function draw() {
   if (!box) return;
   box.textContent = "";
@@ -560,27 +565,37 @@ function draw() {
     const who = document.createElement("span"); who.className = "acctwho";
     if (user.displayName) who.textContent = user.displayName.split(" ")[0];
     else {   // an email-link account has no name: the address, left-to-right, cut with … on a phone
-      who.textContent = user.email || ""; who.dir = "ltr";
+      who.textContent = isPupil(user) ? cls.name : user.email || ""; who.dir = "ltr";
       who.style.cssText = "display:inline-block;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom;unicode-bidi:isolate";
     }
     n.append("👤 ", who, " · ההתקדמות נשמרת");
     b.textContent = "התנתקות";
     b.onclick = async () => { await syncing; if (!merged) { syncing = sync(user, authGen); await syncing; }
-      if (!merged) { box.append(line("אין חיבור כרגע, ולכן ההתקדמות עוד לא נשמרה. נסו להתנתק שוב בעוד רגע.", "accterr")); return; }
-      await push(); await signOut(auth);
-      wipeLocal(); localStorage.removeItem(MAILKEY);   // shared computer: the next student starts clean
+      if (!merged || !(await saved())) { box.querySelectorAll(".accterr").forEach(x => x.remove()); box.append(line("אין חיבור כרגע, ולכן ההתקדמות עוד לא נשמרה. נסו להתנתק שוב בעוד רגע.", "accterr")); return; }
+      await signOut(auth);
+      wipeLocal(); localStorage.removeItem(MAILKEY); localStorage.removeItem(CLSKEY);   // shared computer: the next student starts clean
       location.reload(); };
     box.append(n, b);
+    if (localStorage.getItem(CLSKEY) !== user.uid) {
+      const j = document.createElement("button"); j.className = "acctbtn acctclsbtn"; j.textContent = "הצטרפות לכיתה";
+      j.onclick = () => { cls.on = !cls.on; cls.msg = ""; draw(); };
+      box.append(j);
+    }
   } else {
-    b.textContent = "התחברות עם Google";
+    two(b, "התחברות עם ", "Google");
     b.title = "כדי שההתקדמות תישמר ותוכלו להמשיך מכל מחשב";
     b.onclick = () => googleIn();
     const mb = document.createElement("button"); mb.className = "acctbtn acctmailbtn";
-    mb.textContent = "התחברות עם מייל";
+    two(mb, "התחברות עם ", "מייל");
     mb.title = "בלי סיסמה: שולחים לכם קישור למייל";
-    mb.onclick = () => { mail.mode = mail.mode === "ask" || mail.mode === "google" ? null : "ask"; mail.msg = ""; draw(); };
-    box.append(b, mb);
+    mb.onclick = () => { cls.on = false; mail.mode = mail.mode === "ask" || mail.mode === "google" ? null : "ask"; mail.msg = ""; draw(); };
+    const cb = document.createElement("button"); cb.className = "acctbtn acctclsbtn"; two(cb, "כניסה עם ", "קוד כיתה");
+    cb.title = "בלי מייל ובלי Google: הקוד שהמורה נתן, השם שלכם וקוד סודי";
+    cb.onclick = () => { cls.on = !cls.on; cls.msg = ""; cls.whose = null; if (mail.mode !== "confirm") mail.mode = null; draw(); };
+    const w = document.createElement("span"); w.className = "acctshort"; w.textContent = "כניסה:"; w.setAttribute("aria-hidden", "true");
+    box.append(w, b, mb, cb);
   }
+  drawCls();
   drawMail();   // also when someone is signed in: a link for another student asks for its address here
 }
 // Email-link sign-in (21.12.2026): Ministry of Education accounts block Google sign-in for outside sites
@@ -613,6 +628,92 @@ function mailErr(e, finishing) {
   if (c.includes("quota-exceeded") || c.includes("too-many-requests")) return "נשלחו יותר מדי קישורים. נסו שוב מאוחר יותר.";
   if (c.includes("network-request-failed")) return "אין חיבור לאינטרנט. בדקו את החיבור ונסו שוב.";
   return "משהו השתבש. נסו שוב, ואם זה חוזר ספרו למורה.";
+}
+// Class sign-in (Benzi TG 29.12.2026 11:01Z): Ministry accounts are blocked for outside sites, so a pupil can come in with
+// the class code from the teacher, a name and a secret code of their own. Behind it is a Firebase password account whose
+// address is made from class + name: nobody's mailbox, never mailed. members/{uid} ties the pupil to the class.
+const CLSKEY = "bt-class", PUPIL = "@pupil.benz-teach.firebaseapp.com";
+const isPupil = u => String(u && u.email || "").endsWith(PUPIL);
+const cls = { on: false, msg: "", err: false, code: "", name: "", pin: "", busy: false, whose: null };   // whose: null | true/false = the button that waits for the answer
+const workHere = () => Object.entries(snap()).some(([k, v]) => !k.endsWith("-lang") && v.length > 6);
+const HEB = Object.fromEntries([..."שנבגקכעיןחלךצמםפ/רדאוהסטזתץ'"].map((h, i) => [h, "ABCDEFGHIJKLMNOPQRSTUVXYZ,.W"[i]]));
+const clsCode = t => [...String(t || "")].map(c => HEB[c] || c).join("").toUpperCase().replace(/[^A-Z0-9]/g, "");
+const clsName = n => String(n || "").normalize("NFC").replace(/\s+/g, " ").trim();
+const nameKey = n => clsName(n).replace(/[^\p{L}\p{N} ]/gu, " ").toLowerCase().split(/\s+/).filter(Boolean).sort().join(" ");
+async function pupilMail(cid, name) {
+  const d = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("benz-teach|" + cid + "|" + nameKey(name))));
+  return Array.from(d.slice(0, 20), x => x.toString(16).padStart(2, "0")).join("") + PUPIL;
+}
+async function joinClass(u, c, code, name) {   // one class for a pupil: an existing membership stays as it is
+  const ref = doc(db, "members", u.uid);
+  if (!(await getDoc(ref)).exists()) await setDoc(ref, { cid: c.cid, code, teacher: c.teacher, name, joined: serverTimestamp() });
+  localStorage.setItem(CLSKEY, u.uid);
+}
+async function clsGo(first, mine) {
+  if (cls.busy) return;
+  const code = clsCode(cls.code), name = clsName(cls.name), pin = cls.pin.trim(), signed = user;
+  const say = (m, err) => { cls.busy = false; cls.msg = m; cls.err = err !== false; draw(); };
+  if (code.length !== 6) return say("קוד הכיתה הוא 6 אותיות ומספרים. המורה כותב אותו על הלוח.");
+  if (nameKey(name).split(" ").length < 2) return say("כתבו שם פרטי ושם משפחה.");
+  if (name.length > 60) return say("השם ארוך מדי.");
+  if (!signed && pin.length < 6) return say("הקוד הסודי צריך להיות לפחות 6 ספרות או אותיות.");
+  if (!signed && mine === undefined && workHere()) { cls.whose = first; return say("", false); }
+  cls.whose = null; const kept = !signed && mine === false ? snap() : null; if (kept) wipeLocal();
+  cls.busy = true; cls.msg = "רגע…"; cls.err = false; draw();
+  let step = "code", done = false;
+  try {
+    const d = await getDoc(doc(db, "joinCodes", code));
+    if (!d.exists()) { if (kept) Object.entries(kept).forEach(([k, v]) => localStorage.setItem(k, v)); return say("אין כיתה עם הקוד הזה. בדקו מול הלוח."); }
+    const c = d.data(); step = "sign";
+    let u = signed;
+    if (!u) {
+      const m = await pupilMail(c.cid, name);
+      if (first) { u = (await createUserWithEmailAndPassword(auth, m, pin)).user; await updateProfile(u, { displayName: name }); }
+      else u = (await signInWithEmailAndPassword(auth, m, pin)).user;
+    }
+    done = true; step = "join"; await joinClass(u, c, code, name);
+    cls.on = false; cls.pin = ""; say("");
+    if (kept) { await syncing; location.reload(); }   // the open page still holds the other one's work in its memory
+  } catch (e) {
+    const k = String(e && e.code || ""); console.warn("benzteach class", step, k);
+    if (kept && !done) Object.entries(kept).forEach(([a, v]) => localStorage.setItem(a, v));
+    if (k.includes("email-already-in-use")) return say("בכיתה הזו כבר יש תלמיד בשם הזה. אם זה אתם, לחצו «כבר נרשמתי». אם לא, הוסיפו שם אמצעי.");
+    if (/invalid-credential|wrong-password|user-not-found|invalid-login/.test(k)) return say("השם או הקוד הסודי לא נכונים. פעם ראשונה כאן? לחצו «פעם ראשונה». שכחתם את הקוד? המורה יכול לתת לכם קוד חדש.");
+    if (k.includes("too-many-requests")) return say("יותר מדי ניסיונות. חכו כמה דקות, או בקשו מהמורה קוד חדש.");
+    if (k.includes("network") || k.includes("unavailable")) return say("אין חיבור לאינטרנט. בדקו ונסו שוב.");
+    if (k.includes("permission-denied") && step === "join") return say("המורה סגר את ההצטרפות לכיתה הזו. בקשו ממנו לפתוח.");
+    say("משהו השתבש. נסו שוב, ואם זה חוזר ספרו למורה.");
+  }
+}
+function drawCls() {
+  if (!box || !cls.on) return;
+  const f = document.createElement("form"); f.className = "acctcls"; f.style.cssText = "display:grid;gap:6px;margin-top:6px;max-width:300px";
+  const field = (id, label, key, o) => {
+    const l = document.createElement("label"); l.style.cssText = "display:grid;gap:2px;font-size:13px"; l.append(label);
+    const i = document.createElement("input"); i.id = id; i.value = cls[key]; Object.assign(i, o); i.required = true;
+    i.style.cssText = "font:inherit;font-size:16px;padding:6px 8px;border-radius:8px;border:1px solid #556;min-width:0;width:100%;box-sizing:border-box";
+    i.oninput = ev => { if (key === "code" && !ev.isComposing && /[א-ת]/.test(i.value)) i.value = clsCode(i.value); cls[key] = i.value; }; l.append(i); f.append(l);
+  };
+  field("btCode", "קוד הכיתה (מהמורה)", "code", { dir: "ltr", maxLength: 8, autocomplete: "off", autocapitalize: "characters", spellcheck: false });
+  if (user && !cls.name) cls.name = user.displayName || "";
+  field("btName", "שם פרטי ושם משפחה", "name", { maxLength: 60, autocomplete: "name" });
+  const btn = (t, first, c) => { const b = document.createElement("button"); b.type = "button"; b.className = "acctbtn " + c; b.textContent = t; b.disabled = cls.busy; b.onclick = () => clsGo(first); return b; };
+  const row = document.createElement("span"); row.style.cssText = "display:flex;gap:6px;flex-wrap:wrap";
+  if (user) { f.prepend(line("מצטרפים עם החשבון של " + (user.displayName || user.email || "") + ". זה לא אתם? לחצו קודם «התנתקות».")); row.append(btn("הצטרפות", false, "acctclsjoin")); }
+  else if (cls.whose !== null) {
+    const go = (t, m, c) => { const b = document.createElement("button"); b.type = "button"; b.className = "acctbtn " + c; b.textContent = t; b.onclick = () => clsGo(cls.whose, m); return b; };
+    f.append(line("במחשב הזה יש תרגול שנעשה בלי כניסה. הוא שלכם?")); row.append(go("כן, לצרף אותו", true, "acctmine"), go("לא, להתחיל נקי", false, "acctnotmine"));
+    f.append(row); box.append(f); f.querySelectorAll("input").forEach(i => { i.disabled = true; }); return;
+  }
+  else {
+    field("btPin", "קוד סודי שלכם, לפחות 6 ספרות", "pin", { dir: "ltr", maxLength: 40, autocomplete: "off", spellcheck: false });
+    row.append(btn("פעם ראשונה", true, "acctclsnew"), btn("כבר נרשמתי", false, "acctclsin"));
+  }
+  f.onsubmit = ev => { ev.preventDefault(); if (cls.whose === null && (user || cls.pin)) row.querySelector(user ? ".acctclsjoin" : ".acctclsin").click(); };
+  f.append(row);
+  if (!user) f.append(line("בפעם הראשונה בוחרים קוד סודי ורושמים אותו בצד. לא את הסיסמה של משרד החינוך. נשמרים רק השם וההתקדמות."));
+  if (cls.msg) f.append(line(cls.msg, cls.err ? "accterr" : "acctmsg"));
+  box.append(f);
 }
 const line = (t, cls) => { const s = document.createElement("span"); s.className = cls || "acctmsg";
   s.style.cssText = "display:block;font-size:12px;max-width:300px"; s.textContent = t; return s; };
@@ -669,7 +770,8 @@ async function finishLink(email) {
     if (cur && String(cur.email || "").toLowerCase() !== email.toLowerCase()) {
       // another student is still signed in here: save their progress, sign them out, and start this one clean,
       // so nothing of theirs is merged into the new account
-      await syncing; await push(); await signOut(auth); wipeLocal(); reloadWanted = false;
+      if (!(await saved())) { mail.msg = "אין חיבור כרגע, ולכן ההתקדמות של מי שמחובר כאן עוד לא נשמרה. נסו שוב בעוד רגע."; mail.err = true; mail.mode = "confirm"; return draw(); }
+      await signOut(auth); wipeLocal(); reloadWanted = false;
     }
     await signInWithEmailLink(auth, email, mail.link);
     localStorage.removeItem(MAILKEY); mail.mode = null; mail.msg = ""; mail.link = ""; mail.draft = "";
