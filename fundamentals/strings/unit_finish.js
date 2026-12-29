@@ -4,7 +4,7 @@
 // It only reads what the pages already keep in localStorage, so it changes nothing in them. engine.py fills UNIT.
 "use strict";
 (function () {
-  const U = {"id": "strings", "title": "מחרוזות", "ans": [[1, 2, 3, 2, 1, 3, 0, 2], [1, 3, 1, 1, 1, 2, 2, 1], [3, 3, 0, 0, 2, 1, 0, 1]], "tasks": ["countc", "reverse", "palindrome", "words", "nodouble"]}, FKEY = "benzteach-" + U.id + "-finish", ALPHA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const U = {"id": "strings", "title": "מחרוזות", "ans": [[1, 2, 3, 2, 1, 3, 0, 2], [1, 3, 1, 1, 1, 2, 2, 1], [3, 3, 0, 0, 2, 1, 0, 1]], "bonus": false, "tasks": ["countc", "reverse", "palindrome", "words", "nodouble"]}, FKEY = "benzteach-" + U.id + "-finish", ALPHA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   const PAGES = [["quiz.html", "תרגול ⭐"], ["quiz2.html", "תרגול ⭐⭐"], ["quiz3.html", "תרגול ⭐⭐⭐"], ["code.html", "כתיבת קוד"]];
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const read = (k) => { try { return JSON.parse(localStorage.getItem("benzteach-" + U.id + k) || "{}") || {}; } catch (e) { return {}; } };
@@ -42,7 +42,7 @@
     if (name) {
       if (show(`<div class="finish"><div>🏆 סיימתם את כל התרגולים של <bdi>${esc(U.title)}</bdi>: ${s.right} תשובות נכונות מתוך ${s.total}. קוד הסיום של <b>${esc(name)}</b>:</div>
         <div class="fcode" dir="ltr" id="fCode">${finishCode(name, s.right)}</div>
-        <div class="fnote">כתבו במטלה בקלאסרום, בהודעה, את <b>השם המלא</b> ואת <b>הקוד</b>, בדיוק כמו שהם כאן.</div><button class="linkbtn" id="fChange">זה לא השם שלי</button></div>`))
+        <div class="fnote">כתבו במטלה בקלאסרום, בהודעה, את <b>השם המלא</b> ואת <b>הקוד</b>, בדיוק כמו שהם כאן.</div>${U.bonus ? `<div>🔥 רוצים אתגר? <a href="quiz4.html">תרגול ⭐⭐⭐⭐ קשה מאוד</a></div>` : ""}<button class="linkbtn" id="fChange">זה לא השם שלי</button></div>`))
         document.getElementById("fChange").onclick = () => { try { localStorage.removeItem(FKEY); } catch (e) {} render(); };
       return;
     }
