@@ -216,6 +216,7 @@ body[data-lang="cs"] pre[data-code="java"],body[data-lang="java"] pre[data-code=
   <div class="langsw" id="langSw" role="group" aria-label="שפת התכנות"><span class="muted">הקוד בשפה:</span><button class="tab" type="button" data-lang="cs" dir="ltr" aria-pressed="false">C#</button><button class="tab" type="button" data-lang="java" dir="ltr" aria-pressed="false">Java</button></div>
   <div class="steps" id="score"></div>
   <div id="quiz"></div>
+  <div id="finish"></div>
   <div style="text-align:center;margin-top:18px"><a class="btn main" href="code.html" style="text-decoration:none;display:inline-block">לכתיבת קוד ◀</a></div>
   <footer><button class="linkbtn" id="resetAll">איפוס התשובות</button> · <a href="./">← חזרה לשיעור</a> · <a href="../">מבני נתונים</a></footer>
 </main>
@@ -252,7 +253,51 @@ function draw() {
   $("quiz").innerHTML = QUIZ.map(card).join("");
   const answered = QUIZ.filter((q, i) => Number.isInteger(ans[i])).length, right = QUIZ.filter((q, i) => ans[i] === q.ans).length;
   $("score").textContent = `עניתם על ${answered} מתוך ${QUIZ.length} שאלות · ${right} נכונות` + (answered === QUIZ.length ? (right === QUIZ.length ? " 🏆 מושלם!" : " · אפשר לאפס ולנסות שוב") : "");
+  renderFinish();
 }
+// Finish code (Benzi 29.12): given when ALL three levels are answered, handed in on Classroom. It holds the number of right
+// answers and a check of name + number. The teacher checks it with cx1_code.py, which computes the same value.
+const FKEY = "benzteach-complexity1-finish", CODE_ALPHA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const LVN = ["תרגול רמה 1", "תרגול רמה 2", "התרגיל המקיף"], LVF = ["quiz.html", "quiz2.html", "quiz3.html"];
+function normName(n) { return (n || "").normalize("NFC").replace(/[^\p{L}\p{N} ]/gu, " ").toLowerCase().split(/\s+/).filter(Boolean).sort().join(" "); }
+function finishCode(name, right) {
+  const s = normName(name) + "|complexity-quiz|" + right + "|benz-teach"; let h = 0x811c9dc5, out = "";
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+  for (let i = 0; i < 6; i++) { out += CODE_ALPHA[h & 31]; h = h >>> 5; }
+  return right + "-" + out.slice(0, 3) + "-" + out.slice(3);
+}
+function allLevels() {   // {right, total, open: levels that still have questions}
+  let right = 0, total = 0; const open = [];
+  LEVELS.forEach((L, l) => {
+    let a = {}; try { a = l === 3 - 1 ? ans : JSON.parse(localStorage.getItem("benzteach-complexity1-level-" + (l + 1)) || "{}") || {}; } catch (e) {}
+    total += L.length; right += L.filter((q, i) => a[i] === q.ans).length;
+    if (L.some((q, i) => !Number.isInteger(a[i]))) open.push(l);
+  });
+  return { right, total, open };
+}
+function renderFinish() {
+  const box = $("finish");
+  if (QUIZ.some((q, i) => !Number.isInteger(ans[i]))) { box.innerHTML = ""; return; }
+  const s = allLevels();
+  if (s.open.length) {
+    box.innerHTML = `<div class="finish"><div>✓ סיימתם את הדף הזה. כדי לקבל את קוד הסיום למטלה בקלאסרום צריך לענות גם על: ${s.open.map((l) => `<a href="${LVF[l]}">${LVN[l]}</a>`).join(", ")}.</div><div class="fnote">עונים על הכל באותו מכשיר ובאותו דפדפן.</div></div>`; return;
+  }
+  let name = ""; try { name = localStorage.getItem(FKEY) || ""; } catch (e) {}
+  if (name) {
+    box.innerHTML = `<div class="finish"><div>🏆 סיימתם את כל התרגול בסיבוכיות: ${s.right} נכונות מתוך ${s.total}. קוד הסיום של <b>${esc(name)}</b>:</div>
+      <div class="fcode" dir="ltr" id="fCode">${finishCode(name, s.right)}</div>
+      <div class="fnote">כתבו במטלה בקלאסרום, בהודעה, את <b>השם המלא</b> ואת <b>הקוד</b>, בדיוק כמו שהם כאן.</div><button class="linkbtn" id="fChange">זה לא השם שלי</button></div>`;
+    $("fChange").onclick = () => { try { localStorage.removeItem(FKEY); } catch (e) {} renderFinish(); }; return;
+  }
+  box.innerHTML = `<div class="finish"><div>🏆 סיימתם את כל התרגול בסיבוכיות! כתבו את השם המלא שלכם (כמו בקלאסרום) כדי לקבל קוד סיום:</div>
+    <input class="outin" id="fName" placeholder="שם פרטי ושם משפחה" autocomplete="name"><button class="btn main" id="fGo">קבלת קוד סיום</button><div class="fnote" id="fMsg"></div></div>`;
+  $("fGo").onclick = () => {
+    const n = $("fName").value.trim().replace(/\s+/g, " ");
+    if (normName(n).split(" ").length < 2) { $("fMsg").textContent = "כתבו שם פרטי ושם משפחה."; return; }
+    try { localStorage.setItem(FKEY, n); } catch (e) {} renderFinish();
+  };
+}
+window.finishCode = finishCode;
 $("quiz").onclick = (e) => {
   const c = e.target.closest("[data-chat]");
   if (c) { const i = +c.dataset.chat; if (window.openChat) window.openChat({ i, quiz: `cx1-3-${i + 1}`, pick: +c.dataset.pick, seen: Number.isInteger(ans[i]), lang }); return; }
