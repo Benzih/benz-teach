@@ -5,6 +5,9 @@ import { getApps } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import { getFirestore, collection, doc, addDoc, onSnapshot, query, where, serverTimestamp }
   from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+// the same text helper as chat_any.js, for a page that has no practice on it (the project tracker)
+window.__bidi = window.__bidi || ((s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]))
+  .replace(/O\([^)]*\)|[A-Za-z_][\w.]*(?:\([^()א-ת]*\)|\[[^\]א-ת]*\])*(?:\s*[-+*\/%=<>!&|]+\s*[\w.]+(?:\([^()א-ת]*\)|\[[^\]א-ת]*\])*)*/g, (m) => /^(amp|lt|gt|quot)$/.test(m) ? m : `<span class="ltr" dir="ltr">${m}</span>`));
 const MAX = 400, WAIT_MS = 40000;
 const app = getApps()[0], auth = getAuth(app), db = getFirestore(app);
 const el = (t, cls, text) => { const e = document.createElement(t); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -26,10 +29,10 @@ back.append(box); document.body.append(back);
 function paint() {
   list.textContent = "";
   const say = (cls, s) => { const m = el("div", "msg " + cls); m.innerHTML = window.__bidi(s); list.append(m); };
-  if (!rows.length && user) say(auto || sending ? "ai wait" : "ai", auto || sending ? "חושב…" : "כתבו מה לא ברור.");
+  if (!rows.length && user) say(auto || sending ? "ai wait" : "ai", auto || sending ? "חושב…" : cur && cur.first ? "כתבו «" + cur.first + "» כדי להתחיל." : "כתבו מה לא ברור.");
   for (const r of rows) { say("me", r.text); if (r.done) say("ai", r.answer || ""); }
   const waiting = rows.some((r) => !r.done);
-  if (waiting) say("ai wait", late ? "התשובה מתעכבת. אפשר לחכות, או לחזור לרמז ולנסות שוב." : "חושב…");
+  if (waiting) say("ai wait", late ? (cur && cur.first ? "התשובה מתעכבת. אפשר לחכות או לשלוח שוב." : "התשובה מתעכבת. אפשר לחכות, או לחזור לרמז ולנסות שוב.") : "חושב…");
   if (!user) say("ai", "כדי לשוחח צריך להתחבר עם חשבון גוגל, בכפתור שבראש הדף.");
   send.disabled = inp.disabled = !user || sending || (waiting && !late);
   list.scrollTop = list.scrollHeight;
@@ -44,12 +47,14 @@ function listen() {
     clearTimeout(waitTimer); late = false;
     if (rows.some((r) => !r.done)) waitTimer = setTimeout(() => { late = true; if (cur) paint(); }, WAIT_MS);
     paint();
-    if (auto) { auto = false; const k = sig(); if (!rows.some((r) => !r.done) && asked[cur.quiz] !== k) ask(AUTO, k); else paint(); }
+    if (auto) { auto = false; const k = sig(); // an exam that was started in the last day goes on from where it stopped; the worker remembers a day too
+      const going = cur.first && rows.some((r) => Date.now() - ms(r) < 864e5);
+      if (!going && !rows.some((r) => !r.done) && asked[cur.quiz] !== k) ask(cur.first || AUTO, k); else paint(); }
   }, (e) => { auto = false; console.warn("chat read", e.code, e.message); });
 }
 // the same code and the same answer are explained once; after a change the button asks again
 const sig = () => [cur.lang, cur.pick, cur.seen, cur.fresh ? cur.fresh() : cur.ctx || ""].join("|");
-window.openChat = (c) => { cur = c; auto = true; title.textContent = "💬 " + (c.title || "שיחה על שאלה " + (c.i + 1)); back.hidden = false; document.body.classList.add("chatopen"); mark(); listen(); paint(); if (user && matchMedia("(min-width:900px)").matches) inp.focus({ preventScroll: true }); };
+window.openChat = (c) => { cur = c; auto = true; title.textContent = "💬 " + (c.title || "שיחה על שאלה " + (c.i + 1)); inp.placeholder = c.first ? "התשובה שלכם" : "מה לא ברור לכם בשאלה?"; back.hidden = false; document.body.classList.add("chatopen"); mark(); listen(); paint(); if (user && matchMedia("(min-width:900px)").matches) inp.focus({ preventScroll: true }); };
 // the question the talk is about stays on the page, marked and in view, and the pupil can go on using it
 function mark() {
   document.querySelectorAll(".chatcur").forEach((e) => e.classList.remove("chatcur"));
@@ -72,9 +77,9 @@ async function ask(text, key) {
   try {
     await addDoc(collection(db, "asks"), { uid: user.uid, quiz: cur.quiz, pick: cur.pick, seen: cur.seen, lang: cur.lang, text: text.slice(0, MAX), at: serverTimestamp(), done: false, ...(cur.ctx ? { ctx: cur.ctx } : {}) });
     if (key) asked[q] = key; else inp.value = "";
-  } catch (err) { console.warn("chat send", err.code, err.message); sending = false; paint(); const m = el("div", "msg ai", err.code === "permission-denied" ? "הצ׳אט סגור כרגע. אפשר להמשיך עם הרמזים." : "ההודעה לא נשלחה. בדקו שיש אינטרנט ונסו שוב."); list.append(m); list.scrollTop = list.scrollHeight; return; }
+  } catch (err) { console.warn("chat send", err.code, err.message); sending = false; paint(); const m = el("div", "msg ai", err.code === "permission-denied" ? "הצ׳אט סגור כרגע." + (cur && cur.first ? "" : " אפשר להמשיך עם הרמזים.") : "ההודעה לא נשלחה. בדקו שיש אינטרנט ונסו שוב."); list.append(m); list.scrollTop = list.scrollHeight; return; }
   sending = false; if (cur) { paint(); if (!key) inp.focus(); }     // no keyboard jumping up on a phone after the button
 };
 onAuthStateChanged(auth, (u) => { user = u; if (cur) { listen(); paint(); } });
 // the button is on the page only while the chat is open for the class: settings/chat.open, readable by everyone
-onSnapshot(doc(db, "settings", "chat"), (d) => { open = d.exists() && d.data().open === true; document.body.classList.toggle("chaton", open); }, () => {});
+onSnapshot(doc(db, "settings", "chat"), (d) => { open = d.exists() && d.data().open === true; document.body.classList.toggle("chaton", open); document.body.classList.toggle("examon", open && d.data().exam === true); }, () => {});

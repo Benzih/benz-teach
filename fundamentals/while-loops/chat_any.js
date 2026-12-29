@@ -71,6 +71,6 @@
     .replace(/O\([^)]*\)|[A-Za-z_][\w.]*(?:\([^()א-ת]*\)|\[[^\]א-ת]*\])*(?:\s*[-+*\/%=<>!&|]+\s*[\w.]+(?:\([^()א-ת]*\)|\[[^\]א-ת]*\])*)*/g, (m) => /^(amp|lt|gt|quot)$/.test(m) ? m : `<span class="ltr" dir="ltr">${m}</span>`));
   new MutationObserver(put).observe(document.body, { childList: true, subtree: true }); put();
   // apart from the page: if the chat does not load, the practice itself is untouched
-  addEventListener("load", () => { import("./cx1_chat.js?v=4").catch((e) => console.warn("chat", e)); });
+  addEventListener("load", () => { import("./cx1_chat.js?v=5").catch((e) => console.warn("chat", e)); });
   window.__chatContext = () => { const m = document.querySelector(WRONG); return m ? context(m) : ""; };
 })();

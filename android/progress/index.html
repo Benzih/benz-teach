@@ -439,14 +439,18 @@ const ready = l => l.filter(x => x.s === "ready").length;
 const normName = s => str(s, 80).replace(/\s+/g, " ").trim().split(" ").filter(Boolean).sort().join(" ");
 
 // one list block (stages or learned), shared by both columns
-function listBlock(col, items, states, doneKey, cls, onChange, placeholder, max, maxLen, saved, keyPrefix) {
+function listBlock(col, items, states, doneKey, cls, onChange, placeholder, max, maxLen, saved, keyPrefix, onExam) {
   items.forEach((x, i) => {
     const row = el("div", "stg " + (x.s === doneKey || x.s === "ready" ? "done" + (x.s === "ready" ? " ready" : "") : x.s === "todo" ? "" : "in_progress")), txt = el("div", "txt" + (cls ? " " + cls : ""), x.t), sel = el("select");
     states.forEach(([v, n]) => { const o = el("option", null, n); o.value = v; if (v === x.s) o.selected = true; sel.append(o); });
     sel.onchange = () => { items[i].s = sel.value; onChange(); };
     const del = el("button", "xbtn", "✕"); del.title = "מחיקה";
     del.onclick = () => { if (armOnce(keyPrefix + i, saved, "לחצו שוב על ✕ כדי למחוק")) { items.splice(i, 1); onChange(); } };
-    row.append(sel, txt, del); col.append(row);
+    row.append(sel, txt);
+    if (onExam && x.s === "ready") {        // Benzi TG 29.12.2026 08:57Z: «בחן אותי» appears once the element is «מוכן לבחינה»
+      const ex = el("button", "chatbtn exbtn", "🎓 בחן אותי"); ex.type = "button"; ex.onclick = () => onExam(x, row); row.append(ex);
+    }
+    row.append(del); col.append(row);
   });
   const add = el("div", "padd"), inp = el("input"); inp.placeholder = placeholder; inp.maxLength = maxLen;
   const b = el("button", "btn mini ok", "הוספה");
@@ -514,6 +518,14 @@ function editor(box, uid, data, isOwner, reload) {
       console.warn(e); saved.className = "saved warn"; saved.textContent = "השמירה נכשלה — רעננו את הדף ונסו שוב";
     }
   }
+  // the exam on one element: the chat window of the practice pages, with its own rules in firebase/benz_chat.py (quiz «exam-…»)
+  function exam(x, row) {
+    if (!window.openChat) { saved.className = "saved warn"; saved.textContent = "הבחינה עוד נטענת. נסו שוב בעוד רגע"; return; }
+    let h = 0n; for (const c of uid + "|" + x.t) h = (h * 131n + BigInt(c.codePointAt(0))) % 2821109907456n;       // 36^8
+    const k = h.toString(36).padStart(8, "0"), kind = x.g === "book" ? "פרק בספר הפרויקט: " : x.g === "present" ? "הצגת הפרויקט: " : "";
+    const ctx = ("שם הפרויקט: " + (title || "לא נכתב") + "\nהנושא לבחינה: " + kind + x.t + "\nשאר הנושאים בפרויקט:\n" + st.filter(y => y !== x && y.t !== x.t).map(y => y.t).join("\n")).slice(0, 3800);
+    window.openChat({ i: -1, quiz: "exam-" + k.slice(0, 4) + "-" + k.slice(4), ctx, pick: 0, seen: false, lang: "java", first: "בחן אותי", card: row, title: "בחינה: " + x.t.slice(0, 60) });
+  }
   const changed = () => { draw(); save(); };
   function draw() {
     card.textContent = "";
@@ -547,7 +559,7 @@ function editor(box, uid, data, isOwner, reload) {
       if (g === "present" && BENZI_CLASS.has(String(data.drive || "").split("/").pop())) {
         const lk = el("a", "dlink", "📅 טבלת ההרשמה להרצאות (מתי אני מציג)"); lk.href = LECTURES_URL; lk.target = "_blank"; lk.rel = "noopener"; col.append(lk);
       }
-      listBlock(col, parts[g], ST, "done", "", regroup, ph, MAX - (st.length - parts[g].length), 200, saved, "stage:" + uid + ":" + g + ":");
+      listBlock(col, parts[g], ST, "done", "", regroup, ph, MAX - (st.length - parts[g].length), 200, saved, "stage:" + uid + ":" + g + ":", exam);
       if (g) c1.append(col);
     });
     card.append(c1, saved);
@@ -1048,5 +1060,10 @@ setInterval(() => { if (document.visibilityState !== "hidden" && Date.now() - la
 setInterval(() => { if (user && !merged && !busy) syncing = sync(user, authGen); else push(); }, 5000);   // a failed read is tried again
 addEventListener("pagehide", push);
 </script>
+
+<style>.say.hint{border-color:#f2b84b} .chatbtn{display:none;margin-top:10px;font:inherit;font-weight:700;color:var(--text);background:var(--bg2);border:1px solid #f2b84b;border-radius:10px;padding:9px 14px;cursor:pointer} body.chaton .chatbtn{display:inline-block} .chatback{position:fixed;left:0;right:0;bottom:0;height:min(52dvh,460px);z-index:50;display:flex} .chatback[hidden]{display:none} .chatbox{background:var(--bg2);border:1px solid var(--line);border-top:2px solid var(--back);border-radius:16px 16px 0 0;width:100%;height:100%;display:flex;flex-direction:column;padding:8px 14px 10px;box-sizing:border-box;box-shadow:0 -8px 30px rgba(0,0,0,.5)} body.chatopen{padding-bottom:min(52dvh,460px)} .chatcur{outline:2px solid #f2b84b;outline-offset:2px} @media(min-width:900px){.chatback{top:0;right:auto;width:380px;height:auto} .chatbox{border-radius:0;border-top:0;border-right:2px solid var(--back);padding:14px;box-shadow:8px 0 30px rgba(0,0,0,.5)} body.chatopen{padding-bottom:0;padding-left:380px}} .chathead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px} .chatx{font:inherit;font-size:1.1rem;min-width:44px;min-height:44px;background:none;border:0;color:var(--text);cursor:pointer} .chatlist{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:4px 0} .msg{max-width:85%;padding:9px 12px;border-radius:12px;line-height:1.55;overflow-wrap:anywhere;white-space:pre-wrap} .msg.ai{align-self:flex-start;background:var(--bg);border:1px solid var(--line)} .msg.me{align-self:flex-end;background:var(--base-soft);border:1px solid var(--base)} .msg.wait{opacity:.7} .chatform{display:flex;gap:8px;margin-top:8px;align-items:stretch} .chatform textarea{flex:1;min-width:0;font:inherit;font-size:16px;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px;resize:none} .chatform .btn:disabled{opacity:.5} .chatnote{font-size:.8rem;opacity:.75;margin-top:8px} .lpanel .opt:disabled{cursor:default} .lpanel .opt.bad:disabled{opacity:.6}
+.chatback{z-index:9500}</style>
+<style>.chathead b{min-width:0;overflow-wrap:anywhere} .stg .exbtn{margin:0;padding:6px 10px;white-space:nowrap} body.chaton:not(.examon):not(.examtry) .exbtn{display:none} @media(max-width:560px){.stg:has(.exbtn){flex-wrap:wrap} .stg .exbtn{order:9;flex:1 0 100%}}</style>
+<script>if (/[?&]exam=1/.test(location.search)) document.body.classList.add("examtry"); addEventListener("load", () => { import("./cx1_chat.js?v=5").catch((e) => console.warn("chat", e)); });</script>
 </body>
 </html>
