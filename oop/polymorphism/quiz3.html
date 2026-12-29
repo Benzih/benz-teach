@@ -236,16 +236,19 @@ const span = (s) => `<span class="ltr" dir="ltr">${esc(s)}</span>`;
 const bidi = (s) => /[א-ת]/.test(s) ? String(s).split("`").map((p, i) => (i % 2 ? span(p) : esc(p))).join("") : span(String(s).replace(/`/g, ""));
 let lang = "cs"; try { const v = localStorage.getItem(LKEY); if (v === "cs" || v === "java") lang = v; } catch (e) {}
 let ans = (() => { try { const v = JSON.parse(localStorage.getItem(KEY) || "{}"); return v && typeof v === "object" && !Array.isArray(v) ? v : {}; } catch (e) { return {}; } })();
+// A question answered right can be opened again: another option shows its hint and the pupil finds the answer once more
+// (Benzi TG 29.12.2026 10:36Z: «גם אם התלמיד צדק הוא יוכל לשנות לטעות»). Only on the page: the saved answer and the score stay.
+let peek = {};
 // ans["t" + i] = the first wrong pick of question i: its hint is on the page and one more try is open
 const hintOf = (i, k) => { try { return QUIZ[i].h[lang][k] || ""; } catch (e) { return ""; } };
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(ans)); } catch (e) {} };
 function card(q, i) {
-  const a = ans[i], done = Number.isInteger(a), t = ans["t" + i], tried = Number.isInteger(t);
+  const a = ans[i], again = Number.isInteger(peek[i]), done = Number.isInteger(a) && !again, t = again ? peek[i] : ans["t" + i], tried = Number.isInteger(t);
   const opts = q.opts[lang].map((o, k) => {
-    const cls = tried && k === t ? " bad" : !done ? "" : k === q.ans ? " right" : k === a ? " bad" : "";
-    return `<button class="opt${cls}" data-q="${i}" data-k="${k}"${done || (tried && k === t) ? " disabled" : ""}>${String.fromCharCode(1488 + k)}. ${bidi(o)}</button>`;
+    const cls = again ? (k === t ? " bad" : "") : tried && k === t ? " bad" : !done ? "" : k === q.ans ? " right" : k === a ? " bad" : "";
+    return `<button class="opt${cls}" data-q="${i}" data-k="${k}"${(done && (a !== q.ans || k === a)) || (!done && tried && k === t) ? " disabled" : ""}>${String.fromCharCode(1488 + k)}. ${bidi(o)}</button>`;
   }).join("");
-  const fb = !done && tried ? `<div class="say hint fb"><b>🤖 עוד לא. רמז מבינה מלאכותית:</b><br>${bidi(hintOf(i, t))}<br><b>נסו שוב.</b></div>` : !done ? "" : `<div class="say ${a === q.ans ? "go" : "wrong"} fb">${a === q.ans ? "✓ נכון!" : "✗ לא נכון. התשובה הנכונה: " + String.fromCharCode(1488 + q.ans) + "."} ${bidi(q.why[lang])}</div>`;
+  const fb = again ? `<div class="say hint fb"><b>🔎 זו לא התשובה.</b> ${bidi(hintOf(i, t))}<br><b>מצאו שוב את התשובה הנכונה.</b> הנקודה שלכם נשמרת.</div>` : !done && tried ? `<div class="say hint fb"><b>🤖 עוד לא. רמז מבינה מלאכותית:</b><br>${bidi(hintOf(i, t))}<br><b>נסו שוב.</b></div>` : !done ? "" : `<div class="say ${a === q.ans ? "go" : "wrong"} fb">${a === q.ans ? "✓ נכון!" : "✗ לא נכון. התשובה הנכונה: " + String.fromCharCode(1488 + q.ans) + "."} ${bidi(q.why[lang])}</div>` + (a === q.ans ? `<div style="margin-top:8px;font-size:15px;color:var(--muted)" class="again">🔎 ניחשתם? לחצו על תשובה אחרת, תראו למה היא לא נכונה ותמצאו שוב את הנכונה.</div>` : "");
   return `<section class="lcard qcard" id="q${i}"><div class="tt">שאלה ${i + 1} מתוך ${QUIZ.length}: ${bidi(q.q[lang])}</div>
     ${q.code[lang] ? `<pre class="cfill">${esc(q.code[lang])}</pre>` : ""}${opts}${fb}</section>`;
 }
@@ -257,14 +260,18 @@ function draw() {
 }
 $("quiz").onclick = (e) => {
   const b = e.target.closest(".opt[data-q]"); if (!b || b.disabled) return;
-  const i = +b.dataset.q; if (Number.isInteger(ans[i])) return;
-  const k = +b.dataset.k;
+  const i = +b.dataset.q, k = +b.dataset.k;
+  if (Number.isInteger(ans[i])) {
+    if (ans[i] !== QUIZ[i].ans) return;
+    if (k === ans[i]) delete peek[i]; else peek[i] = k;
+    draw(); show(i); return;
+  }
   if (k !== QUIZ[i].ans && !Number.isInteger(ans["t" + i]) && hintOf(i, k)) ans["t" + i] = k; else ans[i] = k;
-  save(); draw();
-  const fb = document.querySelector(`#q${i} .fb`); if (fb && fb.scrollIntoView) fb.scrollIntoView({ block: "nearest" });
+  save(); draw(); show(i);
 };
+function show(i) { const fb = document.querySelector(`#q${i} .fb`); if (fb && fb.scrollIntoView) fb.scrollIntoView({ block: "nearest" }); }
 $("langSw").onclick = (e) => { const b = e.target.closest("[data-lang]"); if (!b) return; lang = b.dataset.lang; try { localStorage.setItem(LKEY, lang); } catch (e2) {} draw(); };
-$("resetAll").onclick = () => { ans = {}; save(); draw(); window.scrollTo(0, 0); };
+$("resetAll").onclick = () => { ans = {}; peek = {}; save(); draw(); window.scrollTo(0, 0); };
 window.__QUIZ = QUIZ;
 draw();
 </script>
