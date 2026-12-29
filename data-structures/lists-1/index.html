@@ -419,6 +419,7 @@ function drawCls() {
     field("btPin", "קוד סודי שלכם, לפחות 6 ספרות", "pin", { dir: "ltr", maxLength: 40, autocomplete: "off", spellcheck: false });
     row.append(btn("פעם ראשונה", true, "acctclsnew"), btn("כבר נרשמתי", false, "acctclsin"));
   }
+  const x = document.createElement("button"); x.type = "button"; x.className = "acctbtn acctclsclose"; x.textContent = "סגירה"; x.disabled = cls.busy; x.onclick = () => { cls.on = false; cls.msg = ""; draw(); }; row.append(x);
   f.onsubmit = ev => { ev.preventDefault(); if (cls.whose === null && (user || cls.pin)) row.querySelector(user ? ".acctclsjoin" : ".acctclsin").click(); };
   f.append(row);
   if (!user) f.append(line("בפעם הראשונה בוחרים קוד סודי ורושמים אותו בצד. לא את הסיסמה של משרד החינוך. נשמרים רק השם וההתקדמות."));

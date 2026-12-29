@@ -214,10 +214,19 @@ body.bt-full{overflow:hidden}
 .cpanel .given .gcm{color:#8fa0c8} .cpanel .given .gl{color:var(--text);white-space:pre}
 .cpanel .given + * textarea.editor,.cpanel .given + textarea.editor{border-top-left-radius:0;border-top-right-radius:0}
 </style>
+<style>
+.backbtn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;margin:0 0 10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);text-decoration:none;font:inherit;font-weight:600;font-size:16px;cursor:pointer}
+.backbtn:hover{border-color:var(--go)} header .backrow{text-align:start}
+.resetline{margin-top:28px;text-align:center} .resetline .linkbtn{min-height:44px;padding:0 14px} .resetline .linkbtn.sure{color:#ff9a9a;font-weight:700}
+footer a{display:inline-block;padding:12px 4px}
+.topnav a.sec,.topnav .brand,.topnav .acctbtn{display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box} .topnav a.sec,.topnav .acctbtn{padding-top:0;padding-bottom:0} .topnav .acctbtn{gap:.28em}
+@media(max-width:600px){.topnav{position:static;backdrop-filter:none}}
+</style>
 </head>
 <body>
 <nav class="topnav"><a class="brand" href="../../">Benz Teach</a><a class="sec" href="../../android/">אנדרואיד</a><a class="sec on" href="../../fundamentals/">יסודות</a><a class="sec" href="../../data-structures/">מבני נתונים</a><a class="sec" href="../../oop/">מונחה עצמים</a><span class="acct" id="btAcct"></span></nav>
 <header>
+  <div class="backrow"><a class="backbtn" href="../">→ יסודות</a></div>
   <div class="crumbs"><a href="../../">Benz Teach</a> › <a href="../">יסודות</a> › לולאות for › כתיבת קוד</div>
   <h1><span>לולאות for</span> — כתיבת קוד</h1>
   <div class="sub">כותבים קוד ב-<span class="ltr" dir="ltr" id="langName">Java</span> מתחת לנתונים, מדפיסים את התשובה, לוחצים «בדוק», ורואים אם הוא עובד. אם לא, תקבלו רמז. כל תרגיל נפתר בלולאת for אחת, בלי לולאה בתוך לולאה. התרגילים מסודרים מהקל לקשה. הקוד רץ רק בדפדפן שלכם.</div>
@@ -240,7 +249,7 @@ body.bt-full{overflow:hidden}
     </div>
     <div id="res" class="res"></div>
   </section>
-  <footer><a href="../">← יסודות</a> · <a href="practice.html">תרגול לולאות for — טבלת מעקב ומה הפלט</a></footer>
+  <footer><a href="../">→ יסודות</a> · <a href="practice.html">תרגול לולאות for — טבלת מעקב ומה הפלט</a></footer>
 </main>
 <script>
 (function(){ var c=document.getElementById("exCard"), b=document.getElementById("fullBtn"), ed=document.getElementById("code");
@@ -647,6 +656,7 @@ function drawCls() {
     field("btPin", "קוד סודי שלכם, לפחות 6 ספרות", "pin", { dir: "ltr", maxLength: 40, autocomplete: "off", spellcheck: false });
     row.append(btn("פעם ראשונה", true, "acctclsnew"), btn("כבר נרשמתי", false, "acctclsin"));
   }
+  const x = document.createElement("button"); x.type = "button"; x.className = "acctbtn acctclsclose"; x.textContent = "סגירה"; x.disabled = cls.busy; x.onclick = () => { cls.on = false; cls.msg = ""; draw(); }; row.append(x);
   f.onsubmit = ev => { ev.preventDefault(); if (cls.whose === null && (user || cls.pin)) row.querySelector(user ? ".acctclsjoin" : ".acctclsin").click(); };
   f.append(row);
   if (!user) f.append(line("בפעם הראשונה בוחרים קוד סודי ורושמים אותו בצד. לא את הסיסמה של משרד החינוך. נשמרים רק השם וההתקדמות."));

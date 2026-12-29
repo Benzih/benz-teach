@@ -207,10 +207,19 @@ pre.cfill select{background:#0b0e20;border:1px solid var(--go);color:var(--text)
 .cpanel .card.full .res{max-height:30vh;overflow:auto}
 body.bt-full{overflow:hidden}
 </style>
+<style>
+.backbtn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;margin:0 0 10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);text-decoration:none;font:inherit;font-weight:600;font-size:16px;cursor:pointer}
+.backbtn:hover{border-color:var(--go)} header .backrow{text-align:start}
+.resetline{margin-top:28px;text-align:center} .resetline .linkbtn{min-height:44px;padding:0 14px} .resetline .linkbtn.sure{color:#ff9a9a;font-weight:700}
+footer a{display:inline-block;padding:12px 4px}
+.topnav a.sec,.topnav .brand,.topnav .acctbtn{display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box} .topnav a.sec,.topnav .acctbtn{padding-top:0;padding-bottom:0} .topnav .acctbtn{gap:.28em}
+@media(max-width:600px){.topnav{position:static;backdrop-filter:none}}
+</style>
 </head>
 <body>
 <nav class="topnav"><a class="brand" href="../../">Benz Teach</a><a class="sec" href="../../android/">אנדרואיד</a><a class="sec" href="../../fundamentals/">יסודות</a><a class="sec on" href="../../data-structures/">מבני נתונים</a><a class="sec" href="../../oop/">מונחה עצמים</a><span class="acct" id="btAcct"></span></nav>
 <header>
+  <div class="backrow"><a class="backbtn" href="./">→ רקורסיה חלק א</a></div>
   <div class="crumbs"><a href="../../">Benz Teach</a> › <a href="../">מבני נתונים</a> › <a href="./">רקורסיה חלק א</a> › כתיבת קוד › דף מורה</div>
   <h1><span>כתיבת קוד</span> — דף מורה</h1>
   <div class="sub">מי פתר את תרגיל הרקורסיה. הבדיקה כאן מריצה מחדש את הקוד ששמור אצל כל תלמיד, לכן ✓ פירושו שהקוד באמת עובד.</div>
@@ -220,7 +229,7 @@ body.bt-full{overflow:hidden}
   <div class="row" id="tTools" style="display:none"><button class="btn mini" id="tCopy">העתקה לגיליון (שם · מייל · פתר)</button><span class="muted" id="tCopied"></span></div>
   <div class="tscroll"><table class="trace" id="tTable" style="display:none"></table></div>
   <div id="tDetail"></div>
-  <footer><a href="code.html">← לדף התלמידים</a> · <a href="./">רקורסיה חלק א</a></footer>
+  <footer><a href="code.html">→ לדף התלמידים</a> · <a href="./">רקורסיה חלק א</a></footer>
 </main>
 <script src="csmini.js"></script>
 <script src="rec1_tasks.js"></script>
@@ -552,6 +561,7 @@ function drawCls() {
     field("btPin", "קוד סודי שלכם, לפחות 6 ספרות", "pin", { dir: "ltr", maxLength: 40, autocomplete: "off", spellcheck: false });
     row.append(btn("פעם ראשונה", true, "acctclsnew"), btn("כבר נרשמתי", false, "acctclsin"));
   }
+  const x = document.createElement("button"); x.type = "button"; x.className = "acctbtn acctclsclose"; x.textContent = "סגירה"; x.disabled = cls.busy; x.onclick = () => { cls.on = false; cls.msg = ""; draw(); }; row.append(x);
   f.onsubmit = ev => { ev.preventDefault(); if (cls.whose === null && (user || cls.pin)) row.querySelector(user ? ".acctclsjoin" : ".acctclsin").click(); };
   f.append(row);
   if (!user) f.append(line("בפעם הראשונה בוחרים קוד סודי ורושמים אותו בצד. לא את הסיסמה של משרד החינוך. נשמרים רק השם וההתקדמות."));

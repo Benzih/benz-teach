@@ -193,10 +193,19 @@ pre.cfill select{background:#0b0e20;border:1px solid var(--go);color:var(--text)
 .acctname{opacity:.85}
 .accterr{color:#ff9a9a;font-size:12px;max-width:260px}
 </style>
+<style>
+.backbtn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;margin:0 0 10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);text-decoration:none;font:inherit;font-weight:600;font-size:16px;cursor:pointer}
+.backbtn:hover{border-color:var(--go)} header .backrow{text-align:start}
+.resetline{margin-top:28px;text-align:center} .resetline .linkbtn{min-height:44px;padding:0 14px} .resetline .linkbtn.sure{color:#ff9a9a;font-weight:700}
+footer a{display:inline-block;padding:12px 4px}
+.topnav a.sec,.topnav .brand,.topnav .acctbtn{display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box} .topnav a.sec,.topnav .acctbtn{padding-top:0;padding-bottom:0} .topnav .acctbtn{gap:.28em}
+@media(max-width:600px){.topnav{position:static;backdrop-filter:none}}
+</style>
 </head>
 <body>
 <nav class="topnav"><a class="brand" href="../">Benz Teach</a><a class="sec" href="../android/">אנדרואיד</a><a class="sec" href="../fundamentals/">יסודות</a><a class="sec" href="../data-structures/">מבני נתונים</a><a class="sec" href="../oop/">מונחה עצמים</a><span class="acct" id="btAcct"></span></nav>
 <header>
+  <div class="backrow"><a class="backbtn" href="../">→ דף הבית</a></div>
   <h1><span>הכיתות שלי</span></h1>
   <div class="sub">דף למורים: כיתות, תלמידים והתקדמות</div>
 </header>
@@ -257,10 +266,10 @@ async function load() {
 const own = (c) => c.teacher === me.uid;
 const of = (c) => members.filter((m) => m.cid === c.id).sort((a, b) => String(a.name).localeCompare(String(b.name), "he"));
 function home() {
-  gen++; cur = null; $("one").hidden = true; $("home").hidden = false; const w = $("classes"); w.textContent = "";
+  gen++; cur = null; $("one").hidden = true; $("home").hidden = false; up(true); const w = $("classes"); w.textContent = "";
   classes.forEach((c) => { const d = el("button", "topic"); d.type = "button"; d.style.font = "inherit"; d.style.color = "inherit"; d.style.cursor = "pointer";
     const k = el("div", "ccode", c.code); k.dir = "ltr"; const n = of(c).length;
-    d.append(el("h2", null, c.name), k, el("p", null, (n === 1 ? "תלמיד אחד" : n + " תלמידים") + (c.open ? "" : " · סגורה להצטרפות"))); d.onclick = () => open1(c); w.append(d); });
+    d.append(el("h2", null, c.name), k, el("p", null, (n === 1 ? "תלמיד אחד" : n + " תלמידים") + (c.open ? "" : " · סגורה להצטרפות"))); d.onclick = () => enter(c); w.append(d); });
   say(classes.length ? "" : "אין עדיין כיתות. נותנים שם לכיתה, ומקבלים קוד לכתוב על הלוח.");
 }
 const code6 = () => Array.from(crypto.getRandomValues(new Uint32Array(6)), (x) => ALPHA[x % ALPHA.length]).join("");
@@ -271,18 +280,28 @@ $("newF").onsubmit = async (ev) => {
     for (let i = 0; ; i++) {      // a code that is taken is refused by the rules: try another
       const code = code6(), ref = doc(collection(db, "classes")), b = writeBatch(db);
       b.set(ref, { name, teacher: me.uid, code, open: true, made: serverTimestamp() }); b.set(doc(db, "joinCodes", code), { cid: ref.id, name, teacher: me.uid });
-      try { await b.commit(); $("newN").value = ""; await load(); open1(classes.find((c) => c.id === ref.id)); break; } catch (e) { if (i >= 2) throw e; }
+      try { await b.commit(); $("newN").value = ""; await load(); enter(classes.find((c) => c.id === ref.id)); break; } catch (e) { if (i >= 2) throw e; }
     }
   } catch (e) { wrong(e); }
   $("newB").disabled = false;
 };
-function board(c) { $("board").querySelector(".bcode").textContent = c.code; $("board").querySelector(".bname").textContent = c.name; $("board").hidden = false; $("boardX").focus(); }
-$("boardX").onclick = () => { $("board").hidden = true; };
-addEventListener("keydown", (e) => { if (e.key === "Escape") $("board").hidden = true; });
-$("back").onclick = () => { load().then(home, wrong); };
+function board(c) { $("board").querySelector(".bcode").textContent = c.code; $("board").querySelector(".bname").textContent = c.name; $("board").hidden = false; $("boardX").focus(); if (!(history.state && history.state.board)) history.pushState({ cls: c.id, board: true }, "", "#class=" + c.id); }
+const offBoard = () => { if ($("board").hidden) return; if (history.state && history.state.board) history.back(); else $("board").hidden = true; };
+$("boardX").onclick = offBoard;
+addEventListener("keydown", (e) => { if (e.key === "Escape") offBoard(); });
+// a class and the big code are steps of their own: the phone's Back returns to the classes and does not leave the page (30.12.2026)
+const up = (on) => { document.querySelector(".backrow").hidden = !on; };     // inside a class the button is «→ כל הכיתות»
+const asked = () => classes.find((c) => location.hash === "#class=" + c.id);
+function enter(c) { history.pushState({ cls: c.id }, "", "#class=" + c.id); open1(c); }
+$("back").onclick = () => { if (history.state && history.state.cls) { history.back(); return; } history.replaceState(null, "", location.pathname + location.search); load().then(home, wrong); };
+addEventListener("popstate", () => {
+  $("board").hidden = true; if (!me || $("home").hidden && $("one").hidden) return;
+  const c = asked(); if (c && cur && cur.id === c.id) return;
+  if (c) open1(c); else load().then(() => { if (!asked()) home(); }, wrong);
+});
 
 function open1(c) {
-  cur = c; const g = ++gen; say(""); $("home").hidden = true; $("one").hidden = false; const h = $("head"); h.textContent = "";
+  cur = c; const g = ++gen; say(""); $("home").hidden = true; $("one").hidden = false; up(false); const h = $("head"); h.textContent = "";
   const k = el("div", "ccode", c.code); k.dir = "ltr"; k.style.textAlign = "right"; const r = el("div", "trow");
   const t = btn(c.open ? "סגירת ההצטרפות" : "פתיחת ההצטרפות", async () => { t.disabled = true; try { await updateDoc(doc(db, "classes", c.id), { open: !c.open }); c.open = !c.open; open1(c); } catch (e) { wrong(e); t.disabled = false; } });
   r.append(btn("הקוד בגדול, ללוח", () => board(c), "btn main"), ...(own(c) ? [t] : []), btn("🔄 רענון", async () => { try { await load(); open1(classes.find((x) => x.id === c.id) || c); } catch (e) { wrong(e); } }));
@@ -331,13 +350,17 @@ function pupil(c, p, tr) {
     try { await updateDoc(doc(db, "members", p.id), { name: v }); await load(); open1(c); } catch (e) { wrong(e); } }), nc, rm);
 }
 onAuthStateChanged(auth, async (u) => {
-  gen++; me = u; $("home").hidden = $("one").hidden = true;
-  if (!u) { say("הדף למורים. התחברו בראש הדף, עם Google או עם קוד כיתה."); return; }
+  gen++; me = u; $("home").hidden = $("one").hidden = true; up(true);
+  if (!u) {
+    say("הדף למורים: כיתות, קודים והתקדמות. קודם נכנסים:"); const r = el("div", "trow");
+    const bar = (q) => () => { const b = document.querySelector("#btAcct " + q); if (b) b.click(); scrollTo(0, 0); };
+    r.append(btn("כניסה עם Google", bar(".acctbtn:not(.acctmailbtn):not(.acctclsbtn)"), "btn main"), btn("כניסה עם מייל", bar(".acctmailbtn"), "btn")); $("msg").append(r); return;
+  }
   try {
     if (!(await getDoc(doc(db, "teachers", u.uid))).exists()) { say("החשבון הזה לא רשום כמורה. תלמידים: נכנסים לנושא ומתרגלים. מורים: בקשו מבנצי להוסיף אתכם.");
       const g = gen, stop = onSnapshot(doc(db, "teachers", u.uid), (s) => { if (g !== gen) stop(); else if (s.exists()) location.reload(); }, () => {});   // an invitation is being accepted: a few seconds
       return; }
-    await load(); home();
+    await load(); const c = asked(); if (c) open1(c); else home();
   } catch (e) { wrong(e); }
 });
 </script>
@@ -562,6 +585,7 @@ function drawCls() {
     field("btPin", "קוד סודי שלכם, לפחות 6 ספרות", "pin", { dir: "ltr", maxLength: 40, autocomplete: "off", spellcheck: false });
     row.append(btn("פעם ראשונה", true, "acctclsnew"), btn("כבר נרשמתי", false, "acctclsin"));
   }
+  const x = document.createElement("button"); x.type = "button"; x.className = "acctbtn acctclsclose"; x.textContent = "סגירה"; x.disabled = cls.busy; x.onclick = () => { cls.on = false; cls.msg = ""; draw(); }; row.append(x);
   f.onsubmit = ev => { ev.preventDefault(); if (cls.whose === null && (user || cls.pin)) row.querySelector(user ? ".acctclsjoin" : ".acctclsin").click(); };
   f.append(row);
   if (!user) f.append(line("בפעם הראשונה בוחרים קוד סודי ורושמים אותו בצד. לא את הסיסמה של משרד החינוך. נשמרים רק השם וההתקדמות."));
