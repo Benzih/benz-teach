@@ -228,10 +228,14 @@ const wrong = (e) => { console.warn("teach", e && e.code, e && e.message); say(S
 let me = null, classes = [], members = [], cur = null, gen = 0, off = null;
 
 async function load() {
-  const [c, m] = await Promise.all([getDocs(query(collection(db, "classes"), where("teacher", "==", me.uid))), getDocs(query(collection(db, "members"), where("teacher", "==", me.uid)))]);
-  classes = c.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => String(a.name).localeCompare(String(b.name), "he"));
-  members = m.docs.map((d) => ({ id: d.id, ...d.data() }));
+  // mine, and the ones where I am the second teacher (co, written by an admin: Benzi 29.12.2026, Tarek and the Herzog 10th grade)
+  const q = (n) => [where("teacher", "==", me.uid), where("co", "array-contains", me.uid)].map((w) => getDocs(query(collection(db, n), w)));
+  const [c, c2, m, m2] = await Promise.all([...q("classes"), ...q("members")]), once = (a, b) => ({ docs: [...new Map([...a.docs, ...b.docs].map((d) => [d.id, d])).values()] });
+  const C = once(c, c2), M = once(m, m2);
+  classes = C.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => String(a.name).localeCompare(String(b.name), "he"));
+  members = M.docs.map((d) => ({ id: d.id, ...d.data() }));
 }
+const own = (c) => c.teacher === me.uid;
 const of = (c) => members.filter((m) => m.cid === c.id).sort((a, b) => String(a.name).localeCompare(String(b.name), "he"));
 function home() {
   gen++; cur = null; $("one").hidden = true; $("home").hidden = false; const w = $("classes"); w.textContent = "";
@@ -262,7 +266,7 @@ function open1(c) {
   cur = c; const g = ++gen; say(""); $("home").hidden = true; $("one").hidden = false; const h = $("head"); h.textContent = "";
   const k = el("div", "ccode", c.code); k.dir = "ltr"; k.style.textAlign = "right"; const r = el("div", "trow");
   const t = btn(c.open ? "סגירת ההצטרפות" : "פתיחת ההצטרפות", async () => { t.disabled = true; try { await updateDoc(doc(db, "classes", c.id), { open: !c.open }); c.open = !c.open; open1(c); } catch (e) { wrong(e); t.disabled = false; } });
-  r.append(btn("הקוד בגדול, ללוח", () => board(c), "btn main"), t, btn("🔄 רענון", async () => { try { await load(); open1(classes.find((x) => x.id === c.id) || c); } catch (e) { wrong(e); } }));
+  r.append(btn("הקוד בגדול, ללוח", () => board(c), "btn main"), ...(own(c) ? [t] : []), btn("🔄 רענון", async () => { try { await load(); open1(classes.find((x) => x.id === c.id) || c); } catch (e) { wrong(e); } }));
   h.append(el("h2", null, c.name), k, el("div", "muted", c.open ? "תלמידים חדשים יכולים להצטרף עם הקוד." : "סגור: מי שכבר בכיתה ממשיך כרגיל, חדשים לא נכנסים."), r);
   const w = $("pupils"); w.textContent = ""; const ps = of(c);
   if (!ps.length) { w.append(el("div", "say", "עוד אין תלמידים בכיתה.")); return; }
@@ -275,12 +279,13 @@ function table(c, ps, ds) {
   const cols = Object.keys(NAMES).filter((id) => cnt.some((o) => o[id] && o[id].d > 0));
   const T = el("table", "ptab"), hr = el("tr"); hr.append(el("th", null, "תלמיד")); cols.forEach((id) => hr.append(el("th", null, NAMES[id]))); hr.append(el("th", null, "עדכון אחרון")); T.append(hr);
   ps.forEach((p, i) => {
-    const tr = el("tr"), a = el("td"); a.append(btn(p.name, () => pupil(c, p, tr), "pbtn")); tr.append(a);
+    const tr = el("tr"), a = el("td", own(c) ? "" : "nm"); a.append(own(c) ? btn(p.name, () => pupil(c, p, tr), "pbtn") : el("b", null, p.name)); tr.append(a);
     cols.forEach((id) => { const x = cnt[i][id]; const td = el("td", x.pc === 100 ? "f" : x.d ? "" : "z", ds[i] === null ? "?" : x.pc === 100 ? "🏆 100%" : x.pc + "%"); td.title = x.d + " מתוך " + x.n; tr.append(td); });
     const u = ds[i] && ds[i].updated && ds[i].updated.toDate ? ds[i].updated.toDate() : null;
     tr.append(el("td", u ? "" : "z", u ? u.toLocaleString("he-IL", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" }) : "עוד לא")); T.append(tr);
   });
-  const s = el("div", "tscroll2"); s.append(T); w.append(el("div", "muted", (ps.length === 1 ? "תלמיד אחד" : ps.length + " תלמידים") + (cols.length ? ". מוצגים נושאים שמישהו התחיל. לחיצה על שם: קוד חדש, שינוי שם, הסרה." : ". אף אחד עוד לא התחיל לתרגל. לחיצה על שם: קוד חדש, שינוי שם, הסרה.")), s);
+  const s = el("div", "tscroll2"); s.append(T); if (!own(c)) { w.append(el("div", "muted", (ps.length === 1 ? "תלמיד אחד" : ps.length + " תלמידים") + (cols.length ? ". מוצגים נושאים שמישהו התחיל." : ". אף אחד עוד לא התחיל לתרגל.") + " זו כיתה משותפת. שינויים בכיתה עושה המורה שפתח אותה."), s); return; }
+  w.append(el("div", "muted", (ps.length === 1 ? "תלמיד אחד" : ps.length + " תלמידים") + (cols.length ? ". מוצגים נושאים שמישהו התחיל. לחיצה על שם: קוד חדש, שינוי שם, הסרה." : ". אף אחד עוד לא התחיל לתרגל. לחיצה על שם: קוד חדש, שינוי שם, הסרה.")), s);
 }
 function pupil(c, p, tr) {
   const was = document.querySelector(".pmenu"); const same = was && was.dataset.id === p.id; if (was) was.remove(); if (off) { off(); off = null; } if (same) return;
