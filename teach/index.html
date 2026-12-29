@@ -313,9 +313,11 @@ function pupil(c, p, tr) {
 }
 onAuthStateChanged(auth, async (u) => {
   gen++; me = u; $("home").hidden = $("one").hidden = true;
-  if (!u) { say("הדף למורים. התחברו עם Google בראש הדף."); return; }
+  if (!u) { say("הדף למורים. התחברו בראש הדף, עם Google או עם קוד כיתה."); return; }
   try {
-    if (!(await getDoc(doc(db, "teachers", u.uid))).exists()) { say("החשבון הזה לא רשום כמורה. תלמידים: נכנסים לנושא ומתרגלים. מורים: בקשו מבנצי להוסיף אתכם."); return; }
+    if (!(await getDoc(doc(db, "teachers", u.uid))).exists()) { say("החשבון הזה לא רשום כמורה. תלמידים: נכנסים לנושא ומתרגלים. מורים: בקשו מבנצי להוסיף אתכם.");
+      const g = gen, stop = onSnapshot(doc(db, "teachers", u.uid), (s) => { if (g !== gen) stop(); else if (s.exists()) location.reload(); }, () => {});   // an invitation is being accepted: a few seconds
+      return; }
     await load(); home();
   } catch (e) { wrong(e); }
 });
