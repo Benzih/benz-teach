@@ -527,6 +527,15 @@ function editor(box, uid, data, isOwner, reload) {
     const ctx = ("שם הפרויקט: " + (title || "לא נכתב") + "\nהנושא לבחינה: " + kind + x.t + "\nשאר הנושאים בפרויקט:\n" + st.filter(y => y !== x && y.t !== x.t).map(y => y.t).join("\n")).slice(0, 3800);
     window.openChat({ i: -1, quiz: "exam-" + k.slice(0, 4) + "-" + k.slice(4), ctx, pick: 0, seen: false, lang: "java", first: "בחן אותי", card: row, title: "בחינה: " + x.t.slice(0, 60) });
   }
+  // the exam on the whole project (Benzi TG 29.12.2026 09:33Z): ten questions over all the elements, quiz «exam-all-…»
+  function examAll(row) {
+    if (!window.openChat) { saved.className = "saved warn"; saved.textContent = "הבחינה עוד נטענת. נסו שוב בעוד רגע"; return; }
+    let h = 0n; for (const c of uid + "|all") h = (h * 131n + BigInt(c.codePointAt(0))) % 2821109907456n;
+    const k = h.toString(36).padStart(8, "0"), line = x => (x.g === "book" ? "פרק בספר: " : x.g === "present" ? "הצגה: " : "") + x.t + (x.s === "ready" ? " [מוכן לבחינה]" : fin(x) ? " [הסתיים]" : x.s === "todo" ? " [עוד לא התחיל]" : " [בעבודה]");
+    const ord = x => fin(x) || x.s === "ready" ? 0 : x.s === "todo" ? 2 : 1;
+    const ctx = ("שם הפרויקט: " + (title || "לא נכתב") + "\nמבחן על כל הפרויקט. הנושאים:\n" + [...st].sort((a, b) => ord(a) - ord(b)).map(line).join("\n")).slice(0, 3800);
+    window.openChat({ i: -1, quiz: "exam-all-" + k.slice(0, 4) + "-" + k.slice(4), ctx, pick: 0, seen: false, lang: "java", first: "בחן אותי", card: row, title: "מבחן על כל הפרויקט" });
+  }
   const changed = () => { draw(); save(); };
   function draw() {
     card.textContent = "";
@@ -549,6 +558,10 @@ function editor(box, uid, data, isOwner, reload) {
     const sh = el("h3", "bighead", "📋 שלבי הפרויקט "); if (st.length) sh.append(el("span", "bignum " + tone(p), p + "%"));
     c1.append(sh, bar,
               el("div", "muted", st.length ? `${p}% · הסתיימו ${st.filter(fin).length} מתוך ${st.length} · מוכן לבחינה על ${r}` : "עוד אין שלבים."));
+    if (st.length >= 3) {
+      const all = el("div", "examall"), eb = el("button", "chatbtn exbtn", "🎓 מבחן על כל הפרויקט"); eb.type = "button"; eb.onclick = () => examAll(all);
+      all.append(eb); c1.append(all);
+    }
     const SECS = [["", null, "שלב חדש — למשל «מסך הגדרות»"], ["book", "📘 ספר הפרויקט", "פרק חדש בספר — למשל «מדריך למשתמש»"],
                   ["present", "🎤 הצגת הפרויקט", "למשל «הכנת מצגת»"]];
     const parts = {}; SECS.forEach(([g]) => parts[g] = st.filter(x => x.g === g));
@@ -1064,7 +1077,7 @@ addEventListener("pagehide", push);
 
 <style>.say.hint{border-color:#f2b84b} .chatbtn{display:none;margin-top:10px;font:inherit;font-weight:700;color:var(--text);background:var(--bg2);border:1px solid #f2b84b;border-radius:10px;padding:9px 14px;cursor:pointer} body.chaton .chatbtn{display:inline-block} .chatback{position:fixed;left:0;right:0;bottom:0;height:min(52dvh,460px);z-index:50;display:flex} .chatback[hidden]{display:none} .chatbox{background:var(--bg2);border:1px solid var(--line);border-top:2px solid var(--back);border-radius:16px 16px 0 0;width:100%;height:100%;display:flex;flex-direction:column;padding:8px 14px 10px;box-sizing:border-box;box-shadow:0 -8px 30px rgba(0,0,0,.5)} body.chatopen{padding-bottom:min(52dvh,460px)} .chatcur{outline:2px solid #f2b84b;outline-offset:2px} @media(min-width:900px){.chatback{top:0;right:auto;width:380px;height:auto} .chatbox{border-radius:0;border-top:0;border-right:2px solid var(--back);padding:14px;box-shadow:8px 0 30px rgba(0,0,0,.5)} body.chatopen{padding-bottom:0;padding-left:380px}} .chathead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px} .chatx{font:inherit;font-size:1.1rem;min-width:44px;min-height:44px;background:none;border:0;color:var(--text);cursor:pointer} .chatlist{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:4px 0} .msg{max-width:85%;padding:9px 12px;border-radius:12px;line-height:1.55;overflow-wrap:anywhere;white-space:pre-wrap} .msg.ai{align-self:flex-start;background:var(--bg);border:1px solid var(--line)} .msg.me{align-self:flex-end;background:var(--base-soft);border:1px solid var(--base)} .msg.wait{opacity:.7} .chatform{display:flex;gap:8px;margin-top:8px;align-items:stretch} .chatform textarea{flex:1;min-width:0;font:inherit;font-size:16px;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px;resize:none} .chatform .btn:disabled{opacity:.5} .chatnote{font-size:.8rem;opacity:.75;margin-top:8px} .lpanel .opt:disabled{cursor:default} .lpanel .opt.bad:disabled{opacity:.6}
 .chatback{z-index:9500}</style>
-<style>.chathead b{min-width:0;overflow-wrap:anywhere} .stg .exbtn{margin:0;padding:6px 10px;white-space:nowrap} body.chaton:not(.examon):not(.examtry) .exbtn{display:none} @media(max-width:560px){.stg:has(.exbtn){flex-wrap:wrap} .stg .exbtn{order:9;flex:1 0 100%}}</style>
+<style>.chathead b{min-width:0;overflow-wrap:anywhere} .stg .exbtn{margin:0;padding:6px 10px;white-space:nowrap} .examall{text-align:center;margin:10px 0 4px} .examall .exbtn{margin:0;padding:10px 18px} body.chaton:not(.examon):not(.examtry) .exbtn{display:none} @media(max-width:560px){.stg:has(.exbtn){flex-wrap:wrap} .stg .exbtn{order:9;flex:1 0 100%}}</style>
 <script>document.body.classList.add("examtry"); addEventListener("load", () => { import("./cx1_chat.js?v=5").catch((e) => console.warn("chat", e)); });</script>
 </body>
 </html>
