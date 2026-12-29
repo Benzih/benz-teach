@@ -1,16 +1,16 @@
 // unit_finish.js: one finish code for a whole unit (Benzi TG 29.12.2026 09:29Z «רק בסוף כל התרגולים של ה-while מקבלים קוד»).
-// The three quizzes answered and every write-the-code exercise solved: the pupil writes a full name and gets
+// All the quizzes answered and every write-the-code exercise solved: the pupil writes a full name and gets
 // <right answers in the quizzes>-XXX-XXX, handed in on Classroom. The teacher checks it with cx1_code.py "<name>" <code> <unit>.
 // It only reads what the pages already keep in localStorage, so it changes nothing in them. engine.py fills UNIT.
 "use strict";
 (function () {
-  const U = {"id": "queue", "title": "תור", "ans": [[1, 3, 1, 1, 1, 2, 0, 1], [0, 2, 2, 0, 1, 0, 1, 1], [2, 3, 2, 3, 3, 2, 0, 1]], "bonus": false, "tasks": ["sum", "count", "split", "merge"]}, FKEY = "benzteach-" + U.id + "-finish", ALPHA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  const PAGES = [["quiz.html", "תרגול ⭐"], ["quiz2.html", "תרגול ⭐⭐"], ["quiz3.html", "תרגול ⭐⭐⭐"], ["code.html", "כתיבת קוד"]];
+  const U = {"id": "queue", "title": "תור", "ans": [[1, 3, 1, 1, 1, 2, 0, 1], [0, 2, 2, 0, 1, 0, 1, 1], [2, 3, 2, 3, 3, 2, 0, 1]], "key": "unit-queue", "tasks": ["sum", "count", "split", "merge"]}, FKEY = "benzteach-" + U.id + "-finish", ALPHA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const PAGES = [["quiz.html", "תרגול ⭐"], ["quiz2.html", "תרגול ⭐⭐"], ["quiz3.html", "תרגול ⭐⭐⭐"], ["quiz4.html", "תרגול ⭐⭐⭐⭐"]].slice(0, U.ans.length).concat([["code.html", "כתיבת קוד"]]);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const read = (k) => { try { return JSON.parse(localStorage.getItem("benzteach-" + U.id + k) || "{}") || {}; } catch (e) { return {}; } };
   function normName(n) { return (n || "").normalize("NFC").replace(/[^\p{L}\p{N} ]/gu, " ").toLowerCase().split(/\s+/).filter(Boolean).sort().join(" "); }
   function finishCode(name, right) {
-    const s = normName(name) + "|unit-" + U.id + "|" + right + "|benz-teach"; let h = 0x811c9dc5, out = "";
+    const s = normName(name) + "|" + U.key + "|" + right + "|benz-teach"; let h = 0x811c9dc5, out = "";
     for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
     for (let i = 0; i < 6; i++) { out += ALPHA[h & 31]; h = h >>> 5; }
     return right + "-" + out.slice(0, 3) + "-" + out.slice(3);
@@ -18,7 +18,7 @@
   function state() {   // {right, total, open: pages that still have something to do}
     let right = 0, total = 0; const open = [];
     U.ans.forEach((L, l) => { const a = read("-level-" + (l + 1)); total += L.length; right += L.filter((k, i) => a[i] === k).length; if (L.some((k, i) => !Number.isInteger(a[i]))) open.push(l); });
-    const cs = read("-cs"), java = read("-java"); if (!U.tasks.every((t) => (cs[t] && cs[t].ok) || (java[t] && java[t].ok))) open.push(3);
+    const cs = read("-cs"), java = read("-java"); if (!U.tasks.every((t) => (cs[t] && cs[t].ok) || (java[t] && java[t].ok))) open.push(U.ans.length);
     // done of all: every answered question and every solved exercise is one step
     const ans = U.ans.map((L, l) => { const a = read("-level-" + (l + 1)); return L.filter((k, i) => Number.isInteger(a[i])).length; }).reduce((x, y) => x + y, 0);
     const sol = U.tasks.filter((t) => (cs[t] && cs[t].ok) || (java[t] && java[t].ok)).length;
@@ -42,7 +42,7 @@
     if (name) {
       if (show(`<div class="finish"><div>🏆 סיימתם את כל התרגולים של <bdi>${esc(U.title)}</bdi>: ${s.right} תשובות נכונות מתוך ${s.total}. קוד הסיום של <b>${esc(name)}</b>:</div>
         <div class="fcode" dir="ltr" id="fCode">${finishCode(name, s.right)}</div>
-        <div class="fnote">כתבו במטלה בקלאסרום, בהודעה, את <b>השם המלא</b> ואת <b>הקוד</b>, בדיוק כמו שהם כאן.</div>${U.bonus ? `<div>🔥 רוצים אתגר? <a href="quiz4.html">תרגול ⭐⭐⭐⭐ קשה מאוד</a></div>` : ""}<button class="linkbtn" id="fChange">זה לא השם שלי</button></div>`))
+        <div class="fnote">כתבו במטלה בקלאסרום, בהודעה, את <b>השם המלא</b> ואת <b>הקוד</b>, בדיוק כמו שהם כאן.</div><button class="linkbtn" id="fChange">זה לא השם שלי</button></div>`))
         document.getElementById("fChange").onclick = () => { try { localStorage.removeItem(FKEY); } catch (e) {} render(); };
       return;
     }
