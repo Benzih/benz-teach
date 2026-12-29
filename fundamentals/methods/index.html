@@ -598,5 +598,14 @@ setInterval(() => { if (document.visibilityState !== "hidden" && Date.now() - la
 setInterval(() => { if (user && !merged && !busy) syncing = sync(user, authGen); else push(); }, 5000);   // a failed read is tried again
 addEventListener("pagehide", push);
 </script>
+<style>
+.ck{color:#c792ea} .cf{color:#7cc4ff} .ct{color:#5eead4} .cs{color:#9be7a0} .cn{color:#f7b267} .cc{color:#8d96c4;font-style:italic}
+.cpanel .edbox{position:relative;display:flex;flex:1 1 auto;min-width:0}
+.cpanel .edlayer{position:absolute;inset:0;overflow:hidden;box-sizing:border-box;pointer-events:none;white-space:pre;direction:ltr;text-align:left;color:var(--text);font-variant-ligatures:none}
+.cpanel .edbox.on textarea.editor{position:relative;background:transparent;color:transparent;-webkit-text-fill-color:transparent;caret-color:var(--text)}
+.edlayer .cc{font-style:normal}
+@media(forced-colors:active){.cpanel .edlayer{display:none} .cpanel .edbox.on textarea.editor{color:CanvasText;-webkit-text-fill-color:CanvasText}}
+</style>
+<script src="../../code_color.js?v=1"></script>
 </body>
 </html>

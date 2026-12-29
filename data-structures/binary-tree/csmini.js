@@ -20,6 +20,24 @@
   const TYPES = { int: "int", long: "long", double: "double", float: "double", bool: "bool", boolean: "bool",
     string: "string", String: "string", char: "char", void: "void" };
 
+  // the word he meant: same letters in another case, or one or two slips (Lenght, Lemght) in a word long enough to be sure
+  function near(w, list) {
+    let best = null, bd = 9; const a = String(w), n = a.length;
+    for (const c of new Set(list)) {
+      if (c === a || c.replace(/\D/g, "") !== a.replace(/\D/g, "")) continue;     // count1 is not a slip of count2
+      if (c.toLowerCase() === a.toLowerCase()) return c;
+      const m = c.length, max = Math.min(n, m) >= 6 ? 2 : Math.min(n, m) >= 4 ? 1 : 0; if (Math.abs(n - m) > max || !max) continue;
+      const x = a.toLowerCase(), y = c.toLowerCase(), D = [];
+      for (let i = 0; i <= n; i++) { D[i] = [i]; for (let j = 1; j <= m; j++) D[i][j] = !i ? j : Math.min(D[i - 1][j] + 1, D[i][j - 1] + 1, D[i - 1][j - 1] + (x[i - 1] !== y[j - 1]),
+        i > 1 && j > 1 && x[i - 1] === y[j - 2] && x[i - 2] === y[j - 1] ? D[i - 2][j - 2] + 1 : 99); }
+      if (D[n][m] <= max && D[n][m] < bd) { bd = D[n][m]; best = c; }
+    }
+    return best;
+  }
+  const noType = (tk) => { const s = tk.k === "id" && near(tk.v, ["return", "public", "static", "while", "foreach", "string", "double", "else", "void", "bool", "char"]);
+    return new CsError(s ? slip(tk.v, s) : `ציפיתי לטיפוס (כמו int) ונמצא '${tk.v}'`, tk.line); };
+  const slip = (w, right) => `כתבתם ${w}. צריך לכתוב ${right}`;
+
   function tokenize(src, java) {
     const t = []; let i = 0, line = 1; const n = src.length;
     const P3 = [">>=", "<<="], P2 = ["==", "!=", "<=", ">=", "&&", "||", "++", "--", "+=", "-=", "*=", "/=", "%=", "=>"];
@@ -124,7 +142,7 @@
       }
       if (n === "List") throw new CsError("List לא נתמך כאן. עובדים עם Node<T>, Queue<T>, Stack<T> או מערך", tk.line);
       if (classNames.has(n)) throw new CsError(`למחלקה ${n} אין תכונות ואין בנאי, ולכן אי אפשר ליצור ממנה עצם כאן`, tk.line);
-      throw new CsError(`ציפיתי לטיפוס (כמו int) ונמצא '${n}'`, tk.line);
+      throw noType(tk);
     }
     const bases = new Set(); if (!JAVA) for (let i = 0; i + 3 < T.length; i++) if (T[i].v === "class" && T[i].k === "kw" && T[i + 2].v === ":" && T[i + 3].k === "id") bases.add(T[i + 3].v);
     if (!JAVA) for (let i = 0; i < T.length; i++) {   // which classes describe objects
@@ -151,7 +169,7 @@
     function parseType() {
       const tk = T[p];
       if (!JAVA && tk.k === "id") { let ty = classBase(); while (at("[") && peek(1).v === "]") { p += 2; ty += "[]"; } return ty; }
-      if (!isTypeTok(tk)) throw new CsError(`ציפיתי לטיפוס (כמו int) ונמצא '${tk.v}'`, tk.line);
+      if (!isTypeTok(tk)) throw noType(tk);
       if (JAVA && tk.v === "bool") throw new CsError("ב-Java כותבים boolean ולא bool", tk.line);
       if (JAVA && tk.v === "string") throw new CsError("ב-Java כותבים String באות S גדולה", tk.line);
       p++; let ty = tk.v === "var" ? "var" : TYPES[tk.v];
@@ -590,6 +608,9 @@
         }
         if (tk.k === "op" && tk.v === "." && peek(1).k === "id" && peek(1).v === "length" && !isObj(e.type))
           throw new CsError("ב-C# כותבים Length באות L גדולה: arr.Length", tk.line);
+        if (JAVA && tk.k === "op" && tk.v === "." && peek(1).k === "id" && (e.type === "string" || e.type.endsWith("[]"))) {
+          const s = near(peek(1).v, e.type === "string" ? ["length", "charAt"] : ["length"]); if (s) throw new CsError(slip(peek(1).v, s), tk.line);
+        }
         if (!JAVA && tk.k === "op" && tk.v === ".") {
           if (peek(1).k !== "id") throw new CsError("אחרי הנקודה צריך שם של פעולה או תכונה", tk.line);
           const nm = peek(1).v; p += 2; e = member(e, nm, tk.line); continue;
@@ -654,7 +675,7 @@
       if (g) {
         const B = BUILTIN[g.base], sig = has(B, nm) ? B[nm] : null;
         if (!sig) {
-          const low = Object.keys(B).find((k) => k.toLowerCase() === nm.toLowerCase());
+          const low = near(nm, Object.keys(B));
           const alt = low ? low + "()" : has(ALIAS[g.base], nm) ? ALIAS[g.base][nm] : null;
           throw new CsError(`ל-${g.base} אין ${nm}. ` + (alt ? `כותבים ${alt}` : `הפעולות שלו: ${Object.keys(B).join(", ")}`), line);
         }
@@ -664,14 +685,17 @@
         return { c: "__nn(" + e.c + ")." + nm + "(" + cs.join(", ") + ")", type: subst(sig[1], map), sidefx: true };
       }
       const cls = e.type in classes ? classes[e.type] : null;
-      if (!cls) throw new CsError(`ל-${e.type} אין כאן ${nm}`, line);
+      if (!cls) {
+        const arr = e.type.endsWith("[]"), s = arr || e.type === "string" ? near(nm, JAVA ? (arr ? ["length"] : ["length", "charAt"]) : ["Length"]) : null;
+        throw new CsError(s ? slip(nm, s) : `ל-${e.type} אין כאן ${nm}`, line);
+      }
       const objc = e.c === "__this" ? e.c : "__nn(" + e.c + ")";
       if (call) {
         if (cls.meths[nm]) return method(cls, objc, nm, line);
         if (methods[nm] && methods[nm].inCls === cls) throw new CsError(`${nm} היא פעולה static. קוראים לה כך: ${cls.name}.${nm}()`, line);
         const sub = Object.values(classes).find((k) => k !== cls && isSub(k.name, cls.name) && nm in k.meths);
         if (sub) throw new CsError(`${nm} קיימת רק ב-${sub.name}, והמשתנה הוא מטיפוס ${cls.name}. צריך המרה: ((${sub.name})x).${nm}()`, line);
-        const low = Object.keys(cls.meths).find((k) => k.toLowerCase() === nm.toLowerCase());
+        const low = near(nm, Object.keys(cls.meths));
         throw new CsError(`במחלקה ${cls.name} אין פעולה ${nm}` + (low ? `. אולי ${low}?` : ""), line);
       }
       if (cls.fields[nm]) return field(cls, objc, nm, line);
@@ -759,7 +783,8 @@
         const JM = { abs: "Abs", max: "Max", min: "Min", pow: "Pow", sqrt: "Sqrt", floor: "Floor", ceil: "Ceiling", round: "Round" };
         if (fn.k !== "id" || !(fn.v in JM)) {
           const low = Object.keys(JM).find((k) => JM[k] === fn.v);
-          throw new CsError(low ? `ב-Java כותבים Math.${low} באות קטנה` : "Math." + fn.v + " לא נתמך כאן", fn.line);
+          const s = low ? null : near(fn.v, Object.keys(JM));
+          throw new CsError(low ? `ב-Java כותבים Math.${low} באות קטנה` : s ? slip("Math." + fn.v, "Math." + s) : "Math." + fn.v + " לא נתמך כאן", fn.line);
         }
         p++; const a = args(), cs = JM[fn.v];
         if (a.length !== MATH_N[cs]) throw new CsError(`Math.${fn.v} מקבלת ${MATH_N[cs]} ארגומנטים`, fn.line);
@@ -769,22 +794,23 @@
       }
       if (JAVA && tk.k === "id" && tk.v === "System" && peek(1).v === "." && peek(2).v === "out" && peek(3).v === ".") {
         p += 4; const fn = T[p++];
-        if (!["println", "print"].includes(fn.v)) throw new CsError("System.out." + fn.v + " לא נתמך כאן", fn.line);
+        if (!["println", "print"].includes(fn.v)) { const s = near(fn.v, ["println", "print"]); throw new CsError(s ? slip("System.out." + fn.v, "System.out." + s) : "System.out." + fn.v + " לא נתמך כאן", fn.line); }
         const a = args();
         if (a.length > 1 || (fn.v === "print" && !a.length)) throw new CsError(`System.out.${fn.v} מקבלת ערך אחד`, fn.line);
         return { c: "__print(" + (a.length ? "__str(" + a[0].c + "," + JSON.stringify(stag(a[0].type)) + ")" : '""') + ", " + (fn.v === "println") + ")", type: "void", sidefx: true };
       }
       if (JAVA && tk.k === "id" && tk.v === "Console" && peek(1).v === ".") throw new CsError("ב-Java מדפיסים עם System.out.println", tk.line);
       if (tk.k === "id" && tk.v === "Math" && peek(1).v === ".") {
-        p += 2; const fn = T[p]; if (fn.k !== "id" || !(fn.v in MATH)) throw new CsError("Math." + fn.v + " לא נתמך כאן", fn.line);
+        p += 2; const fn = T[p]; if (fn.k !== "id" || !(fn.v in MATH)) { const s = near(fn.v, Object.keys(MATH_N)); throw new CsError(s ? slip("Math." + fn.v, "Math." + s) : "Math." + fn.v + " לא נתמך כאן", fn.line); }
         p++; const a = args();
         if (a.length !== MATH_N[fn.v]) throw new CsError(`Math.${fn.v} מקבלת ${MATH_N[fn.v]} ארגומנטים`, fn.line);
         a.forEach((x) => { if (!isNum(x.type)) throw new CsError(`Math.${fn.v} עובדת על מספרים`, fn.line); });
         return MATH[fn.v](a);
       }
       if (tk.k === "id" && tk.v === "Console" && peek(1).v === ".") {
-        p += 2; const fn = T[p++]; const a = args();
-        if (!["WriteLine", "Write"].includes(fn.v)) throw new CsError("Console." + fn.v + " לא נתמך כאן", fn.line);
+        p += 2; const fn = T[p++];
+        if (!["WriteLine", "Write"].includes(fn.v)) { const s = near(fn.v, ["WriteLine", "Write"]); throw new CsError(s ? slip("Console." + fn.v, "Console." + s) : "Console." + fn.v + " לא נתמך כאן", fn.line); }
+        const a = args();
         return { c: "__print(" + (a.length ? "__str(" + a[0].c + "," + JSON.stringify(a[0].type) + ")" : '""') + ", " + (fn.v === "WriteLine") + ")", type: "void", sidefx: true };
       }
       if (!JAVA && tk.k === "id" && tk.v === "this" && !lookup("this")) {
@@ -818,7 +844,7 @@
           if (I && I.meths[tk.v]) return method(I, "__this", tk.v, tk.line);
           const m = methods[tk.v];
           if (!m && !JAVA && cur.inCls && cur.inCls.meths[tk.v]) throw new CsError(`${tk.v} היא פעולה של עצם, ופעולה static לא יכולה לקרוא לה בלי עצם`, tk.line);
-          if (!m) throw new CsError(`הפעולה ${tk.v} לא קיימת`, tk.line);
+          if (!m) { const k = near(tk.v, ["while", "return", "foreach"]), s = k || near(tk.v, Object.keys(methods)); throw new CsError(k ? slip(tk.v, k) : `הפעולה ${tk.v} לא קיימת` + (s ? `. אולי התכוונתם ל-${s}?` : ""), tk.line); }
           if (m.tps && m.tps.size) { const r = callArgs(m, args(), tk.line); return { c: m.js + "(" + r.cs.join(", ") + ")", type: r.rt, sidefx: true }; }
           const a = args();
           if (a.length !== m.params.length) throw new CsError(`הפעולה ${tk.v} מקבלת ${m.params.length} ארגומנטים, ונשלחו ${a.length}`, tk.line);
@@ -830,7 +856,11 @@
         const ty = lookup(tk.v);
         if (!ty && !JAVA && inst() && inst().fields[tk.v]) return field(inst(), "__this", tk.v, tk.line);
         if (!ty && !JAVA && cur.inCls && cur.inCls.fields[tk.v]) throw new CsError(`${tk.v} היא תכונה של עצם, ופעולה static לא מכירה אותה`, tk.line);
-        if (!ty) throw new CsError(`השם '${tk.v}' לא קיים כאן (לא הוגדר משתנה כזה)`, tk.line);
+        if (!ty) {
+          const k = near(tk.v, JAVA ? ["return", "false", "true", "while", "break", "System", "Math"] : ["return", "false", "true", "while", "break", "Console", "Math"]);
+          const vars = []; scopes.forEach((q) => { for (const v in q) vars.push(v); }); const s = k ? null : near(tk.v, vars);
+          throw new CsError(k ? slip(tk.v, k) : `השם '${tk.v}' לא קיים כאן (לא הוגדר משתנה כזה)` + (s ? `. אולי התכוונתם ל-${s}?` : ""), tk.line);
+        }
         return RO.has(tk.v) ? { c: J(tk.v), type: ty, ro: tk.v } : { c: J(tk.v), type: ty, lv: true };
       }
       throw new CsError(`ביטוי לא תקין ליד '${tk.v}'`, tk.line);

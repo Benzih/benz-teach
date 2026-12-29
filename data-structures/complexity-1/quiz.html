@@ -236,7 +236,7 @@ let ans = (() => { try { const v = JSON.parse(localStorage.getItem(KEY) || "{}")
 const hintOf = (i, k) => { try { return HINTS[1 - 1][i].h[k] || ""; } catch (e) { return ""; } };
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(ans)); } catch (e) {} };
 // shown only while the chat is open (body.chaton, set by cx1_chat.js)
-const chatBtn = (i, k) => `<br><button type="button" class="chatbtn" data-chat="${i}" data-pick="${k}">💬 לשוחח על הטעות עם AI</button>`;
+const chatBtn = (i, k) => `<br><button type="button" class="chatbtn" data-chat="${i}" data-pick="${k}">💬 לא הבנתי, תסביר לי</button>`;
 window.__bidi = bidi;
 function card(q, i) {
   const a = ans[i], done = Number.isInteger(a), t = ans["t" + i], tried = Number.isInteger(t);
@@ -312,7 +312,7 @@ $("langSw").onclick = (e) => { const b = e.target.closest("[data-lang]"); if (!b
 $("resetAll").onclick = () => { ans = {}; save(); draw(); window.scrollTo(0, 0); };
 window.__QUIZ = QUIZ;
 // the chat loads last and apart: if it fails, the practice itself is untouched
-addEventListener("load", () => { import("./cx1_chat.js?v=2").catch((e) => console.warn("chat", e)); });
+addEventListener("load", () => { import("./cx1_chat.js?v=4").catch((e) => console.warn("chat", e)); });
 draw();
 </script>
 <script type="module">
@@ -570,5 +570,14 @@ setInterval(() => { if (document.visibilityState !== "hidden" && Date.now() - la
 setInterval(() => { if (user && !merged && !busy) syncing = sync(user, authGen); else push(); }, 5000);   // a failed read is tried again
 addEventListener("pagehide", push);
 </script>
+<style>
+.ck{color:#c792ea} .cf{color:#7cc4ff} .ct{color:#5eead4} .cs{color:#9be7a0} .cn{color:#f7b267} .cc{color:#8d96c4;font-style:italic}
+.cpanel .edbox{position:relative;display:flex;flex:1 1 auto;min-width:0}
+.cpanel .edlayer{position:absolute;inset:0;overflow:hidden;box-sizing:border-box;pointer-events:none;white-space:pre;direction:ltr;text-align:left;color:var(--text);font-variant-ligatures:none}
+.cpanel .edbox.on textarea.editor{position:relative;background:transparent;color:transparent;-webkit-text-fill-color:transparent;caret-color:var(--text)}
+.edlayer .cc{font-style:normal}
+@media(forced-colors:active){.cpanel .edlayer{display:none} .cpanel .edbox.on textarea.editor{color:CanvasText;-webkit-text-fill-color:CanvasText}}
+</style>
+<script src="../../code_color.js?v=1"></script>
 </body>
 </html>

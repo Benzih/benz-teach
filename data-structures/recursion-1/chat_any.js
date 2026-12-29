@@ -5,7 +5,7 @@
 (function () {
   const UNIT = document.currentScript.dataset.unit, LANG = document.currentScript.dataset.lang, MAX_CTX = 3800;
   const $ = (id) => document.getElementById(id);
-  const txt = (e) => (e ? (e.innerText || e.textContent || "").replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "").replace(/💬 לשוחח על הטעות עם AI/g, "").replace(/\n{3,}/g, "\n\n").trim() : "");
+  const txt = (e) => (e ? (e.innerText || e.textContent || "").replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "").replace(/💬 לא הבנתי, תסביר לי/g, "").replace(/\n{3,}/g, "\n\n").trim() : "");
   const shown = (e) => e && e.offsetParent !== null;
   const nth = (id) => { const w = $(id); if (!w || !shown(w)) return ""; const i = [...w.children].findIndex((b) => b.classList.contains("on")); return i < 0 ? "" : "-" + (i + 1); };
   const WRONG = ".say.wrong, .say.hint, .ffb, .whatq .fb:not(.ok):not(.muted), #cfb .fb:not(.ok):not(.muted)";
@@ -37,21 +37,33 @@
       add("המקום שבו התלמיד עובד (בסוגריים מרובעים: מה שהוא הקליד)", filled(msg.closest(".whatq")) || filled(fr) || filled($("work")) || filled($("whatq")));
       if (fr && fr.querySelector(".tfb") && !msg.closest(".whatq")) add("התלמיד לחץ על", lastTf);
     }
-    add("מה שהאתר ענה לתלמיד", txt(msg));
+    const res = isEdPage() ? txt($("res")) : txt(msg);
+    add("מה שהאתר ענה לתלמיד", res || (isEdPage() ? "עוד לא בדק את הקוד" : ""));
     return p.join("\n\n").slice(0, MAX_CTX);
   }
+  const isEdPage = () => { const e = $("code"); return !!(e && e.tagName === "TEXTAREA" && $("check")); };
+  function openFor(m, card, ask) {
+    if (!window.openChat) return;
+    const qi = card ? +card.id.replace(/\D/g, "") + 1 : 0, lg = document.querySelector("#langSw .on");
+    const id = (UNIT + nth("tabs") + nth("exTabs") + nth("partTabs") + nth("lvTabs") + (qi ? "-q" + qi : "")).toLowerCase();
+    window.openChat({ i: qi - 1, quiz: id, ctx: context(m), pick: 0, seen: !!(card && card.querySelector(".opt.right")), lang: (lg ? lg.dataset.lang : LANG) === "java" ? "java" : "cs",
+      fresh: ask ? () => context(m) : null,
+      title: card ? "שיחה על שאלה " + qi : "שיחה על התרגיל", about: card ? "את שאלה " + qi : ask ? "את התרגיל" : "את הטעות בתרגיל" });
+  }
+  // a page where code is written: one button that is always there, beside «בדוק», before the first check too (Benzi TG 29.12.2026 06:53Z)
+  function always() {
+    const c = $("check"); if (!c || $("askAi")) return;
+    const b = document.createElement("button"); b.type = "button"; b.id = "askAi"; b.className = "chatbtn"; b.style.marginTop = "0"; b.textContent = "💬 לא הבנתי, תסביר לי";
+    b.onclick = (e) => { e.stopPropagation(); openFor(document.body, null, true); };
+    c.after(b);
+  }
   function put() {
+    if (isEdPage()) return always();
     const inFrame = [...document.querySelectorAll(".ffb")].some(shown);
     document.querySelectorAll(WRONG).forEach((m) => {
       if (m.querySelector(".chatbtn") || !m.textContent.trim() || (inFrame && m.id === "say")) return;
-      const b = document.createElement("button"); b.type = "button"; b.className = "chatbtn"; b.textContent = "💬 לשוחח על הטעות עם AI";
-      b.onclick = (e) => {
-        e.stopPropagation(); if (!window.openChat) return;
-        const card = m.closest(".qcard"), qi = card ? +card.id.replace(/\D/g, "") + 1 : 0, lg = document.querySelector("#langSw .on");
-        const id = (UNIT + nth("tabs") + nth("exTabs") + nth("partTabs") + nth("lvTabs") + (qi ? "-q" + qi : "")).toLowerCase();
-        window.openChat({ i: qi - 1, quiz: id, ctx: context(m), pick: 0, seen: !!(card && card.querySelector(".opt.right")), lang: (lg ? lg.dataset.lang : LANG) === "java" ? "java" : "cs",
-          title: card ? "שיחה על שאלה " + qi : "שיחה על התרגיל", about: card ? "את שאלה " + qi : "את הטעות בתרגיל" });
-      };
+      const b = document.createElement("button"); b.type = "button"; b.className = "chatbtn"; b.textContent = "💬 לא הבנתי, תסביר לי";
+      b.onclick = (e) => { e.stopPropagation(); openFor(m, m.closest(".qcard"), false); };
       const d = document.createElement("div"); d.append(b); m.append(d);
     });
   }
@@ -59,6 +71,6 @@
     .replace(/O\([^)]*\)|[A-Za-z_][\w.]*(?:\([^()א-ת]*\)|\[[^\]א-ת]*\])*(?:\s*[-+*\/%=<>!&|]+\s*[\w.]+(?:\([^()א-ת]*\)|\[[^\]א-ת]*\])*)*/g, (m) => /^(amp|lt|gt|quot)$/.test(m) ? m : `<span class="ltr" dir="ltr">${m}</span>`));
   new MutationObserver(put).observe(document.body, { childList: true, subtree: true }); put();
   // apart from the page: if the chat does not load, the practice itself is untouched
-  addEventListener("load", () => { import("./cx1_chat.js?v=2").catch((e) => console.warn("chat", e)); });
+  addEventListener("load", () => { import("./cx1_chat.js?v=4").catch((e) => console.warn("chat", e)); });
   window.__chatContext = () => { const m = document.querySelector(WRONG); return m ? context(m) : ""; };
 })();

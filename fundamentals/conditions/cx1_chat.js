@@ -9,6 +9,8 @@ const MAX = 400, WAIT_MS = 40000;
 const app = getApps()[0], auth = getAuth(app), db = getFirestore(app);
 const el = (t, cls, text) => { const e = document.createElement(t); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 let user = null, open = false, cur = null, stop = null, rows = [], waitTimer = 0, late = false, sending = false;
+// the button itself is the first question: the mistake is explained at once, without typing (Benzi TG 29.12.2026 07:08Z)
+const AUTO = "לא הבנתי, תסביר לי"; let auto = false; const asked = {};
 
 const back = el("div", "chatback"), box = el("div", "chatbox");
 back.hidden = true; box.setAttribute("role", "dialog"); box.setAttribute("aria-labelledby", "chatTitle");
@@ -24,7 +26,7 @@ back.append(box); document.body.append(back);
 function paint() {
   list.textContent = "";
   const say = (cls, s) => { const m = el("div", "msg " + cls); m.innerHTML = window.__bidi(s); list.append(m); };
-  say("ai", "בואו נבין יחד " + (cur.about || "את שאלה " + (cur.i + 1)) + ". כתבו איך חשבתם, או מה לא ברור.");
+  if (!rows.length && user) say(auto || sending ? "ai wait" : "ai", auto || sending ? "חושב…" : "כתבו מה לא ברור.");
   for (const r of rows) { say("me", r.text); if (r.done) say("ai", r.answer || ""); }
   const waiting = rows.some((r) => !r.done);
   if (waiting) say("ai wait", late ? "התשובה מתעכבת. אפשר לחכות, או לחזור לרמז ולנסות שוב." : "חושב…");
@@ -42,9 +44,12 @@ function listen() {
     clearTimeout(waitTimer); late = false;
     if (rows.some((r) => !r.done)) waitTimer = setTimeout(() => { late = true; if (cur) paint(); }, WAIT_MS);
     paint();
-  }, (e) => console.warn("chat read", e.code, e.message));
+    if (auto) { auto = false; const k = sig(); if (!rows.some((r) => !r.done) && asked[cur.quiz] !== k) ask(AUTO, k); else paint(); }
+  }, (e) => { auto = false; console.warn("chat read", e.code, e.message); });
 }
-window.openChat = (c) => { cur = c; title.textContent = "💬 " + (c.title || "שיחה על שאלה " + (c.i + 1)); back.hidden = false; document.body.classList.add("chatopen"); mark(); listen(); paint(); if (user && matchMedia("(min-width:900px)").matches) inp.focus({ preventScroll: true }); };
+// the same code and the same answer are explained once; after a change the button asks again
+const sig = () => [cur.lang, cur.pick, cur.seen, cur.fresh ? cur.fresh() : cur.ctx || ""].join("|");
+window.openChat = (c) => { cur = c; auto = true; title.textContent = "💬 " + (c.title || "שיחה על שאלה " + (c.i + 1)); back.hidden = false; document.body.classList.add("chatopen"); mark(); listen(); paint(); if (user && matchMedia("(min-width:900px)").matches) inp.focus({ preventScroll: true }); };
 // the question the talk is about stays on the page, marked and in view, and the pupil can go on using it
 function mark() {
   document.querySelectorAll(".chatcur").forEach((e) => e.classList.remove("chatcur"));
@@ -55,18 +60,20 @@ function mark() {
 }
 // an answer or a language switch draws the cards again: mark the new one, without moving the page
 new MutationObserver(() => { if (!cur || cur.card || document.querySelector(".chatcur")) return; const c = document.getElementById("q" + cur.i); if (c) c.classList.add("chatcur"); }).observe(document.querySelector("main") || document.body, { childList: true, subtree: true });
-function close() { back.hidden = true; document.body.classList.remove("chatopen"); if (stop) { stop(); stop = null; } clearTimeout(waitTimer); cur = null; mark(); }
+function close() { back.hidden = true; auto = false; document.body.classList.remove("chatopen"); if (stop) { stop(); stop = null; } clearTimeout(waitTimer); cur = null; mark(); }
 x.onclick = close;
 addEventListener("keydown", (e) => { if (e.key === "Escape" && cur) close(); });
 inp.onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } };
-form.onsubmit = async (e) => {
-  e.preventDefault(); const text = inp.value.trim(); if (!text || !user || sending || send.disabled) return;
-  sending = true; send.disabled = true;
+form.onsubmit = (e) => { e.preventDefault(); const text = inp.value.trim(); if (text && !send.disabled) ask(text); };
+async function ask(text, key) {
+  if (!cur || !user || sending) return;
+  const q = cur.quiz; sending = true; send.disabled = true;
+  if (cur.fresh) { try { cur.ctx = cur.fresh(); } catch (err) { console.warn("chat ctx", err); } }
   try {
     await addDoc(collection(db, "asks"), { uid: user.uid, quiz: cur.quiz, pick: cur.pick, seen: cur.seen, lang: cur.lang, text: text.slice(0, MAX), at: serverTimestamp(), done: false, ...(cur.ctx ? { ctx: cur.ctx } : {}) });
-    inp.value = "";
+    if (key) asked[q] = key; else inp.value = "";
   } catch (err) { console.warn("chat send", err.code, err.message); sending = false; paint(); const m = el("div", "msg ai", err.code === "permission-denied" ? "הצ׳אט סגור כרגע. אפשר להמשיך עם הרמזים." : "ההודעה לא נשלחה. בדקו שיש אינטרנט ונסו שוב."); list.append(m); list.scrollTop = list.scrollHeight; return; }
-  sending = false; if (cur) { paint(); inp.focus(); }
+  sending = false; if (cur) { paint(); if (!key) inp.focus(); }     // no keyboard jumping up on a phone after the button
 };
 onAuthStateChanged(auth, (u) => { user = u; if (cur) { listen(); paint(); } });
 // the button is on the page only while the chat is open for the class: settings/chat.open, readable by everyone
