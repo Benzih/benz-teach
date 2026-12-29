@@ -655,6 +655,8 @@ async function assign(pid, did) {
   });
 }
 
+// one teacher, two accounts (Benzi 29.12.2026): teachers/{uid}.as = the id his drafts carry. Written only by an admin.
+let tid = "";
 async function teacher(u, note0) {
   let books = {};
   const load = async () => {
@@ -666,7 +668,7 @@ async function teacher(u, note0) {
   // automatic link (Benzi TG 16.12 07:58Z): a student whose Google name is exactly ONE free draft's name, and no other
   // student carries that name, is linked without a click. The row shows their e-mail; a wrong link is deleted with 🗑.
   const linked = new Set(drafts.map(x => x.assigned_uid).filter(Boolean));
-  const free = () => drafts.filter(x => !x.assigned_uid && (!x.teacher || x.teacher === u.uid));
+  const free = () => drafts.filter(x => !x.assigned_uid && (!x.teacher || x.teacher === tid));
   const auto = [];
   for (const p of projects) {
     if (linked.has(p.id)) continue;
@@ -677,7 +679,7 @@ async function teacher(u, note0) {
     }
   }
   if (auto.length) [projects, drafts] = await load();
-  const mineD = x => !x.teacher || x.teacher === u.uid;
+  const mineD = x => !x.teacher || x.teacher === tid;
   const linkedNow = new Set(drafts.map(x => x.assigned_uid).filter(Boolean));
   const othersRow = new Set(drafts.filter(x => x.assigned_uid && !mineD(x)).map(x => x.assigned_uid));
   projects = projects.filter(p => !othersRow.has(p.id));
@@ -825,6 +827,7 @@ onAuthStateChanged(auth, async u => {
       const t = await getDoc(doc(db, "teachers", u.uid));
       if (!t.exists()) return msg("הדף הזה מיועד למורה בלבד.");
       if (t.data().all !== true) return toClasses();
+      tid = t.data().as || u.uid;
       return await teacher(u);
     }
     // a TEACHER who reaches the student page (the «אנדרואיד» tab leads here) goes to the teacher page, not to an empty
