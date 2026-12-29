@@ -8,7 +8,7 @@ import { getFirestore, collection, doc, addDoc, onSnapshot, query, where, server
 // the same text helper as chat_any.js, for a page that has no practice on it (the project tracker)
 window.__bidi = window.__bidi || ((s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]))
   .replace(/O\([^)]*\)|[A-Za-z_][\w.]*(?:\([^()א-ת]*\)|\[[^\]א-ת]*\])*(?:\s*[-+*\/%=<>!&|]+\s*[\w.]+(?:\([^()א-ת]*\)|\[[^\]א-ת]*\])*)*/g, (m) => /^(amp|lt|gt|quot)$/.test(m) ? m : `<span class="ltr" dir="ltr">${m}</span>`));
-const MAX = 400, WAIT_MS = 40000;
+const MAX = 2000, WAIT_MS = 40000;
 const app = getApps()[0], auth = getAuth(app), db = getFirestore(app);
 const el = (t, cls, text) => { const e = document.createElement(t); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 let user = null, open = false, cur = null, stop = null, rows = [], waitTimer = 0, late = false, sending = false;
@@ -68,6 +68,9 @@ new MutationObserver(() => { if (!cur || cur.card || document.querySelector(".ch
 function close() { back.hidden = true; auto = false; document.body.classList.remove("chatopen"); if (stop) { stop(); stop = null; } clearTimeout(waitTimer); cur = null; mark(); }
 x.onclick = close;
 addEventListener("keydown", (e) => { if (e.key === "Escape" && cur) close(); });
+// the box grows with a long answer (Shira, Benzi TG 29.12.2026 12:30Z)
+function grow() { inp.style.height = "auto"; inp.style.height = inp.value ? Math.min(inp.scrollHeight + 4, Math.round(innerHeight * .35)) + "px" : ""; }
+inp.addEventListener("input", grow);
 inp.onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } };
 form.onsubmit = (e) => { e.preventDefault(); const text = inp.value.trim(); if (text && !send.disabled) ask(text); };
 async function ask(text, key) {
@@ -76,7 +79,7 @@ async function ask(text, key) {
   if (cur.fresh) { try { cur.ctx = cur.fresh(); } catch (err) { console.warn("chat ctx", err); } }
   try {
     await addDoc(collection(db, "asks"), { uid: user.uid, quiz: cur.quiz, pick: cur.pick, seen: cur.seen, lang: cur.lang, text: text.slice(0, MAX), at: serverTimestamp(), done: false, ...(cur.ctx ? { ctx: cur.ctx } : {}) });
-    if (key) asked[q] = key; else inp.value = "";
+    if (key) asked[q] = key; else { inp.value = ""; grow(); }
   } catch (err) { console.warn("chat send", err.code, err.message); sending = false; paint(); const m = el("div", "msg ai", err.code === "permission-denied" ? "הצ׳אט סגור כרגע." + (cur && cur.first ? "" : " אפשר להמשיך עם הרמזים.") : "ההודעה לא נשלחה. בדקו שיש אינטרנט ונסו שוב."); list.append(m); list.scrollTop = list.scrollHeight; return; }
   sending = false; if (cur) { paint(); if (!key) inp.focus(); }     // no keyboard jumping up on a phone after the button
 };

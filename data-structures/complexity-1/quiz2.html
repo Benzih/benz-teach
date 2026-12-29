@@ -328,7 +328,7 @@ $("langSw").onclick = (e) => { const b = e.target.closest("[data-lang]"); if (!b
 $("resetAll").onclick = () => { ans = {}; peek = {}; save(); draw(); window.scrollTo(0, 0); };
 window.__QUIZ = QUIZ;
 // the chat loads last and apart: if it fails, the practice itself is untouched
-addEventListener("load", () => { import("./cx1_chat.js?v=5").catch((e) => console.warn("chat", e)); });
+addEventListener("load", () => { import("./cx1_chat.js?v=6").catch((e) => console.warn("chat", e)); });
 draw();
 </script>
 <script type="module">
