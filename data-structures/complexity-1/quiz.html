@@ -197,7 +197,7 @@ body.bt-full{overflow:hidden}
 .lpanel .langsw .tab{min-width:64px;font-family:"JetBrains Mono",monospace}
 .lpanel pre.cfill{line-height:1.6;white-space:pre;overflow-x:auto;overflow-wrap:normal}
 .lpanel .qcard .tt{font-weight:700;margin-bottom:6px}
-.lpanel .opt:disabled{cursor:default} .lpanel .opt.bad:disabled{opacity:.6}
+.say.hint{border-color:#f2b84b} .lpanel .opt:disabled{cursor:default} .lpanel .opt.bad:disabled{opacity:.6}
 .lpanel .fb{margin-top:8px}
 table.cxt{font-family:inherit;table-layout:auto} table.cxt td{padding:6px} table.cxt td,table.cxt th{word-break:normal;overflow-wrap:normal}
 .lpanel .order{text-align:center;font-family:"JetBrains Mono",monospace;font-size:15px}
@@ -210,7 +210,7 @@ body[data-lang="cs"] pre[data-code="java"],body[data-lang="java"] pre[data-code=
 <header>
   <div class="crumbs"><a href="../../">Benz Teach</a> › <a href="../">מבני נתונים</a> › <a href="./">סיבוכיות</a> › תרגול רמה 1</div>
   <h1><span>סיבוכיות</span> — תרגול רמה 1</h1>
-  <div class="sub">בכל שאלה בוחרים תשובה אחת מתוך ארבע. אחרי הבחירה רואים אם צדקתם, ומשפט שמסביר למה.</div>
+  <div class="sub">בכל שאלה בוחרים תשובה אחת מתוך ארבע. אם טעיתם, מקבלים רמז שמתאים לתשובה שבחרתם ומנסים שוב. אחרי הניסיון השני רואים את התשובה הנכונה והסבר.</div>
 </header>
 <main class="lpanel">
   <div class="langsw" id="langSw" role="group" aria-label="שפת התכנות"><span class="muted">הקוד בשפה:</span><button class="tab" type="button" data-lang="cs" dir="ltr" aria-pressed="false">C#</button><button class="tab" type="button" data-lang="java" dir="ltr" aria-pressed="false">Java</button></div>
@@ -220,6 +220,7 @@ body[data-lang="cs"] pre[data-code="java"],body[data-lang="java"] pre[data-code=
   <footer><button class="linkbtn" id="resetAll">איפוס התשובות</button> · <a href="./">← חזרה לשיעור</a> · <a href="../">מבני נתונים</a></footer>
 </main>
 <script src="cx1_quiz.js"></script>
+<script src="cx1_hints.js"></script>
 <script>
 "use strict";
 const LKEY = "benzteach-complexity1-lang", KEY = "benzteach-complexity1-level-1";
@@ -230,14 +231,16 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 const bidi = (s) => esc(s).replace(/(^|\s)([ובלמ]) (?=[A-Za-z0-9])/g, "$1$2\u00a0").replace(/O\([^)]*\)|\{[^}]*\}|log n|n²/g, (m) => `<span class="ltr" dir="ltr">${m}</span>`);
 let lang = "cs"; try { const v = localStorage.getItem(LKEY); if (v === "cs" || v === "java") lang = v; } catch (e) {}
 let ans = (() => { try { const v = JSON.parse(localStorage.getItem(KEY) || "{}"); return v && typeof v === "object" && !Array.isArray(v) ? v : {}; } catch (e) { return {}; } })();
+// ans["t" + i] = the first wrong pick of question i: its hint is on the page and one more try is open
+const hintOf = (i, k) => { try { return HINTS[1 - 1][i].h[k] || ""; } catch (e) { return ""; } };
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(ans)); } catch (e) {} };
 function card(q, i) {
-  const a = ans[i], done = Number.isInteger(a);
+  const a = ans[i], done = Number.isInteger(a), t = ans["t" + i], tried = Number.isInteger(t);
   const opts = q.opts.map((o, k) => {
-    const cls = !done ? "" : k === q.ans ? " right" : k === a ? " bad" : "";
-    return `<button class="opt${cls}" data-q="${i}" data-k="${k}"${done ? " disabled" : ""}>${String.fromCharCode(1488 + k)}. ${bidi(o)}</button>`;
+    const cls = tried && k === t ? " bad" : !done ? "" : k === q.ans ? " right" : k === a ? " bad" : "";
+    return `<button class="opt${cls}" data-q="${i}" data-k="${k}"${done || (tried && k === t) ? " disabled" : ""}>${String.fromCharCode(1488 + k)}. ${bidi(o)}</button>`;
   }).join("");
-  const fb = !done ? "" : `<div class="say ${a === q.ans ? "go" : "wrong"} fb">${a === q.ans ? "✓ נכון!" : "✗ לא נכון. התשובה הנכונה: " + String.fromCharCode(1488 + q.ans) + "."} ${bidi(q.why)}</div>`;
+  const fb = !done && tried ? `<div class="say hint fb"><b>🤖 עוד לא. רמז מבינה מלאכותית:</b><br>${bidi(hintOf(i, t))}<br><b>נסו שוב.</b></div>` : !done ? "" : `<div class="say ${a === q.ans ? "go" : "wrong"} fb">${a === q.ans ? "✓ נכון!" : "✗ לא נכון. התשובה הנכונה: " + String.fromCharCode(1488 + q.ans) + "."} ${bidi(q.why)}</div>`;
   return `<section class="lcard qcard" id="q${i}"><div class="tt">שאלה ${i + 1} מתוך ${QUIZ.length}: ${bidi(q.q)}</div>
     <pre class="cfill">${esc(q.code[lang])}</pre>${opts}${fb}</section>`;
 }
@@ -250,7 +253,9 @@ function draw() {
 $("quiz").onclick = (e) => {
   const b = e.target.closest(".opt[data-q]"); if (!b || b.disabled) return;
   const i = +b.dataset.q; if (Number.isInteger(ans[i])) return;
-  ans[i] = +b.dataset.k; save(); draw();
+  const k = +b.dataset.k;
+  if (k !== QUIZ[i].ans && !Number.isInteger(ans["t" + i]) && hintOf(i, k)) ans["t" + i] = k; else ans[i] = k;
+  save(); draw();
   const fb = document.querySelector(`#q${i} .fb`); if (fb && fb.scrollIntoView) fb.scrollIntoView({ block: "nearest" });
 };
 $("langSw").onclick = (e) => { const b = e.target.closest("[data-lang]"); if (!b) return; lang = b.dataset.lang; try { localStorage.setItem(LKEY, lang); } catch (e2) {} draw(); };
