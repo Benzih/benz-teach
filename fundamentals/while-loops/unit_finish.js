@@ -19,14 +19,22 @@
     let right = 0, total = 0; const open = [];
     U.ans.forEach((L, l) => { const a = read("-level-" + (l + 1)); total += L.length; right += L.filter((k, i) => a[i] === k).length; if (L.some((k, i) => !Number.isInteger(a[i]))) open.push(l); });
     const cs = read("-cs"), java = read("-java"); if (!U.tasks.every((t) => (cs[t] && cs[t].ok) || (java[t] && java[t].ok))) open.push(3);
-    return { right, total, open };
+    // done of all: every answered question and every solved exercise is one step
+    const ans = U.ans.map((L, l) => { const a = read("-level-" + (l + 1)); return L.filter((k, i) => Number.isInteger(a[i])).length; }).reduce((x, y) => x + y, 0);
+    const sol = U.tasks.filter((t) => (cs[t] && cs[t].ok) || (java[t] && java[t].ok)).length;
+    return { right, total, open, done: ans + sol, all: total + U.tasks.length };
   }
   const steps = document.getElementById("score") || document.getElementById("prog"), box = document.createElement("div"); box.id = "finish"; steps.after(box);
+  const meter = document.createElement("div"); meter.className = "tmeter"; meter.id = "unitMeter";
+  meter.innerHTML = '<div class="mtxt"></div><div class="mbar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div>'; steps.before(meter);
   const here = Math.max(0, PAGES.findIndex((p) => location.pathname.endsWith(p[0])));
   let last = "";
   const show = (h) => { if (h !== last) { box.innerHTML = h; last = h; return true; } return false; };
   function render() {
     const s = state(); let name = ""; try { name = localStorage.getItem(FKEY) || ""; } catch (e) {}
+    const pc = s.done === s.all ? 100 : Math.min(99, Math.round(100 * s.done / s.all));
+    meter.classList.toggle("full", pc === 100); meter.querySelector("i").style.width = pc + "%"; meter.querySelector(".mbar").setAttribute("aria-valuenow", pc);
+    meter.querySelector(".mtxt").innerHTML = pc === 100 ? `🏆 100% · סיימתם את הנושא <bdi>${esc(U.title)}</bdi>` : `ההתקדמות בנושא <bdi>${esc(U.title)}</bdi>: ${pc}% · קוד הסיום מופיע ב-100%`;
     if (s.open.includes(here)) { show(""); return; }
     if (s.open.length) {
       show(`<div class="finish"><div>✓ סיימתם את הדף הזה. כדי לקבל את קוד הסיום למטלה בקלאסרום נשאר לסיים: ${s.open.map((l) => `<a href="${PAGES[l][0]}">${PAGES[l][1]}</a>`).join(", ")}.</div><div class="fnote">עובדים על הכל באותו מכשיר ובאותו דפדפן.</div></div>`); return;

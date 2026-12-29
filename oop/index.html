@@ -113,6 +113,7 @@ a{color:var(--go)}
 .task b{color:var(--go)}
 .tab:disabled{opacity:.45;cursor:not-allowed}
 .tab.solved{border-color:var(--base)}
+.tmeter{margin:4px 0 12px} .tmeter .mtxt{font-size:14px;color:var(--muted);margin-bottom:5px} .tmeter .mbar{height:10px;border-radius:6px;background:#0b0e20;border:1px solid var(--line);overflow:hidden} .tmeter .mbar>i{display:block;height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,#f2b84b,#2ee6a6);transition:width .5s} .tmeter.full .mbar>i{background:#2ee6a6} .tmeter.full .mtxt{color:#7ff0a8;font-weight:700} .tmeter a{color:#7fd1ff}
 .steps{text-align:center;color:var(--muted);font-size:14px;margin:-4px 0 12px}
 .linkbtn{background:none;border:none;color:var(--muted);font:inherit;font-size:13px;cursor:pointer;text-decoration:underline;padding:0}
 .calc{color:var(--muted)}
@@ -180,11 +181,12 @@ pre.cfill select{background:#0b0e20;border:1px solid var(--go);color:var(--text)
   <h1><span>מונחה עצמים</span></h1>
 </header>
 <main><section class="topics">
-<div class="topic"><h2>מחלקות ועצמים</h2><p>בונים טיפוס משלנו: תכונות, בנאים, פעולות והפניות. שיעור, שלושה תרגולים וכתיבת קוד.</p><a class="btn main" href="classes/">שיעור</a><a class="btn" href="classes/quiz.html">תרגול ⭐</a><a class="btn" href="classes/quiz2.html">תרגול ⭐⭐</a><a class="btn" href="classes/quiz3.html">תרגול ⭐⭐⭐</a><a class="btn" href="classes/code.html">כתיבת קוד ✍️</a></div>
-<div class="topic"><h2>מערך של עצמים ו-static</h2><p>מחלקה שמחזיקה מערך של עצמים ומונה, ותכונות ששייכות לכל המחלקה. שיעור, שלושה תרגולים וכתיבת קוד.</p><a class="btn main" href="class-arrays/">שיעור</a><a class="btn" href="class-arrays/quiz.html">תרגול ⭐</a><a class="btn" href="class-arrays/quiz2.html">תרגול ⭐⭐</a><a class="btn" href="class-arrays/quiz3.html">תרגול ⭐⭐⭐</a><a class="btn" href="class-arrays/code.html">כתיבת קוד ✍️</a></div>
-<div class="topic"><h2>ירושה</h2><p>מחלקה שמקבלת את כל מה שיש למחלקה אחרת ומוסיפה עליו. שיעור, שלושה תרגולים וכתיבת קוד.</p><a class="btn main" href="inheritance/">שיעור</a><a class="btn" href="inheritance/quiz.html">תרגול ⭐</a><a class="btn" href="inheritance/quiz2.html">תרגול ⭐⭐</a><a class="btn" href="inheritance/quiz3.html">תרגול ⭐⭐⭐</a><a class="btn" href="inheritance/code.html">כתיבת קוד ✍️</a></div>
-<div class="topic"><h2>פולימורפיזם</h2><p>משתנה מטיפוס הבסיס, מערך מעורב, המרות, is ומחלקה מופשטת. שיעור, שלושה תרגולים וכתיבת קוד.</p><a class="btn main" href="polymorphism/">שיעור</a><a class="btn" href="polymorphism/quiz.html">תרגול ⭐</a><a class="btn" href="polymorphism/quiz2.html">תרגול ⭐⭐</a><a class="btn" href="polymorphism/quiz3.html">תרגול ⭐⭐⭐</a><a class="btn" href="polymorphism/code.html">כתיבת קוד ✍️</a></div>
+<div class="topic" data-topic="classes"><h2>מחלקות ועצמים</h2><p>בונים טיפוס משלנו: תכונות, בנאים, פעולות והפניות. שיעור, שלושה תרגולים וכתיבת קוד.</p><a class="btn main" href="classes/">שיעור</a><a class="btn" href="classes/quiz.html">תרגול ⭐</a><a class="btn" href="classes/quiz2.html">תרגול ⭐⭐</a><a class="btn" href="classes/quiz3.html">תרגול ⭐⭐⭐</a><a class="btn" href="classes/code.html">כתיבת קוד ✍️</a></div>
+<div class="topic" data-topic="class-arrays"><h2>מערך של עצמים ו-static</h2><p>מחלקה שמחזיקה מערך של עצמים ומונה, ותכונות ששייכות לכל המחלקה. שיעור, שלושה תרגולים וכתיבת קוד.</p><a class="btn main" href="class-arrays/">שיעור</a><a class="btn" href="class-arrays/quiz.html">תרגול ⭐</a><a class="btn" href="class-arrays/quiz2.html">תרגול ⭐⭐</a><a class="btn" href="class-arrays/quiz3.html">תרגול ⭐⭐⭐</a><a class="btn" href="class-arrays/code.html">כתיבת קוד ✍️</a></div>
+<div class="topic" data-topic="inheritance"><h2>ירושה</h2><p>מחלקה שמקבלת את כל מה שיש למחלקה אחרת ומוסיפה עליו. שיעור, שלושה תרגולים וכתיבת קוד.</p><a class="btn main" href="inheritance/">שיעור</a><a class="btn" href="inheritance/quiz.html">תרגול ⭐</a><a class="btn" href="inheritance/quiz2.html">תרגול ⭐⭐</a><a class="btn" href="inheritance/quiz3.html">תרגול ⭐⭐⭐</a><a class="btn" href="inheritance/code.html">כתיבת קוד ✍️</a></div>
+<div class="topic" data-topic="polymorphism"><h2>פולימורפיזם</h2><p>משתנה מטיפוס הבסיס, מערך מעורב, המרות, is ומחלקה מופשטת. שיעור, שלושה תרגולים וכתיבת קוד.</p><a class="btn main" href="polymorphism/">שיעור</a><a class="btn" href="polymorphism/quiz.html">תרגול ⭐</a><a class="btn" href="polymorphism/quiz2.html">תרגול ⭐⭐</a><a class="btn" href="polymorphism/quiz3.html">תרגול ⭐⭐⭐</a><a class="btn" href="polymorphism/code.html">כתיבת קוד ✍️</a></div>
 </section></main>
+<script src="../topic_meter.js?v=1"></script>
 <script type="module">
 // Benz Teach account: Google sign-in + progress sync. Every page's progress lives in localStorage under
 // keys that start with "benzteach-"; this mirrors those keys into Firestore progress/{uid}, so a student who

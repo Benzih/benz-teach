@@ -113,6 +113,7 @@ a{color:var(--go)}
 .task b{color:var(--go)}
 .tab:disabled{opacity:.45;cursor:not-allowed}
 .tab.solved{border-color:var(--base)}
+.tmeter{margin:4px 0 12px} .tmeter .mtxt{font-size:14px;color:var(--muted);margin-bottom:5px} .tmeter .mbar{height:10px;border-radius:6px;background:#0b0e20;border:1px solid var(--line);overflow:hidden} .tmeter .mbar>i{display:block;height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,#f2b84b,#2ee6a6);transition:width .5s} .tmeter.full .mbar>i{background:#2ee6a6} .tmeter.full .mtxt{color:#7ff0a8;font-weight:700} .tmeter a{color:#7fd1ff}
 .steps{text-align:center;color:var(--muted);font-size:14px;margin:-4px 0 12px}
 .linkbtn{background:none;border:none;color:var(--muted);font:inherit;font-size:13px;cursor:pointer;text-decoration:underline;padding:0}
 .calc{color:var(--muted)}
@@ -267,7 +268,7 @@ $("resetAll").onclick = () => { ans = {}; save(); draw(); window.scrollTo(0, 0);
 window.__QUIZ = QUIZ;
 draw();
 </script>
-<script src="unit_finish.js?v=1"></script>
+<script src="unit_finish.js?v=2"></script>
 <script type="module">
 // Benz Teach account: Google sign-in + progress sync. Every page's progress lives in localStorage under
 // keys that start with "benzteach-"; this mirrors those keys into Firestore progress/{uid}, so a student who
