@@ -640,8 +640,19 @@ onAuthStateChanged(auth, u => {
   lastUid = u ? u.uid : null;
   user = u; draw();
   if (u) syncing = sync(u, gen);   // set before firstAuth resolves, so a link waits for THIS merge
-  authKnown();
+  authKnown(); moveNote();
 });
+// The site moves to benzteach.com on the night of 29.12.2026. Answers kept only on this computer do not move with it;
+// those of a signed-in pupil do. Shown on the old address alone, so it is gone by itself after the move.
+function moveNote() {
+  let n = document.getElementById("btMove");
+  if (user || !location.hostname.endsWith("github.io") || !Object.keys(snap()).length) { if (n) n.remove(); return; }
+  if (n) return;
+  n = document.createElement("div"); n.id = "btMove"; n.dir = "rtl"; n.setAttribute("role", "status");
+  n.style.cssText = "margin:10px auto;max-width:900px;padding:12px 16px;border-radius:12px;background:#fff3c4;color:#3d2f00;border:1px solid #e0b400;font-size:16px;line-height:1.5;text-align:right";
+  n.textContent = "האתר עובר הלילה לכתובת חדשה: benzteach.com. כדי שהתשובות שלך יעברו איתך, צריך להתחבר עכשיו למעלה בדף. בלי להתחבר, התרגול שם יתחיל מההתחלה.";
+  document.body.prepend(n);
+}
 if (isSignInWithEmailLink(auth, location.href)) {
   mail.link = location.href; linkPending = true;
   history.replaceState(history.state, "", cleanUrl(true));   // always: the code never stays in the address bar
