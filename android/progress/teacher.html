@@ -347,8 +347,8 @@ const RUBRIC = [
     ["Thread / Handler", /\bThread|\bHandler\b|Executor/i],
     ["MVVM (או MVC) בכל הפרויקט", /MVVM|\bMVC\b|ViewModel/i]]],
   ["s7", "סעיף 7 · בסיס נתונים (כתיבה וקריאה)", [
-    ["בסיס נתונים מרוחק: Firebase / Firestore (כתיבה וקריאה)", /Firebase|Firestore|Realtime ?Database|MySQL/i],
-    ["בסיס נתונים מקומי: SQLite / Room", /SQLite|\bRoom\b|בסיס נתונים|מסד נתונים/i]]],
+    ["בסיס נתונים מרוחק: Firebase / Firestore (כתיבה וקריאה)", { test: remoteDb }],
+    ["בסיס נתונים מקומי: SQLite / Room", { test: localDb }]]],
   ["s9", "סעיף 9 · נושאים מתקדמים", [
     ["SurfaceView לגרפיקה", /SurfaceView/i],
     ["AlarmManager + Notification", /Alarm|Notification|התראה|התראות/i],
@@ -372,6 +372,16 @@ const RUBRIC = [
     ["ספר הפרויקט: ארכיטקטורה ותרשים מחלקות", /ארכיטקטורה|תרשים מחלקות/],
     ["ספר הפרויקט: מימוש — תיאור כל מחלקה ופעולותיה", /מימוש/],
     ["ספר הפרויקט: נספח קוד (כטקסט)", /נספח|תדפיס/]]]];
+// Benzi TG 30.12.2026 10:01 IL: «auth לא נחשב שימוש בבסיס נתונים מרוחק»: signing users in is no database, and neither are
+// the other Firebase services. A title that speaks of signing in and names «Firebase» alone means the sign-in too.
+function localDb(t) { return /SQLite|\bRoom\b/i.test(t) || /בסיס נתונים|מסד נתונים/.test(t) && !remoteDb(t); }
+function remoteDb(t) {
+  if (/(בסיס|מסד) נתונים מרוחק/.test(t)) return true;
+  const rest = t.replace(/Firebase[\s_-]*(UI[\s_-]*)?(Auth\w*|AI\b|Messaging|Analytics|Crashlytics)/gi, " ");
+  if (/Firestore|Realtime[\s_-]*(Database|DB)|Firebase[\s_-]*(Database|DB|RTDB)|MySQL/i.test(rest)) return true;
+  if (!/Firebase/i.test(rest)) return false;
+  return !/התחבר|הרשמ|כניסה|אימות|משתמשים|log ?in|sign ?(in|up)|regist|\bAuth/i.test(rest) || /נתונים|שמיר|כתיבה|קריאה|סנכרון|טבל/.test(rest);
+}
 function rubric(st) {
   const ts = st.map(x => x.t), has = re => ts.some(t => re.test(t)), sec = k => RUBRIC.find(r => r[0] === k)[2];
   const n = k => sec(k).filter(([, re]) => has(re)).length;
@@ -402,7 +412,8 @@ function rubricBox(card, st, onAdd) {
   const o0 = el("option", null, "בחרו דרישה מהמחוון…"); o0.value = ""; sel.append(o0);
   RUBRIC.forEach(([k, head, items]) => { const g = document.createElement("optgroup"); g.label = head;
     // Benzi TG 23.12 09:57Z: a requirement already in the project shows green with ✓ «כבר קיים בפרויקט», and cannot be added
-    items.forEach(([label]) => { const has = st.some(x => x.t === label);
+    // 30.12.2026 (his photo, 10:03 IL): «in the project» is what the meter above counts, not only the very same words
+    items.forEach(([label, re]) => { const has = st.some(x => x.t === label || re.test(x.t));
       const o = el("option", null, has ? "✓ " + label + " — כבר קיים בפרויקט" : label); o.value = k + "|" + label;
       if (has) { o.disabled = true; o.style.color = "#16a34a"; o.style.fontWeight = "bold"; } g.append(o); }); sel.append(g); });
   b.onclick = () => { if (!sel.value) return; const i = sel.value.indexOf("|"); onAdd(sel.value.slice(i + 1), sel.value.slice(0, i) === "book" ? "book" : ""); };
