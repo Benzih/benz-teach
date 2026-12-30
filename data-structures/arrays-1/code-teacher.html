@@ -531,7 +531,7 @@ onAuthStateChanged(auth, u => {
 // The site moved to benzteach.com (Benzi 29.12.2026, in two steps). With FORWARD the old address passes every visit on, page for
 // page. A signed-in pupil's work is saved to his account first; a guest's answers travel in the address, after the #, which no
 // server sees, and carry.html takes them in there. Sent again only when they changed. Not saved, or no network: he stays here.
-const FORWARD = false, OLD = "benzih.github.io", NEW = "https://benzteach.com";
+const FORWARD = true, OLD = "benzih.github.io", NEW = "https://benzteach.com";
 async function moveOn() {
   if (!FORWARD || location.hostname !== OLD || linkPending) return;
   const gen = authGen;
