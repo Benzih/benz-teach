@@ -201,6 +201,11 @@ footer a{display:inline-block;padding:12px 4px}
 .topnav a.sec,.topnav .brand,.topnav .acctbtn{display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box} .topnav a.sec,.topnav .acctbtn{padding-top:0;padding-bottom:0} .topnav .acctbtn{gap:.28em}
 @media(max-width:600px){.topnav{position:static;backdrop-filter:none}}
 .tyear{margin:22px 0 8px;font-size:1.25em;color:#93c5fd;border-bottom:1px solid #334155;padding-bottom:4px}.tbtns{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 14px}.tclsbtn{font-size:1.1em;padding:10px 18px}.tclsbtn.on{outline:3px solid #22d3ee}.tcls{margin:6px 0 14px}
+
+/* what is still missing for the exam on the whole project */
+.exneed{margin-top:10px;text-align:start;padding:12px 14px;border:1px solid currentColor;border-color:color-mix(in srgb,currentColor 25%,transparent);border-radius:12px;font-size:15px;line-height:1.55}
+.exneed .exhead{margin-top:10px;font-weight:700}
+.exneed ul{margin:4px 0 0;padding-inline-start:22px}
 </style>
 </head>
 <body>
@@ -565,6 +570,25 @@ function editor(box, uid, data, isOwner, reload) {
     const ctx = ("שם הפרויקט: " + (title || "לא נכתב") + "\nמבחן על כל הפרויקט. הנושאים:\n" + [...st].sort((a, b) => ord(a) - ord(b)).map(line).join("\n")).slice(0, 3800);
     window.openChat({ i: -1, quiz: "exam-all-" + k.slice(0, 4) + "-" + k.slice(4), ctx, pick: 0, seen: false, lang: "java", first: "בחן אותי", card: row, title: "מבחן על כל הפרויקט" });
   }
+  // Benzi TG 30.12.2026 06:09Z: a pupil opens the exam on the whole project only at 100% of the requirements, 100% of the book
+  // and every item «מוכן לבחינה»; a press before that shows what is still missing. The teacher is never held back.
+  let needOpen = false;
+  function missing() {
+    const out = [], R = rubric(st), left = st.filter(x => x.s !== "ready");
+    if (R.pct < 100) out.push([`דרישות 5 יח״ל: ${R.pct}% מתוך 100%`, R.rows.filter(x => x[1] < 1).map(x => x[0] + " — " + x[2])]);
+    if (bk === undefined) out.push(["ספר הפרויקט: הבדיקה עוד נטענת", []]);
+    else if (!bk) out.push(["ספר הפרויקט: עוד לא נמצא ספר בתיקייה בדרייב", ["מעלים את הספר לתיקייה ולוחצים «🔄 עדכון מהדרייב»"]]);
+    else if (bookPct(bk) < 100) out.push([`ספר הפרויקט: ${bookPct(bk)}% מתוך 100%`, (Array.isArray(bk.items) ? bk.items : []).slice(0, 60).filter(x => x && x.ok !== "1" && x.ok !== "?").map(x => str(x.t, 80))]);
+    if (left.length) out.push([`עוד לא סומנו «מוכן לבחינה»: ${left.length} מתוך ${st.length}`, left.map(x => x.t)]);
+    return out;
+  }
+  function needBox(M) {
+    const b = el("div", "exneed"); b.setAttribute("role", "status");
+    b.append(el("b", null, "המבחן על כל הפרויקט ייפתח כשהכול יהיה מוכן. מה עוד חסר:"));
+    M.forEach(([head, L]) => { b.append(el("div", "exhead", "✗ " + head)); if (!L.length) return;
+      const u = el("ul"), more = L.length - 5; L.slice(0, more > 1 ? 5 : L.length).forEach(t => u.append(el("li", null, t))); if (more > 1) u.append(el("li", "muted", `ועוד ${more}`)); b.append(u); });
+    return b;
+  }
   const changed = () => { draw(); save(); };
   function draw() {
     card.textContent = "";
@@ -588,8 +612,9 @@ function editor(box, uid, data, isOwner, reload) {
     c1.append(sh, bar,
               el("div", "muted", st.length ? `${p}% · הסתיימו ${st.filter(fin).length} מתוך ${st.length} · מוכן לבחינה על ${r}` : "עוד אין שלבים."));
     if (st.length >= 3) {
-      const all = el("div", "examall"), eb = el("button", "chatbtn exbtn", "🎓 מבחן על כל הפרויקט"); eb.type = "button"; eb.onclick = () => examAll(all);
-      all.append(eb); c1.append(all);
+      const all = el("div", "examall"), M = isOwner ? missing() : [], eb = el("button", "chatbtn exbtn", (M.length ? "🔒" : "🎓") + " מבחן על כל הפרויקט"); eb.type = "button";
+      eb.onclick = () => { if (!M.length) { examAll(all); return; } needOpen = !needOpen; draw(); const n = card.querySelector(".examall .exbtn"); if (n) n.focus(); };
+      all.append(eb); if (M.length) { eb.setAttribute("aria-expanded", String(needOpen)); if (needOpen) all.append(needBox(M)); } c1.append(all);
     }
     const SECS = [["", null, "שלב חדש — למשל «מסך הגדרות»"], ["book", "📘 ספר הפרויקט", "פרק חדש בספר — למשל «מדריך למשתמש»"],
                   ["present", "🎤 הצגת הפרויקט", "למשל «הכנת מצגת»"]];
